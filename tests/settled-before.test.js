@@ -364,6 +364,32 @@ const listBack = p => p.evaluate(() => { const S = LK_PREP.state; Object.defineP
       const n = await sent(p, 'preparedAt'); await refused(p, '2222', { same, code: same ? 'invalid-argument' : '' }); await told(p, at, 'Slice zebra');
       ok(n === 1 && await sent(p, 'preparedAt') === n && await out(p) !== false, at + 'sent once, and Sign out works');
     });
+    // an older Not saved slip is still up when the screen locks: it is not mistaken for this save's word, nor put over it
+    const older = async p => { await p.evaluate(() => { __fake.mode = 'ok'; __fake.failHeld('invalid-argument'); }); await run(p, 500); };
+    for (const same of [false, true]) for (const mode of ['personal', 'shared']) await part('an older slip, ' + mode + (same ? ', same sign-in' : ''), { deviceMode: mode, extra: oneLine, clock: mode === 'personal' ? cutoff - 60000 : undefined }, async (p, at) => {
+      await L.waitFor(p, () => !!document.querySelector('.nb-box[data-id="tz"]'));
+      await add(p, 'Pickled yak'); await older(p); let s = await look(p); ok(/Not saved: Pickled yak/.test(s.slip), at + 'the older slip is up ' + JSON.stringify(s));
+      await p.keyboard.press('Escape'); await run(p, 500);
+      await hold(p, async () => { await p.locator('.nb-box[data-id="tz"]').first().click(); if (mode === 'shared') { await run(p, 300); if (!await p.$('#pt-sheet [data-pt="choose"][data-id="ann"]')) await p.locator('#pt-sheet [data-pt="others"]').click(); await p.locator('#pt-sheet [data-pt="choose"][data-id="ann"]').click(); } });
+      await refused(p, '2222', { same, code: same ? 'invalid-argument' : '' }); s = await look(p);
+      // on a personal device the tick's own Ticked slip took the older one's place before the lock, as it does with no lock
+      const names = mode === 'shared' ? /Not saved: (Pickled yak, Slice zebra|Slice zebra, Pickled yak)\./ : /Not saved: Slice zebra\./;
+      ok(s.inside && !s.unsent && names.test(s.slip) && !/All sent/.test(await heard(p)), at + (mode === 'shared' ? 'both are named ' : 'the tick is named ') + JSON.stringify(s));
+      ok(await out(p) !== false, at + 'and Sign out works');
+    });
+    // off the prep pages the slip sits on the page, taken away at the lock and put back after her PIN. The newer one is
+    // a line her page still hears about (told as soon as she is in), or a job whose page is gone (told 250 ms later)
+    for (const job of [false, true]) for (const same of [false, true]) for (const mode of ['personal', 'shared']) await part('an older slip on Recipes' + (job ? ' and a job' : '') + ', ' + mode + (same ? ', same sign-in' : ''), { who: job ? 'sam' : 'ann', deviceMode: mode, width: 1280, clock: mode === 'personal' ? cutoff - 60000 : undefined }, async (p, at) => {
+      const recipes = async () => { await p.evaluate(() => { location.hash = '#/recipes'; }); await run(p, 500); };
+      const name = job ? 'sam' : 'ann', digits = job ? '1111' : '2222';
+      await add(p, 'Pickled yak'); await recipes(); await older(p); let s = await look(p); ok(/Not saved: Pickled yak/.test(s.slip), at + 'the older slip is up ' + JSON.stringify(s));
+      if (job) { await p.evaluate(() => { location.hash = '#/todo'; }); await L.waitFor(p, () => !!document.querySelector('[data-k="todo-text"]'), null, 6000); await run(p, 500); await p.fill('[data-k="todo-text"]', 'Call the zebra man'); await hold(p, () => p.click('[data-p="todo-save"]')); }
+      else { await goPrep(p); await listen(p); await add(p, 'Call the zebra man'); }
+      await recipes(); await run(p, 3500); await lock(p); if (!(await look(p)).lock) { await run(p, 90000); await lockedNow(p); } await answer(p, same ? 'invalid-argument' : 'permission-denied'); if (!same) await swap(p, 'anon-new'); await run(p, 1500);
+      await p.evaluate(() => { __heard.length = 0; LK_PREP.signIn('#/recipes'); }); await run(p, 1000); if (!await p.$('#pf1')) { await p.locator('[data-p="shift-name"][data-id="' + name + '"], .p-name[data-id="' + name + '"]').first().click().catch(() => {}); await run(p, 1000); } await pin(p, digits); await run(p, 2500); s = await look(p);
+      ok(await p.evaluate(() => location.hash) === '#/recipes', at + 'back on Recipes');
+      ok(s.inside && !s.unsent && /Not saved: (Pickled yak, Call the zebra man|Call the zebra man, Pickled yak)\./.test(s.slip) && !/All sent/.test(await heard(p)), at + 'both are named ' + JSON.stringify(s));
+    });
     // two refused together share the slip, and one that is told only once she has typed her PIN again is not lost
     await part('two ticks', { deviceMode: 'personal', clock: cutoff - 60000, extra: Object.assign({}, oneLine, { [key('days', now0, 'items', 'ty')]: prepLine('Peel yams') }) }, async (p, at) => {
       await L.waitFor(p, () => !!document.querySelector('.nb-box[data-id="ty"]'));

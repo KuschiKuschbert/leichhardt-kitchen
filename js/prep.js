@@ -1282,13 +1282,28 @@
     plainAway();
   }
   function slipsBack() {
-    var k = plainKept; plainKept = null;
     if (S.toastMine === 2) slipClear();   // Sign in again: done
-    if (k) setTimeout(function () {
-      var msg = typeof k.msg === 'function' ? k.msg() : k.msg;
-      if (msg && S.authed && k.mine === slipOwner()) { toast(msg, k.act, 0, 'bad'); slipMine(k.no === 0 ? 0 : 1); }
-    }, 400);
+    setTimeout(slipsRestore, 400);
   }
+  /* The kept slip goes back before any newer Not saved one is raised (toast(), failed()), never on top of it: a second
+     refused save told before the 400 ms was over was put over by the old slip (26 Dec 2026). Behind a lock it waits */
+  function slipsRestore() {
+    var k = plainKept;
+    if (!k || !S.authed || workLock()) return;
+    plainKept = null;
+    var msg = typeof k.msg === 'function' ? k.msg() : k.msg, n = noSaid;
+    if (!msg || k.mine !== slipOwner()) return;
+    toast(msg, k.act, 0, 'bad'); slipMine(k.no === 0 ? 0 : 1);
+    noSaid = n;   // said before the lock: no save's new word
+  }
+  /* A Not saved slip raised as the PIN takes the person on to another page went into the page left behind, where
+     nobody reads it: it goes with them (26 Dec 2026). Only one just raised; an older one waits on its prep page */
+  function slipFollow() {
+    if (!S.toast || !S.toastBad || slipHid() || Date.now() - toastAt > 1500 || S.root && document.body.contains(S.root)) return;
+    var msg = S.toast, act = S.toastAct, mine = S.toastMine;
+    S.toast = ''; S.toastAct = null; S.toastBad = false; plainToast(msg, 0, act, 'bad'); slipMine(mine);
+  }
+  window.addEventListener('hashchange', function () { setTimeout(slipFollow, 0); });
   // 1: the slip names this cook's line. 2: it is about their line but names nothing. Both go when they leave (leave())
   function slipMine(v) { if (v) slipFor = slipOwner(); S.toastMine = v; if (plainEl) plainMine = v; }
   function slipClear() { clearTimeout(toastTimer); S.toast = ''; S.toastAct = null; S.toastBad = false; S.toastMine = 0; S.toastLine = ''; if (plainEl) plainAway(); }
@@ -1318,7 +1333,12 @@
   /* The docket slip (4 Nov 2026, docs/loading-feedback-options/brief.md): one solid slip on the tab bar. kind 'bad' is
      an error: a red edge, and it stays until OK, a tap, a swipe or the next toast, never on a timer (before, a refused
      save went after 12 seconds and some errors after 3.5). A toast with a button shows its time left as a line. */
+  // noSaid: how many slips raised so far say something was not saved (tellNo())
+  var noSaid = 0, NO_WORDS = /\bnot saved\b(?! yet)|\bnot be saved\b|\bnothing was saved\b|\bcould not (?:save|sign|confirm|undo|remove|archive)\b/gi;
+  function noCount(text) { return (String(text).match(NO_WORDS) || []).length; }
   function toast(msg, act, ms, kind) {
+    if (kind === 'bad') slipsRestore();
+    if (noCount(msg)) noSaid++;
     slipTurn(); if (S.authed || S.user && act) slipFor = slipOwner();
     // an answer that came after the lock, with an Undo: nobody here to read it or tap it
     var late = !!act && kind !== 'bad' && slipShut();
@@ -1405,13 +1425,14 @@
   var FORM_AT = { p: ['p-text', 'the prep list'], o: ['o-text', 'the order list'], w: ['w-text', 'Wastage'], x: ['tr-text', 'Transfers'] };
   var tellBare = null;
   function failed(e, restore, name, pg, key) {
-    // refused behind a lock (tellNo()): said here, so not twice. A page that has no name for it, and no box to give the
-    // words back to, says the save's own
+    // refused behind a lock (tellNo()): said here, so not twice. A page that has no name for it says the save's own,
+    // unless it gives the words back to a box and no other line is named on the slip
     var behind = e && e.told, bare = tellBare; tellBare = null;
-    if (behind) { behind.said = true; if (!name && typeof restore !== 'function') name = function () { var l = behind.names.map(function (t) { return { t: t, key: t }; }); return { no: e.unsure ? [] : l, maybe: e.unsure ? l : [], kept: [] }; }; }
+    slipTurn(); slipsRestore();
+    if (behind) { behind.said = true; if (!name && behind.names.length && (typeof restore !== 'function' || slipUp())) name = function () { var l = behind.names.map(function (t) { return { t: t, key: t }; }); return { no: e.unsure ? [] : l, maybe: e.unsure ? l : [], kept: back ? l : [] }; }; }
     var back = typeof restore === 'function' && restore(e) !== false, many = typeof name === 'function', unsure = !!(e && e.unsure);
     if (e && e.terminalWork) return;
-    slipTurn(); sendMiss++; if (bandSt === 'ok') bandHide();   // the signal band: not all was sent
+    sendMiss++; if (bandSt === 'ok') bandHide();   // the signal band: not all was sent
     var one = { t: name || 'another change', key: name ? key || name : '', back: back };
     var it = many ? name() : name || slipUp() ? { no: unsure ? [] : [one], maybe: unsure ? [one] : [], kept: name && back ? [one] : [] } : null;
     if (it) { it.pg = pg; if (!many) it.at = formText(pg); }
@@ -1592,8 +1613,8 @@
   /* A refused save is never let go without a word (25 Dec 2026). Many pages drop an answer that comes after a lock or a
      new sign-in, because their form is gone, so nobody read that a tick, a team or a clean was not saved, and the band
      said All sent. So a save that was out when the screen locked is told here, once its person is back. The page gets
-     its answer first, with its words and its form. If a moment later no slip and nothing on the screen says so, the
-     slip does, by name (workNames()). One at a time, so each knows its own words. It counts as unsent until it is told:
+     its answer first, with its words and its form. If a moment later it has raised no slip and nothing new on the page
+     says so, the slip does, by name (workNames()). A slip already up is no word about this save. One at a time, so each knows its own words. It counts as unsent until it is told:
      locked again in that moment, it waits for the next PIN. A tally nobody typed (no names) is let go quietly, but
      All sent does not follow it. Nothing is sent again.
      A refusal behind the lock, under a sign-in that is gone, is told as Not saved and not as a right the person lacks
@@ -1606,23 +1627,29 @@
     t.retired = true; sendMiss++; if (bandSt === 'ok') bandHide();
     function over() { t.tell = null; if (telling === t) telling = null; var i = writeTickets.indexOf(t); if (i >= 0) writeTickets.splice(i, 1); }
     if (!t.names.length) { over(); t.reject(e); notifySent(); return; }
-    var before = noWords(); telling = t;
+    var before = noSaid, onPage = noWords(); telling = t;
     t.tell = function () {
       if (!t.tell || writeTickets.indexOf(t) < 0) return;   // told, or let go by the next person (dropHeld())
       // locked again: recoverWrites() asks after the next PIN
       if (slipShut() || S.who !== t.person || S.pin !== t.pin) { if (telling === t) telling = null; return; }
       over();
-      if (!told.said && noWords() <= before) { failed(lostAnswer(e) ? Object.assign({}, e, { unsure: true }) : e); draw(); }
+      if (!told.said && noSaid === before && noWords() <= onPage) { failed(lostAnswer(e) ? Object.assign({}, e, { unsure: true }) : e); draw(); }
       notifySent(); tellNext();
     };
     t.reject(e); setTimeout(t.tell, TELL_WAIT);
   }
   // the next refused one of this person. Never sends: release() and settleAnswered() only give answers
   function tellNext() { writeTickets.slice().forEach(function (t) { if (t.uid !== S.uid) settleAnswered(t); else if (t.phase === 'failed') t.release(); }); }
-  // how often the screen says that something was not saved, in a slip or on the page. Not saved yet is a form's own word
+  // how often the page itself says that something was not saved. Not saved yet is a form's own word. The book's slip is
+  // left out, as it may be an older one: noSaid counts those as they are raised. The editors' own slips count here
   function noWords() {
-    return (Array.prototype.map.call(document.body.children, function (el) { return el.id === 'lk-live' ? '' : el.innerText || ''; }).join(' ')
-      .match(/\bnot saved\b(?! yet)|\bnot be saved\b|\bnothing was saved\b|\bcould not (?:save|sign|confirm|undo|remove|archive)\b/gi) || []).length;
+    var n = 0, slips = '.p-toasts:not(.mg-toasts):not(.fe-toasts)';
+    Array.prototype.forEach.call(document.body.children, function (el) {
+      if (el.id === 'lk-live') return;
+      n += noCount(el.innerText || '');
+      Array.prototype.forEach.call(el.matches(slips) ? [el] : el.querySelectorAll(slips), function (s) { n -= noCount(s.innerText || ''); });
+    });
+    return n;
   }
   /* The server's staff list is in: a saved copy without this person may have been there just when the answer came, so it
      waited (25 Dec 2026). Only saves of an earlier sign-in are asked again. Never recoverWrites() here: that sends */
