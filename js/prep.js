@@ -2536,7 +2536,7 @@
     if (S.who && shared()) sessLock(reason);
     // the error log (Kuschi, 11 Dec 2026: locked out when it should not have been): every lock, why, and how long
     // since this screen was last used, so an unexpected one shows up
-    errEvent('Lock screen: ' + reason, errWho() + '. ' + (shared() ? 'Shared' : 'Personal') + ' device. Last used ' + Math.round((Date.now() - (+lsGet('lk.prep.seen') || lastAct)) / 60000) + ' min ago. Page ' + (location.hash || '#/') + '.' + (reason === 'revoked' ? ' Cause: ' + (LOCK_WHY[cause] || LOCK_WHY.other) + '.' : ''));
+    errEvent('Lock screen: ' + reason, errWho() + '. ' + (shared() ? 'Shared' : 'Personal') + ' device. Last used ' + Math.round((Date.now() - (+lsGet('lk.prep.seen') || lastAct)) / 60000) + ' min ago. Page ' + errPage() + '.' + (reason === 'revoked' ? ' Cause: ' + (LOCK_WHY[cause] || LOCK_WHY.other) + '.' : ''));
     ssSet('lk.prep.nighthold', ''); ssSet('lk.prep.nightgap', '');   // Night close's hold ends with the session (nightHoldOn())
     // A new session may resume the same recorder's local words after the preference is read again.
     var typed = !!(uploadUI && uploadUI.draft) && lockReminder();
@@ -9526,6 +9526,7 @@
   }
   // a tab whose kitchen the device has left logs nothing: its names would go to the next kitchen
   function errEvent(msg, detail) { try { if (!kitchenMoved() && window.LK_ERR && window.LK_ERR.event) window.LK_ERR.event(msg, detail); } catch (e) {} }   // the log never stops a lock
+  function errPage() { return window.LK_ERR && window.LK_ERR.page ? window.LK_ERR.page(location.hash) : ''; }   // the kind of page only (docs/error-log.md)
   // who an event happened to, for the admin only: their name and role, or that nobody was signed in
   function errWho() { var p = S.who && who(); return p ? (p.name || S.who) + ' (' + (p.role || 'staff') + ')' : S.user ? 'Owner, Google only' : 'Nobody signed in'; }
   function errRole() { var p = me(); return !p ? '' : functionOnly() ? 'function' : String(p.role || 'staff').slice(0, 12); }
@@ -11256,7 +11257,7 @@
     var t = Date.now();
     if (!drawRun) { drawRun = []; drawRunLogged = 0; }   // a draw before this file's line above ran
     drawRun.push(t); while (drawRun.length && t - drawRun[0] > 2000) drawRun.shift();
-    if (drawRun.length > 40 && t - drawRunLogged > 60000) { drawRunLogged = t; errEvent('Screen redrawn again and again', drawRun.length + ' draws in 2 seconds on ' + (location.hash || '#/') + '.'); }
+    if (drawRun.length > 40 && t - drawRunLogged > 60000) { drawRunLogged = t; errEvent('Screen redrawn again and again', drawRun.length + ' draws in 2 seconds on ' + errPage() + '.'); }
   }
   function draw() {
     reminderLeave(); slipTurn();

@@ -2354,6 +2354,12 @@
     if (parts[0] === 'recipes') return { name: 'home', stack: [] };
     return { name: 'landing', stack: [] };
   }
+  // the page an address opens, by its first word, for the error log: '' is Home, 'other' an address that is no page
+  function pageWord(hash) {
+    var first = routePart(hash.replace(/^#\/?/, '').split('?')[0].split('/').filter(Boolean)[0] || '');
+    return !first || first === 'r' || parseRoute('#/' + first).name !== 'landing' ? first : 'other';
+  }
+  if (window.LK_ERR && window.LK_ERR.setPages) window.LK_ERR.setPages(pageWord);
   /* Recipe cards opened, counted on this phone (no names). The prep book sends the counts once someone is signed in. */
   function noteView(id) {
     if (!id) return;

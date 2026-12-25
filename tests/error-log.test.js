@@ -35,8 +35,8 @@ const rec = (day, fp, x) => Object.assign({ day, fp, kind: 'error', msg: 'TypeEr
   const boom = list.find(x => x.kind === 'error'), lost = list.find(x => x.kind === 'promise');
   ok(list.length === 2 && boom && lost, 'both are sent: one record each (' + list.map(x => x.kind + ' ' + x.msg).join(' | ') + ')');
   ok(boom && boom.id === today + '_' + boom.fp && /^[a-f0-9]{12}$/.test(boom.fp) && boom.day === today, 'the record is named by the day and a fingerprint');
-  ok(boom && boom.n === 1 && boom.msg === 'Test boom 12 in the oven' && boom.page === '#/prep' && boom.by === 'sam' && boom.role && boom.dev && boom.done === false, 'it says what, where, who sent it and on what device (' + JSON.stringify(boom) + ')');
-  ok(lost && lost.msg === 'Test lost 3 sends', 'a failed task keeps its message');
+  ok(boom && boom.n === 1 && boom.msg === 'Error: text not kept' && boom.page === '#/prep' && boom.by === 'sam' && boom.role && boom.dev && boom.done === false, 'it says what, where, who sent it and on what device (' + JSON.stringify(boom) + ')');
+  ok(lost && lost.msg === 'Error: text not kept', 'a failed task is there in fixed words');
 
   // the same error again (its numbers differ) joins its group, and repeats go at most every 10 minutes
   await thrown(p, 'Test boom 13 in the oven'); await thrown(p, 'Test boom 14 in the oven');
@@ -49,7 +49,7 @@ const rec = (day, fp, x) => Object.assign({ day, fp, kind: 'error', msg: 'TypeEr
   ok(list.length === 2 && list.find(x => x.kind === 'error').n === 3, 'after 10 minutes the repeats are added to the same record (n ' + (list.find(x => x.kind === 'error') || {}).n + ')');
 
   // the daily limit: at most 15 different errors a day from one phone
-  for (let i = 0; i < 20; i++) await p.evaluate(m => { window.dispatchEvent(new ErrorEvent('error', { message: m, filename: location.href.replace(/#.*$/, '') + 'js/prep.js', lineno: 1, colno: 1 })); }, 'Test distinct ' + String.fromCharCode(65 + i));
+  for (let i = 0; i < 20; i++) await p.evaluate(m => { window.dispatchEvent(new ErrorEvent('error', { message: m, filename: location.href.replace(/#.*$/, '') + 'js/prep.js', lineno: +m, colno: 1 })); }, String(i + 1));
   const stats = await p.evaluate(() => window.LK_ERR.stats());
   ok(stats.made === 15 && stats.dropped === 7, 'at most 15 different errors a day are kept (' + JSON.stringify(stats) + ')');
   // an app event: a sign-out is on the log, with who

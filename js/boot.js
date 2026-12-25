@@ -79,10 +79,11 @@ window.LK_ERR = (function () {
   var st = null, sender = null, timer = 0, timerAt = 0, busy = false, healthBusy = false, healthRetry = 0, inside = false;
   function isHealth(x) { return x.kind === 'event' && typeof x.msg === 'string' && x.msg.indexOf('Health: ') === 0; }
   function t() { return LK_TIME.now(); }
+  function map(x) { return Object.prototype.toString.call(x) === '[object Object]'; }
   function load() {
     // read again each time, so two tabs of the book on one phone do not write over each other's entries
     try { st = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { st = st || null; }
-    if (!st || typeof st !== 'object' || !st.list) st = { day: '', sends: 0, made: 0, dropped: 0, list: {} };
+    if (!st || !map(st) || !map(st.list)) st = { day: '', sends: 0, made: 0, dropped: 0, list: {} };
     st.madeEv = st.madeEv || 0; st.sendsEv = st.sendsEv || 0; st.healthSends = st.healthSends || 0;
     if (st.day !== LK_TIME.day()) {
       // a new day: fresh limits; what was sent before today goes, what is still unsent stays and goes to its own day
@@ -119,45 +120,167 @@ window.LK_ERR = (function () {
     m = m.indexOf(here) === 0 ? m.slice(here.length) : m.replace(/^https?:\/\/([^/]+)\/.*?([^/]*)$/, '$1/$2');
     return (m || 'index.html') + (line ? ':' + line + (col ? ':' + col : '') : '');
   }
-  function firstFrame(stack) {
-    var lines = String(stack || '').split('\n'), i, m;
-    for (i = 0; i < lines.length; i++) {
-      m = lines[i].match(/at (?:(?:new|async) )?(?:(\S+) \()?(\S+?):(\d+):(\d+)\)?\s*$/) || lines[i].match(/^(?:(\S*)@)?(\S+?):(\d+):(\d+)\s*$/);
-      if (m) return { fn: m[1] || '', src: place(m[2], m[3], m[4]) };
-    }
-    return null;
+  /* The log keeps fixed words (docs/error-log.md). An error is written as its type, one sentence of the list below, a code
+     and its places in the code, never as its own text. */
+  var TYPES = ['Error', 'TypeError', 'ReferenceError', 'SyntaxError', 'RangeError', 'URIError', 'NetworkError', 'AbortError', 'TimeoutError',
+    'QuotaExceededError', 'NotAllowedError', 'NotFoundError', 'InvalidStateError', 'SecurityError', 'FirebaseError'];
+  // Firestore's codes, then the ones the book gives its own errors (tests/error-log-words.test.js looks for a new one)
+  var CODES = ('cancelled unknown invalid-argument deadline-exceeded not-found already-exists permission-denied resource-exhausted failed-precondition aborted ' +
+    'out-of-range unimplemented internal unavailable data-loss unauthenticated ' +
+    'already-saved changed chart-data cleaning-copy conflict context cooling-active denied expiry-copy invalid missing name night-review-confirmed no no-plate no-session ' +
+    'nosw notok offline partial-order permission review-conflict slow stale standards-data standards-limit standards-save standards-unavailable too-big too-many-records ' +
+    'too-many-words version wait who workspace-version').split(' ');
+  // the browsers' and Firestore's own sentences (Chrome, Safari, Firefox): the first that fits. A new one joins docs/error-log.md too
+  var SAID = [
+    [/INTERNAL ASSERTION FAILED/, 'Firestore internal assertion'],
+    [/called with invalid data/, 'Firestore invalid data'],
+    [/Missing or insufficient permissions/, 'not allowed by the rules'],
+    [/because the client is offline/, 'document read while offline'],
+    [/query requires an index/, 'missing index'],
+    [/database connection is closing/, 'IndexedDB connection closing'],
+    [/before initialization|uninitialized variable/, 'used before it is ready'],
+    [/not valid JSON|JSON Parse error|JSON\.parse|in JSON at position|end of JSON input/, 'not valid JSON'],
+    [/Cannot read propert|(null|undefined) is not an object|can't access property/, 'cannot read a property of null or undefined'],
+    [/Cannot set propert/, 'cannot set a property of null or undefined'],
+    [/Cannot convert undefined or null/, 'cannot use null or undefined as an object'],
+    [/is not a function/, 'is not a function'],
+    [/is not defined$|^Can't find variable: /, 'is not defined'],
+    [/is not iterable/, 'is not iterable'],
+    [/Maximum call stack|too much recursion/, 'too much recursion'],
+    [/not a valid selector|did not match the expected pattern/, 'not a valid selector'],
+    [/exceeded the quota|quota has been exceeded/, 'storage is full'],
+    [/dynamically imported module|Importing a module script failed/, 'could not load a script'],
+    [/Failed to fetch|^Load failed|NetworkError when attempting/, 'could not reach the network'],
+    [/Invalid time value|Invalid Date/, 'not a valid date'],
+    [/not a child of this node/, 'page element already gone'],
+    [/^Script error\.?$/, 'an error in another site\'s script']
+  ];
+  function said(text) { for (var i = 0; i < SAID.length; i++) if (SAID[i][0].test(text)) return SAID[i][1]; return text ? 'text not kept' : 'no message'; }
+  // A page by the first word of its address, from the router's own list (js/app.js, pageWord()). '' until that has loaded.
+  // Small letters and dashes only: a word with a / or % left in it is no page
+  var pages = null;
+  function page(h) { try { if (!pages) return ''; var w = pages(String(h || '')); return '#/' + (/^[a-z-]*$/.test(w) ? w : 'other'); } catch (e) { return ''; } }
+  // The book's own words for an event: the end of a lock or a reload is one of a list, anything that is no plain words goes
+  var LOCKS = ['idle', 'daily', 'handover', 'revoked'];
+  var WHYS = ['Update now', 'an update nobody asked for', 'the 04:00 refresh', 'saved copy repaired', 'kitchen PIN changed in another tab', 'Try again after the database part failed'];
+  function oneOf(list, w) { return list.indexOf(w) >= 0 ? w : 'other'; }
+  function words(msg) {
+    var m = /^(Lock screen|Book reloaded by itself): ([\s\S]*)$/.exec(msg);
+    return m ? m[1] + ': ' + oneOf(m[1] === 'Lock screen' ? LOCKS : WHYS, m[2]) : /^[A-Za-z0-9 :,-]{1,80}$/.test(msg) && !/\d{4}/.test(msg) ? msg : 'Other event';
   }
-  function record(kind, msg, file, line, col, stack) {
-    if (inside) return;
+  // An event's detail in one of the forms the book writes: who (errWho()), with how they left or the device and the page; a
+  // count of draws on a page; plain words. Any other is left out
+  function detailOf(msg, d) {
+    d = String(d || '').slice(0, 400).replace(/( Last reload: )([\s\S]*)$/, function (all, says, w) { return says + oneOf(WHYS, w); });
+    if (/^Typed time/.test(msg)) return '';   // has no detail (docs/error-log.md)
+    var who = /^(Lock screen|Signed out|Google sign-in)/.test(msg), m = who ?
+      /^((?:.{1,60} \([\w -]{1,20}\)|Owner, Google only|Nobody signed in)(?:\. Tapped Sign out\.|\. Handed over\.|\. (?:Shared|Personal) device\. Last used -?\d{1,9} min ago\. Page (?=.))?)(.*?)(\.?(?: Cause: [A-Za-z \/-]{1,50}\.)?)$/.exec(d) :
+      /^(\d{1,6} draws in 2 seconds on )(.*)(\.)$/.exec(d);
+    if (m && / (Page|on) $/.test(m[1])) return m[1] + (m[2] && page(m[2])) + m[3];
+    return who ? (m && !m[2] ? d : '') : /^[\w ,.:\/-]*$/.test(d) && !/\d{4}/.test(d) ? d : '';
+  }
+  // one of the book's files or Firebase's, with its line; null: a browser extension; anything else by no name
+  function known(src) {
+    return src === null || src === '' ? src : /^(js\/[\w\/.-]{1,60}\.js|index\.html|www\.gstatic\.com\/firebase-[a-z-]+\.js)(:\d{1,6}){0,2}$/.test(src) ? src : '(another site)';
+  }
+  // a name as the code has it: no more than 40 letters, no three digits in a row. One with a dot (Object.x) can be a key
+  function plain(name, dots) { return (dots ? /^[A-Za-z_$][\w$.]{0,39}$/ : /^[A-Za-z_$][\w$]{0,39}$/).test(name || '') && !/\d{3}/.test(name); }
+  // the lines of a stack as function and place. The message, which the browsers repeat at its top, is cut off first, and
+  // what is left to a fixed length, before any pattern runs over it
+  function frames(stack, message) {
+    stack = String(stack || '');
+    var cut = message ? stack.indexOf(message) : -1, list = [], own = false, i, m, lines;
+    // at the top only as a line of its own or after a type: Safari and Firefox have no message there, a short one can be part of a function's name
+    if (cut >= 0 && cut < 60 && (cut ? /^[^\n@]*: $/.test(stack.slice(0, cut)) : /^(\n|$)/.test(stack.substr(message.length, 1)))) stack = stack.slice(cut + message.length, cut + message.length + 4000);
+    else { stack = stack.slice(0, 4000); cut = stack.search(/^\s+at /m); if (cut > 0) stack = stack.slice(cut); }
+    lines = stack.split('\n').filter(function (l) { return l.trim(); });
+    for (i = 0; i < lines.length && list.length < 10; i++) {
+      m = lines[i].match(/^\s*at (?:(.*) \()?(\S+?):(\d+):(\d+)\)?\s*$/) || lines[i].match(/^(?:(.*)@)?(\S+?):(\d+):(\d+)\s*$/);
+      if (!m) continue;
+      var name = (m[1] || '').replace(/^(new|async) /, ''), src = known(place(m[2], m[3], m[4])), fn = plain(name) && src !== '(another site)' ? name : '', text = fn ? fn + ' (' + src + ')' : src;
+      if (!i) own = !!src && src.charAt(0) !== '(' && src.indexOf('www.') !== 0;   // thrown in the book's own code, not inside the browser or Firebase
+      if (!list.length || list[list.length - 1].text !== text) list.push({ fn: fn, src: src, text: text });
+    }
+    return { list: list, own: own, text: list.filter(function (f) { return f.src; }).map(function (f) { return f.text; }).join('\n') };
+  }
+  // the one name kept: what the code called or named, where the browser itself says so, for an error thrown in the book's
+  // own code. Never the property of a null: the browser gives its value there, not its name in the code
+  function named(er, text, own) {
+    var m = !own ? null : er instanceof TypeError ? /^(\S+) is not a function(\. \(In '[\s\S]*)?$/.exec(text) : er instanceof ReferenceError ? /^(\S+) is not defined$/.exec(text) || /^Can't find variable: (\S+)$/.exec(text) : null;
+    return m && plain(m[1], true) ? ': ' + m[1] : '';
+  }
+  function codeOf(c) { return typeof c === 'string' && (CODES.indexOf(c) >= 0 || /^auth\/[a-z-]{1,40}$/.test(c)) ? ' (' + c + ')' : ''; }
+  function typeOf(n) { return TYPES.indexOf(n) >= 0 ? n : 'Error'; }
+  // an error, a failed task or a caught error: er as it was thrown; line: the browser's own line, all there is without one
+  function fault(kind, er, line, file, ln, col, where) {
+    if (inside) return '';
+    try {
+      var none = er === null || er === undefined, obj = !none && typeof er === 'object', text = String((obj ? er.message : none ? line : '') || '');
+      if (/^(?:Uncaught )?(?:Error: )?ResizeObserver loop (?:completed with undelivered notifications|limit exceeded)\.?$/.test(text)) return '';
+      var f = frames(obj ? er.stack : '', text), first = f.list[0], src = known(place(file, ln, col));
+      if (src === null || first && first.src === null) return '';   // a browser extension's error, not the book's
+      if (!src) src = first && first.src || (/^Script error\.?$/.test(text) ? '(another site)' : '');
+      // a plain text thrown or rejected with is not one of the browser's own sentences, whatever it looks like
+      var msg = none ? typeOf((/^(?:Uncaught )?(\w+):/.exec(text) || [])[1]) + ': ' + said(text) : !obj ? 'Error: text not kept' : typeOf(er.name) + ': ' + said(text) + named(er, text, f.own) + codeOf(er.code);
+      return record(kind, (/^[A-Za-z ]{1,40}$/.test(where || '') ? where + ': ' : '') + msg, src, first && first.fn, f.text);
+    } catch (e) { return record(kind, 'Error: text not kept', known(place(file, ln, col)) || '', '', ''); }   // one that cannot be read is still an error
+  }
+  /* Every field of every record again, just before it is sent: an older book left some on the phone, and one open in
+     another tab can still add its own. What is in the form stays as it is; the rest gets the form, its new group and the
+     counts it had, sent ones too. false: the phone could not store it, so nothing goes now. */
+  var FORM = new RegExp('^(?:[A-Za-z ]{1,40}: )?(?:' + TYPES.join('|') + '): (?:text not kept|no message|' + SAID.map(function (x) { return x[1]; }).join('|') + ')(?:: [\\w$.]{1,40})?(?: \\((?:' + CODES.join('|') + '|auth/[a-z-]{1,40})\\))?$');
+  var PLACES = /^(?:(?:[A-Za-z_$][\w$]* \()?(?:js\/[\w\/.-]+\.js|index\.html|www\.gstatic\.com\/firebase-[a-z-]+\.js)(?::\d{1,6}){0,2}\)?(?:\n|$)|\(another site\)(?:\n|$))*$/;
+  function clean(x) {
+    var ev = x.kind === 'event', raw = String(x.msg || ''), src = ev ? '' : known(String(x.src || '')) || '', msg, stack = String(x.stack || ''), fn = '';
+    if (ev) { msg = words(raw); stack = detailOf(msg, stack); }
+    else {
+      var m = /^(\w+): ([\s\S]*)$/.exec(raw), type = m && TYPES.indexOf(m[1]) >= 0 ? m[1] : '', text = type ? m[2] : raw, code = codeOf((/^Rejected: (\S+)$/.exec(raw) || [])[1]);
+      msg = FORM.test(raw) ? raw : (type || 'Error') + ': ' + (code ? 'no message' + code : x.kind === 'promise' && !stack ? 'text not kept' : said(text));
+      if (stack.length > 1500 || !PLACES.test(stack)) { var f = frames(stack, text); stack = f.text; fn = f.list[0] && f.list[0].fn; }
+    }
+    var kind = ['error', 'promise', 'caught', 'event'].indexOf(x.kind) >= 0 ? x.kind : 'error', same = msg === raw && kind === x.kind && src === String(x.src || '') && /^[a-f0-9]{12}$/.test(x.fp);
+    return entry(/^\d{4}-\d\d-\d\d$/.test(x.day) ? x.day : LK_TIME.day(), same ? x.fp : groupOf(kind, msg, src, fn), kind, msg, src, stack, x.page ? page(x.page) : '', +x.n || 1, +x.sent || 0, +x.at || 0, +x.last || 0, +x.fails || 0);
+  }
+  function entry(day, fp, kind, msg, src, stack, page, n, sent, at, last, fails) {
+    return { day: day, fp: fp, kind: kind, msg: msg, src: src, stack: stack, page: page, n: n, sent: sent, at: at, last: last, fails: fails };
+  }
+  function tidy(s) {
+    var changed = false;
+    Object.keys(s.list).forEach(function (k) {
+      var x = s.list[k], y = map(x) ? clean(x) : null, id = y && y.day + '_' + y.fp, had;
+      if (y && id === k && JSON.stringify(x) === JSON.stringify(y)) return;
+      changed = true; delete s.list[k];
+      if (y && (had = s.list[id])) { had.n += y.n; had.sent += y.sent; } else if (y) s.list[id] = y;
+    });
+    return !changed || save();
+  }
+  // grouped by the kind, the fixed words, the file and the function, so a line moving in a new version keeps the same
+  // group; without a function name the line number decides
+  function groupOf(kind, msg, src, fn) { return hash(kind + '|' + msg.replace(/\d+/g, '#') + '|' + src.replace(/:\d+(:\d+)?$/, '') + '|' + (fn || src)); }
+  function record(kind, msg, src, fn, stack) {
+    if (inside) return '';
     inside = true;
     try {
-      msg = String(msg == null || msg === '' ? 'Unknown error' : msg).replace(/\s+/g, ' ').trim().slice(0, 300);
-      if (/ResizeObserver loop/.test(msg)) return;
-      stack = String(stack || '').slice(0, 1500);
-      var f = kind === 'event' ? null : firstFrame(stack), src = place(file, line, col);
-      if (src === null || f && f.src === null) return;   // a browser extension's error, not the book's
-      if (!src) src = f && f.src || (msg === 'Script error.' ? '(another site)' : '');
-      // grouped by the kind, the message with its numbers taken out, the file and the function, so a line moving in
-      // a new version keeps the same group; without a function name the line number decides
-      var file0 = src.replace(/:\d+(:\d+)?$/, ''), fp = hash(kind + '|' + msg.replace(/\d+/g, '#') + '|' + file0 + '|' + (f && f.fn ? f.fn : src));
-      var s = load(), k = s.day + '_' + fp, x = s.list[k], at = t();
+      msg = String(msg || '').slice(0, 300); src = src.slice(0, 160); stack = String(stack || '').slice(0, 1500);
+      var fp = groupOf(kind, msg, src, fn), s = load(), k = s.day + '_' + fp, x = s.list[k], at = t();
       var health = kind === 'event' && msg.indexOf('Health: ') === 0;
       if (health && x) return 'before';   // one threshold sample per kind per device and kitchen day
       if (!x) {
         // events have their own allowance, so a day of lock screens never pushes a real error out
         if (!health) {
-          if ((kind === 'event' ? s.madeEv : s.made) >= MAX_NEW) { s.dropped++; save(); return; }
+          if ((kind === 'event' ? s.madeEv : s.made) >= MAX_NEW) { s.dropped++; save(); return ''; }
           if (kind === 'event') s.madeEv++; else s.made++;
         }
-        x = s.list[k] = { day: s.day, fp: fp, kind: kind, msg: msg, src: src.slice(0, 160), stack: stack, page: '', n: 0, sent: 0, at: 0, last: at };
+        x = s.list[k] = entry(s.day, fp, kind, msg, src, stack, '', 0, 0, 0, at, 0);
       }
       x.n++; x.last = at;
-      if (!health) x.page = String(location.hash || '#/').split('?')[0].slice(0, 80);
+      if (!health) x.page = page(location.hash);
       if (stack) x.stack = stack;
       var kept = save(); soon(FIRST);
       return kept ? 'kept' : '';
-    } catch (e) {} finally { inside = false; }
+    } catch (e) { return ''; } finally { inside = false; }
   }
+  function event(msg, detail) { msg = words(String(msg || '')); return record('event', msg, '', '', detailOf(msg, detail)); }
   // one timer; the earliest deadline wins, so errors that keep coming never push the send back
   function soon(ms) {
     var at = Date.now() + ms;
@@ -177,7 +300,9 @@ window.LK_ERR = (function () {
   function flush() {
     try {
       if (!sender || busy) return;
-      var s = load(), go = due(s, false).slice(0, Math.min(5, MAX_SEND - s.sends)), ev = 0, health = false;
+      var s = load();
+      if (!tidy(s)) { soon(60000); return; }
+      var go = due(s, false).slice(0, Math.min(5, MAX_SEND - s.sends)), ev = 0, health = false;
       go = go.filter(function (x) { return x.kind !== 'event' || s.sendsEv + ++ev <= MAX_EV_SEND; });
       if (!go.length) {
         wake();
@@ -219,35 +344,35 @@ window.LK_ERR = (function () {
   }
   window.addEventListener('error', function (e) {
     if (e && e.target && e.target !== window && !e.error && !e.message) return;   // an image or script that failed to load
-    // the error's own words ("TypeError: x is not a function"), not the browser's "Uncaught ..." line, where there is one
-    var er = e && e.error, msg = er && er.message ? (er.name && er.name !== 'Error' ? er.name + ': ' : '') + er.message : String(e && e.message || '').replace(/^Uncaught /, '');
-    record('error', msg, e && e.filename, e && e.lineno, e && e.colno, er && er.stack);
+    fault('error', e ? e.error : null, e && e.message, e && e.filename, e && e.lineno, e && e.colno);
   });
-  window.addEventListener('unhandledrejection', function (e) {
-    var r = e && e.reason, msg = r && (r.message || (r.code ? 'Rejected: ' + r.code : '')) || (typeof r === 'string' ? r : 'Unhandled promise failure');
-    record('promise', msg, '', 0, 0, r && r.stack);
-  });
+  window.addEventListener('unhandledrejection', function (e) { fault('promise', e && e.reason, ''); });
   /* Reloads (Kuschi, 11 Dec 2026: flicker and disturbances). A reload the book makes by itself says why first
      (why(), sessionStorage lk.err.why); the next open logs it. Four or more opens of the book in 3 minutes on this
      device is logged as a reload run, whatever caused it. */
   try {
     var why = sessionStorage.getItem('lk.err.why'); sessionStorage.removeItem('lk.err.why');
+    if (why) why = oneOf(WHYS, why);
     // a reload someone asked for (Update now) is said as theirs, so the log does not read as the book jumping by itself
-    if (why) record('event', why === 'Update now' ? 'Book reloaded: Update now tapped' : 'Book reloaded by itself: ' + why.slice(0, 60), '', 0, 0, '');
+    if (why) event(why === 'Update now' ? 'Book reloaded: Update now tapped' : 'Book reloaded by itself: ' + why);
     var opens = JSON.parse(localStorage.getItem('lk.err.opens') || '[]'), at0 = Date.now();
     opens = (Array.isArray(opens) ? opens : []).filter(function (x) { return at0 - x < 180000; }).concat([at0]);
     localStorage.setItem('lk.err.opens', JSON.stringify(opens));
-    if (opens.length >= 4) record('event', 'Book opened again and again', '', 0, 0, opens.length + ' opens in 3 minutes on this device' + (why ? '. Last reload: ' + why : ''));
+    if (opens.length >= 4) event('Book opened again and again', opens.length + ' opens in 3 minutes on this device' + (why ? '. Last reload: ' + why : ''));
   } catch (e) {}
   return {
     API: 1,
     // an app event worth seeing in the log (a lock screen, a sign-out, a sign-in lost): msg is fixed words, so each
-    // kind of event groups by itself; detail is free words for that time (who, why, how long away)
-    event: function (msg, detail) { return record('event', msg, '', 0, 0, String(detail || '')); },
-    // just before a reload the book makes by itself (an update, a cache repair), so the next open can say why
-    why: function (reason) { try { sessionStorage.setItem('lk.err.why', String(reason || '').slice(0, 60)); } catch (e) {} },
+    // kind of event groups by itself; detail is the book's own words for that time (who, why, how long away), never any
+    // other text or an error. A page in it keeps the first part of its address
+    event: event,
+    // just before a reload the book makes by itself (an update, a cache repair), so the next open can say why: one of WHYS
+    why: function (reason) { try { sessionStorage.setItem('lk.err.why', oneOf(WHYS, reason)); } catch (e) {} },
     // a failure the book caught but wants on the log (where: a short name for the place, for example 'prep save')
-    note: function (err, where) { record('caught', (where ? where + ': ' : '') + (err && (err.message || err.code) || String(err)), '', 0, 0, err && err.stack); },
+    note: function (err, where) { return fault('caught', err, '', '', 0, 0, where); },
+    // js/app.js: the first word of a page's address, or 'other'; page() is that as the log writes it
+    setPages: function (fn) { pages = fn; },
+    page: page,
     // js/prep.js: send(list) returns a promise that settles once the records are saved
     setSender: function (fn) { sender = fn; soon(FIRST); },
     kick: function () { soon(FIRST); },
