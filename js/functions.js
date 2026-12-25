@@ -2110,6 +2110,7 @@
         return change;
       }, function (err) {
         if (err && (err.dropped || err.locked || err.terminalWork)) throw err;
+        if (err && err.told && current()) err.told.said = true;   // it reads the booking first, then says how it went
         var refused = err && ['permission-denied', 'invalid-argument', 'not-found', 'already-exists', 'failed-precondition',
           'out-of-range'].indexOf(err.code) >= 0 ? err : null;
         return readStatus(change, false, refused);

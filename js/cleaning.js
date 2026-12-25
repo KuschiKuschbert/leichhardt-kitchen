@@ -1150,9 +1150,15 @@
      already made showed "Missing or insufficient permissions."). A refusal most often means the job changed on another
      screen, so the words send the cook to Refresh, which reads it again. refused: the words for a refusal here. */
   function why(error, fallback, refused) {
+    var words = whyWords(error, fallback, refused);
+    if (error && error.told) error.told.words = words;   // on the page by the time the slip is due: it need not say it too
+    return words;
+  }
+  function whyWords(error, fallback, refused) {
     var code = error && error.code;
     // refused while the screen was locked, and told after the PIN (tellNo() in js/prep.js): not the job's words or days
-    if (error && error.told) return 'Not saved. Tap Refresh, then try again.';
+    // One whose answer was lost keeps the page's own words: it may be saved
+    if (error && error.told && !error.unsure) return 'Not saved. Tap Refresh, then try again.';
     return code === 'stale' ? 'This changed on another screen. Tap Refresh, then try again.'
       : code === 'permission-denied' ? refused || 'Refused: nothing was saved. It may have changed on another screen. Tap Refresh, then try again.'
       : code === 'invalid-argument' ? 'The book could not save this as it is. Check its words and days.'

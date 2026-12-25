@@ -762,7 +762,8 @@
   function addWatch(save, pg, ref, text, restore, drop) {
     if (typeof text === 'string') missAgain(pg, save.key || text, text);
     function no(e) {
-      if (drop ? drop(e) : justTaken[ref.id]) return;
+      // taken back with Undo: nothing to say, and neither has its Undo when the line never got there (tellNo())
+      if (drop ? drop(e) : justTaken[ref.id]) { if (e && e.told) { e.told.said = true; if (!e.unsure) undoneNo[writeParts([0, ref]).join('/')] = 1; } return; }
       if (!drop) justDrop(ref.id);
       failed(e, restore, text, pg, save.key); draw();
     }
@@ -777,7 +778,7 @@
           // counted before this ticket goes, so the signal band knows if All sent is true (bandSync())
           .then(function () { if (!seen.there && (!stale || again)) sendMiss++; });
       }, null, seen).then(function () {
-        if (seen.there === false) no(e);
+        if (seen.there === false) no(e.unsure ? Object.assign({}, e, { unsure: false }) : e);   // it looked: not there
         else if (seen.there === null) { if (stale && !again) look(e, true); else unsure(); }   // the screen locked meanwhile: once more
       }, unsure);
     }
@@ -1286,24 +1287,30 @@
     setTimeout(slipsRestore, 400);
   }
   /* The kept slip goes back before any newer Not saved one is raised (toast(), failed()), never on top of it: a second
-     refused save told before the 400 ms was over was put over by the old slip (26 Dec 2026). Behind a lock it waits */
+     refused save told before the 400 ms was over was put over by the old slip (26 Dec 2026). Behind a lock it waits.
+     Gives back the words it showed: a newer slip that takes the place at once says them too, before its own */
   function slipsRestore() {
     var k = plainKept;
-    if (!k || !S.authed || workLock()) return;
+    if (!k || !S.authed || workLock()) return '';
     plainKept = null;
-    var msg = typeof k.msg === 'function' ? k.msg() : k.msg, n = noSaid;
-    if (!msg || k.mine !== slipOwner()) return;
+    var msg = typeof k.msg === 'function' ? k.msg() : k.msg, was = noSaid.slice();
+    if (!msg || k.mine !== slipOwner()) return '';
     toast(msg, k.act, 0, 'bad'); slipMine(k.no === 0 ? 0 : 1);
-    noSaid = n;   // said before the lock: no save's new word
+    noSaid = was;   // said before the lock: no save's new word
+    return msg;
   }
+  function slipAfter(was, msg) { return was && String(msg).indexOf(was) < 0 ? was + ' ' + msg : msg; }
   /* A Not saved slip raised as the PIN takes the person on to another page went into the page left behind, where
-     nobody reads it: it goes with them (26 Dec 2026). Only one just raised; an older one waits on its prep page */
+     nobody reads it: it goes with them (26 Dec 2026). Only one just raised, and only on the way the PIN takes them
+     (pinGo): a cook who taps another page leaves the slip on its prep page, as before */
+  var pinGo = '';
+  function goAfterPin(hash) { pinGo = location.hash === hash ? '' : hash; location.hash = hash; }
   function slipFollow() {
     if (!S.toast || !S.toastBad || slipHid() || Date.now() - toastAt > 1500 || S.root && document.body.contains(S.root)) return;
     var msg = S.toast, act = S.toastAct, mine = S.toastMine;
     S.toast = ''; S.toastAct = null; S.toastBad = false; plainToast(msg, 0, act, 'bad'); slipMine(mine);
   }
-  window.addEventListener('hashchange', function () { setTimeout(slipFollow, 0); });
+  window.addEventListener('hashchange', function () { var go = pinGo; pinGo = ''; if (go && location.hash === go) setTimeout(slipFollow, 0); });
   // 1: the slip names this cook's line. 2: it is about their line but names nothing. Both go when they leave (leave())
   function slipMine(v) { if (v) slipFor = slipOwner(); S.toastMine = v; if (plainEl) plainMine = v; }
   function slipClear() { clearTimeout(toastTimer); S.toast = ''; S.toastAct = null; S.toastBad = false; S.toastMine = 0; S.toastLine = ''; if (plainEl) plainAway(); }
@@ -1333,12 +1340,12 @@
   /* The docket slip (4 Nov 2026, docs/loading-feedback-options/brief.md): one solid slip on the tab bar. kind 'bad' is
      an error: a red edge, and it stays until OK, a tap, a swipe or the next toast, never on a timer (before, a refused
      save went after 12 seconds and some errors after 3.5). A toast with a button shows its time left as a line. */
-  // noSaid: how many slips raised so far say something was not saved (tellNo())
-  var noSaid = 0, NO_WORDS = /\bnot saved\b(?! yet)|\bnot be saved\b|\bnothing was saved\b|\bcould not (?:save|sign|confirm|undo|remove|archive)\b/gi;
+  // noSaid: the slips raised while a refused save is told that say something was not saved (tellNo())
+  var noSaid = [], NO_WORDS = /\bnot saved\b(?! yet)|\bnot be (?:saved|confirmed)\b|\bnothing was saved\b|\bcould not (?:save|sign|confirm|undo|remove|archive)\b/gi;
   function noCount(text) { return (String(text).match(NO_WORDS) || []).length; }
   function toast(msg, act, ms, kind) {
-    if (kind === 'bad') slipsRestore();
-    if (noCount(msg)) noSaid++;
+    if (telling && noCount(msg)) noSaid.push(String(msg));
+    if (kind === 'bad') msg = slipAfter(slipsRestore(), msg);
     slipTurn(); if (S.authed || S.user && act) slipFor = slipOwner();
     // an answer that came after the lock, with an Undo: nobody here to read it or tap it
     var late = !!act && kind !== 'bad' && slipShut();
@@ -1428,18 +1435,19 @@
     // refused behind a lock (tellNo()): said here, so not twice. A page that has no name for it says the save's own,
     // unless it gives the words back to a box and no other line is named on the slip
     var behind = e && e.told, bare = tellBare; tellBare = null;
-    slipTurn(); slipsRestore();
+    slipTurn(); var was = slipsRestore() || bare && !slipUp() && slipBad() && bare.was || '';
     if (behind) { behind.said = true; if (!name && behind.names.length && (typeof restore !== 'function' || slipUp())) name = function () { var l = behind.names.map(function (t) { return { t: t, key: t }; }); return { no: e.unsure ? [] : l, maybe: e.unsure ? l : [], kept: back ? l : [] }; }; }
     var back = typeof restore === 'function' && restore(e) !== false, many = typeof name === 'function', unsure = !!(e && e.unsure);
-    if (e && e.terminalWork) return;
+    if (e && e.terminalWork || behind && behind.done) return;   // done: the slip said it while the page was still looking
     sendMiss++; if (bandSt === 'ok') bandHide();   // the signal band: not all was sent
     var one = { t: name || 'another change', key: name ? key || name : '', back: back };
     var it = many ? name() : name || slipUp() ? { no: unsure ? [] : [one], maybe: unsure ? [one] : [], kept: name && back ? [one] : [] } : null;
     if (it) { it.pg = pg; if (!many) it.at = formText(pg); }
+    if (it && slipUp()) was = '';   // it names its lines on this one, below
     if (!slipUp() || !it) unsavedList = [];
     // the slip up now named nothing, since its words went back in their box, and this one takes its place: it is named here
-    if (it && behind && bare && !slipUp() && slipBad()) unsavedList.push({ no: bare.map(function (t) { return { t: t, key: t }; }), maybe: [], kept: [] });
-    if (behind && !it) tellBare = behind.names;
+    if (it && behind && bare && !slipUp() && slipBad()) unsavedList.push({ no: bare.names.map(function (t) { return { t: t, key: t }; }), maybe: [], kept: [] });
+    if (behind && !it) tellBare = { names: behind.names, was: was };
     if (it) { if (unsavedList.indexOf(it) >= 0) unsavedList.splice(unsavedList.indexOf(it), 1); unsavedList.push(it); }
     var list = unsavedList;
     // asked for when the slip is written, since another line may have failed while the PIN was checked
@@ -1472,7 +1480,7 @@
     function maybe() { var n = names('maybe'); return n ? ' ' + n + ' may not be saved. Check the list before you add it again.' : ''; }
     // it can name this cook's line, so it waits behind a lock and goes when someone else takes the screen (leave()).
     // write: the slip's words. Nothing left to name (added again meanwhile): nothing to say
-    function say(write, act, ms, kind) { if (it && !list.length) return; list.words = write; toast(write(), act, ms, kind); slipMine(it ? 1 : 0); }
+    function say(write, act, ms, kind) { if (it && !list.length) return; list.words = function () { return slipAfter(was, write()); }; toast(list.words(), act, ms, kind); slipMine(it ? 1 : 0); }
     function told(why) { return function () { return !it || all('no').length ? 'Not saved' + what() + '.' + why + maybe() + kept() : (maybe() + kept()).trim(); }; }
     var okay = { label: 'OK', fn: function () {} };
     dropUndo();
@@ -1494,7 +1502,7 @@
       sendMiss = miss;   // the PIN check is not a new round of saves (track()): what failed before it still counts
       return;
     }
-    if (unsure) { say(told(''), okay, 0, 'bad'); return; }
+    if (unsure && it) { say(told(''), okay, 0, 'bad'); return; }
     say(it ? told(' Check the connection and try again.') : function () { return 'Not saved. Check the connection and try again.'; }, okay, 0, 'bad');
   }
   /* Writes still waiting for the server. With no signal Firestore queues them and sends them later, so the page looks
@@ -1559,7 +1567,7 @@
        could not hand the screen over (1 Dec 2026). Refuse it now; the form keeps its words as a draft. The next part of
        a long list, released while still locked (releaseSaved()), is kept as unsent work as before. */
     if (!late && S.privacyLocked && !S.unlocking && !lockFollow) return Promise.reject({ code: 'cancelled', locked: true });
-    var ticket = { uid: context.uid, person: context.person, pin: context.pin, exp: context.exp || 0, issued: millis(context.issuedAt), admin: !!context.admin, platform: context.platform || '', canonicalSerial: context.canonicalSerial || 0, attempted: !!late, phase: late ? 'failed' : 'waiting', error: late || null, atomicRefusal: !!late && late.code === 'permission-denied', look: look || null, run: run, at: now(), epoch: accessEpoch, names: ops ? workNames(ops, context) : [] }, resolve, reject;
+    var ticket = { uid: context.uid, person: context.person, pin: context.pin, exp: context.exp || 0, issued: millis(context.issuedAt), admin: !!context.admin, platform: context.platform || '', canonicalSerial: context.canonicalSerial || 0, attempted: !!late, phase: late ? 'failed' : 'waiting', error: late || null, atomicRefusal: !!late && late.code === 'permission-denied', look: look || null, run: run, at: now(), epoch: accessEpoch, ops: ops || [], names: ops ? workNames(ops, context) : [] }, resolve, reject;
     var promise = new Promise(function (ok, no) { resolve = ok; reject = no; }); ticket.resolve = resolve; ticket.reject = reject; writeTickets.push(ticket);
     function release() {
       if (ticket.retired || settleRevokedTicket(ticket)) return;
@@ -1613,44 +1621,78 @@
   /* A refused save is never let go without a word (25 Dec 2026). Many pages drop an answer that comes after a lock or a
      new sign-in, because their form is gone, so nobody read that a tick, a team or a clean was not saved, and the band
      said All sent. So a save that was out when the screen locked is told here, once its person is back. The page gets
-     its answer first, with its words and its form. If a moment later it has raised no slip and nothing new on the page
-     says so, the slip does, by name (workNames()). A slip already up is no word about this save. One at a time, so each knows its own words. It counts as unsent until it is told:
-     locked again in that moment, it waits for the next PIN. A tally nobody typed (no names) is let go quietly, but
-     All sent does not follow it. Nothing is sent again.
+     its answer first, with its words and its form. If it says nothing the slip does, by name (workNames()). Its own word
+     is a slip or a line on the page that came with that answer and is still there a moment later, or one after it that
+     names this save, or the words the page gave for it (told.words: cleaning draws them once its jobs are in) (26 Dec
+     2026): any other Not saved in that moment, or a slip already up, is about something else.
+     One at a time, so each knows its own words. It counts as unsent until it is told: locked again in that moment, it
+     waits for the next PIN. A tally nobody typed, or the book's own writes such as the morning's rolled lines (no names),
+     is let go quietly, but All sent does not follow it. Nothing is sent again.
+     First a refused one is looked for (soLook()): what another device has done already is no failed save.
+     e.unsure: the answer was lost, so it may be saved. A page keeps its try and checks, never adds it as a new one.
      A refusal behind the lock, under a sign-in that is gone, is told as Not saved and not as a right the person lacks
      (Ask the head chef): it was refused while nobody was signed in. e.told: a page asks it for plain words */
   var telling = null, TELL_WAIT = 250;
   function tellNo(t) {
-    if (t.retired || telling && t.names.length) return;   // its turn comes when the one before is told (tellNext())
+    if (t.retired || t.looking || telling && t.names.length) return;   // its turn comes when the one before is told (tellNext())
+    if (t.names.length && !t.looked && t.error && t.error.code === 'permission-denied') { soLook(t); return; }
+    if (t.so || undoneOnly(t)) { t.retired = true; writeTickets.splice(writeTickets.indexOf(t), 1); t.resolve(); notifySent(); return; }
     var gone = t.uid !== S.uid && !!t.error && t.error.code === 'permission-denied', told = { names: t.names, said: false };
-    var e = Object.assign({}, t.error, { message: t.error && t.error.message, told: told }, gone ? { code: 'invalid-argument' } : {});
+    var e = Object.assign({}, t.error, { message: t.error && t.error.message, told: told, unsure: lostAnswer(t.error) }, gone ? { code: 'invalid-argument', message: '' } : {});
     t.retired = true; sendMiss++; if (bandSt === 'ok') bandHide();
     function over() { t.tell = null; if (telling === t) telling = null; var i = writeTickets.indexOf(t); if (i >= 0) writeTickets.splice(i, 1); }
     if (!t.names.length) { over(); t.reject(e); notifySent(); return; }
-    var before = noSaid, onPage = noWords(); telling = t;
+    var old = noWords(), slips = 0, lines = []; noSaid = []; telling = t;
+    function named(l) { return t.names.some(function (x) { return l.toLowerCase().indexOf(x.toLowerCase()) >= 0; }); }
+    function onPage() { var up = noWords(); return told.words && up.some(function (l) { return l.indexOf(told.words) >= 0; }) || lines.some(function (l) { return up.indexOf(l) >= 0; }) || newWords(old, up).some(named); }
     t.tell = function () {
       if (!t.tell || writeTickets.indexOf(t) < 0) return;   // told, or let go by the next person (dropHeld())
       // locked again: recoverWrites() asks after the next PIN
       if (slipShut() || S.who !== t.person || S.pin !== t.pin) { if (telling === t) telling = null; return; }
       over();
-      if (!told.said && noSaid === before && noWords() <= onPage) { failed(lostAnswer(e) ? Object.assign({}, e, { unsure: true }) : e); draw(); }
+      if (!told.said && !slips && !noSaid.some(named) && !onPage()) { failed(e); told.done = true; draw(); }
       notifySent(); tellNext();
     };
-    t.reject(e); setTimeout(t.tell, TELL_WAIT);
+    // the page answers in this turn: what is new at its end is its word about this save
+    t.reject(e); setTimeout(function () { if (telling === t) { slips = noSaid.length; lines = newWords(old, noWords()); } }, 0);
+    setTimeout(t.tell, TELL_WAIT);
+  }
+  /* A refused save is looked at once on the server before it is told (alreadySo(), 26 Dec 2026): a trip confirmed, a loan
+     returned or a tick made on another device meanwhile is done, so its page gets it as done and nobody reads Not saved.
+     No sure answer in 8 seconds is no. Locked again meanwhile: it looks again after the next PIN. Reads: as alreadySo(),
+     about one a record, only after a refusal behind a lock. Never sends: release() and settleAnswered() only give answers */
+  function soLook(t) {
+    t.looking = true;
+    Promise.race([alreadySo(plainOps(t.ops)), new Promise(function (yes) { setTimeout(function () { yes(false); }, 8000); })]).catch(function () { return false; }).then(function (so) {
+      t.looking = false; if (t.retired) return;
+      if (!S.authed || workLock() || S.who !== t.person || S.pin !== t.pin) return;
+      t.looked = true; t.so = so === true;
+      if (t.uid !== S.uid) settleAnswered(t); else t.release();
+    });
+  }
+  // the Undo of a line that never got there (addWatch()): there was nothing to take back
+  var undoneNo = {};
+  function undoneOnly(t) {
+    var work = t.ops.filter(function (op) { return savesWork(op) && writeParts(op)[2] !== 'transferOpen'; });
+    return !!work.length && work.every(function (op) { return (op[2] || {}).deleted === true && undoneNo[writeParts(op).join('/')]; });
   }
   // the next refused one of this person. Never sends: release() and settleAnswered() only give answers
   function tellNext() { writeTickets.slice().forEach(function (t) { if (t.uid !== S.uid) settleAnswered(t); else if (t.phase === 'failed') t.release(); }); }
-  // how often the page itself says that something was not saved. Not saved yet is a form's own word. The book's slip is
-  // left out, as it may be an older one: noSaid counts those as they are raised. The editors' own slips count here
+  // the lines on the page itself that say something was not saved. Not saved yet is a form's own word. The book's slip is
+  // left out, as it may be an older one: noSaid holds those as they are raised. The editors' own slips count here
   function noWords() {
-    var n = 0, slips = '.p-toasts:not(.mg-toasts):not(.fe-toasts)';
+    var l = [], slips = '.p-toasts:not(.mg-toasts):not(.fe-toasts)';
+    function linesOf(el) { return (el.innerText || '').split('\n').map(function (x) { return x.trim(); }).filter(noCount); }
     Array.prototype.forEach.call(document.body.children, function (el) {
       if (el.id === 'lk-live') return;
-      n += noCount(el.innerText || '');
-      Array.prototype.forEach.call(el.matches(slips) ? [el] : el.querySelectorAll(slips), function (s) { n -= noCount(s.innerText || ''); });
+      var own = [];
+      Array.prototype.forEach.call(el.matches(slips) ? [el] : el.querySelectorAll(slips), function (s) { own = own.concat(linesOf(s)); });
+      l = l.concat(newWords(own, linesOf(el)));
     });
-    return n;
+    return l;
   }
+  // the lines of b that are not in a. Two the same count as two
+  function newWords(a, b) { a = a.slice(); return b.filter(function (x) { var i = a.indexOf(x); if (i >= 0) a.splice(i, 1); return i < 0; }); }
   /* The server's staff list is in: a saved copy without this person may have been there just when the answer came, so it
      waited (25 Dec 2026). Only saves of an earlier sign-in are asked again. Never recoverWrites() here: that sends */
   function settleEarlier() { writeTickets.slice().forEach(function (t) { if (t.uid !== S.uid) settleAnswered(t); }); }
@@ -1659,7 +1701,7 @@
   function installWriteRecovery(fs, raw) {
     function loginOnly(ref) { var path = ref && ref.path || ''; if (Array.isArray(path)) path = path.join('/'); return /\/(sessions|tries|staffpins|pinset)\//.test(path); }
     ['setDoc', 'updateDoc', 'deleteDoc'].forEach(function (method) {
-      fs[method] = function () { var args = Array.prototype.slice.call(arguments).map(function (v, i) { return i ? copyWrite(v) : v; }); if (loginOnly(args[0])) return raw[method].apply(raw, args); return recoverCommit(function () { return raw[method].apply(raw, args); }, null, null, [[method === 'deleteDoc' ? 'del' : method === 'updateDoc' ? 'upd' : 'set', args[0], args[1]]]); };
+      fs[method] = function () { var args = Array.prototype.slice.call(arguments).map(function (v, i) { return i ? copyWrite(v) : v; }); if (loginOnly(args[0])) return raw[method].apply(raw, args); return recoverCommit(function () { return raw[method].apply(raw, args); }, null, null, [[method === 'deleteDoc' ? 'del' : method === 'updateDoc' ? 'upd' : 'set', args[0], args[1], !!(args[2] && args[2].merge)]]); };
     });
     fs.writeBatch = function (db) {
       var ops = [], batch = {};
@@ -1668,7 +1710,7 @@
       // the error log's quiet writes (11 Dec 2026) go straight to the server: no write ticket, so an error record never
       // holds up a Sign out or a reload, never shows as Not sent, and a refused one never locks the screen
       function errorsOnly() { return ops.every(function (op) { var path = op[1][0] && op[1][0].path || ''; if (Array.isArray(path)) path = path.join('/'); return /^kitchens\/[^/]+\/errors\/[^/]+$/.test(path); }); }
-      batch.commit = function (context) { if (context && context.quiet && errorsOnly()) return commit(); return ops.every(function (op) { return loginOnly(op[1][0]); }) && !S.authed ? commit() : recoverCommit(commit, context, null, ops.map(function (op) { return [op[0] === 'delete' ? 'del' : op[0] === 'update' ? 'upd' : 'set', op[1][0], op[1][1]]; })); }; return batch;
+      batch.commit = function (context) { if (context && context.quiet && errorsOnly()) return commit(); return ops.every(function (op) { return loginOnly(op[1][0]); }) && !S.authed ? commit() : recoverCommit(commit, context, null, ops.map(function (op) { return [op[0] === 'delete' ? 'del' : op[0] === 'update' ? 'upd' : 'set', op[1][0], op[1][1], !!(op[1][2] && op[1][2].merge)]; })); }; return batch;
     };
   }
   function track(pr) {
@@ -1992,15 +2034,20 @@
   }
   /* What the person who made a save calls it, for the slip of one refused behind a lock (tellNo()): the words of its
      lines, else the kind of work. Taken when it is sent, while the list is still on the screen. None for a tally. Never
-     a person's name. A save whose record does not hold its words gives them in the context (say). */
+     a person's name. A save whose record does not hold its words gives them in the context (say). None either for what
+     the book writes by itself (ownWrite(), or auto in the context): nobody did it, and the book does it again. */
   var KIND_SAY = { booking: 'the function', 'function sent': 'the Sent tick', 'prep line': 'the prep line', 'prep tick': 'the prep tick', 'order line': 'the order line',
     wastage: 'the wastage', transfer: 'the transfer', delivery: 'the delivery', 'batch label': 'the batch label', recipe: 'the recipe', drawing: 'the drawing', minutes: 'the minutes',
     guide: 'the guide', ping: 'the shift ping', mail: 'the kitchen mail', 'to-do': 'the to-do job', team: 'the team', shift: 'the shift', 'close check': 'the close check',
     cleaning: 'the clean', cooling: 'the cooling', 'prep standard': 'the prep standard', suggestion: 'the suggestion', drinks: 'the drinks', 'supplier order tick': 'the supplier order tick',
     setting: 'the setting', 'cancellation clear': 'the cleared function' };
+  // the writes as they were asked for: W() adds who wrote them (by), which is no part of what was written
+  function plainOps(ops) { return ops.map(function (op) { var data = Object.assign({}, op[2]); delete data.by; return [op[0], op[1], data, op[3]]; }); }
   function workNames(ops, context) {
     try {
-      var work = ops.filter(function (op) { return savesWork(op) && ['change mark', 'section tally'].indexOf(saveKind([op])) < 0; }), out = [];
+      if (context && context.auto) return [];
+      ops = plainOps(ops);
+      var work = ops.filter(function (op) { return savesWork(op) && !ownWrite(op) && ['change mark', 'section tally'].indexOf(saveKind([op])) < 0; }), out = [];
       if (!work.length) return [];
       if (context && context.say) return [context.say];
       var kind = saveKind(work), lead = work.filter(function (op) { return saveKind([op]) === kind; });
@@ -2008,6 +2055,13 @@
       if (out.length > 6) out = out.slice(0, 6).concat((out.length - 6) + ' more');
       return out.length ? out : [KIND_SAY[kind] || 'your last change'];
     } catch (e) { return ['your last change']; }
+  }
+  // the morning's rolled lines and their ahead marks, a section the team plan or a chef's role sets, mail marked seen,
+  // and the days a new person has to set a PIN
+  function ownWrite(op) {
+    var col = writeParts(op)[2], data = op[2] || {}, fields = Object.keys(data).sort().join();
+    return op[0] === 'set' && data.addedBy === 'Rolled over' || col === 'days' && fields === 'ahead,origAt' || col === 'shifts' && data.auto === true ||
+      col === 'mailstat' || col === 'mail' && fields === 'seen,seenAt' || col === 'config' && fields === 'pinOpen';
   }
   function opWords(op) {
     var parts = writeParts(op), col = parts[2], data = op[2] || {}, id = parts[5] || parts[3], words = '';
@@ -2343,8 +2397,8 @@
     lsSet('lk.prep.guest', S.guestIn ? id + ':' + dayNow() : '');   // kept for a reload; out of date for another person or day
     // The first PIN of the person's day opens Home (10 Nov 2026, docs/home-staff-first.md); later PINs keep the page.
     homeLoginKeep(id, S.sessExp);
-    if (toHome) { pend = null; location.hash = '#/'; }
-    else if (backTo) { pend = null; location.hash = backTo; }
+    if (toHome) { pend = null; goAfterPin('#/'); }
+    else if (backTo) { pend = null; goAfterPin(backTo); }
     lastKeep();
     recoverWrites(id); loadAdmins(); accessChanged(); draw(); whoSync(true);
     if (pend) guestReplay(pend);
@@ -2413,7 +2467,7 @@
       .map(function (k) { return '[' + k + '="' + String(el.getAttribute(k)).replace(/["\\]/g, '\\$&') + '"]'; }).join('');
   }
   function guestReplay(pend) {
-    if (pend.back) { location.hash = pend.back; return; }   // Sign in from the chef hat: back to the page the person was on
+    if (pend.back) { goAfterPin(pend.back); return; }   // Sign in from the chef hat: back to the page the person was on
     if (pend.form === 'add') { if (S.text.trim()) addTyped(); return; }
     if (pend.form === 'oadd') { addOrder(); return; }
     if (pend.form === 'wadd') { addWaste(); return; }
@@ -18126,10 +18180,11 @@ if (list.length) sg('oreg', 's');
     }).then(function (tok) { if (!tok || typeof tok !== 'string') throw { code: 'notok' }; return tok; });
   }
   // one write: a chef through W() (their PIN session, by), the head chef's Google account as 'owner'
-  function pushSave(tok, who) {
+  // auto: the daily look, not a tap (workNames())
+  function pushSave(tok, who, auto) {
     return sha(tok).then(function (h) {
       var data = { tok: tok, at: now(), ua: pushUa() };
-      return (who === 'owner' ? track(fb.fs.setDoc(docRef('push', h), Object.assign({ by: 'owner' }, data))) : W([['set', docRef('push', h), data]])).then(function () {
+      return (who === 'owner' ? track(fb.fs.setDoc(docRef('push', h), Object.assign({ by: 'owner' }, data))) : W([['set', docRef('push', h), data]], Object.assign(writeContext(), { auto: !!auto }))).then(function () {
         lsSet('lk.push', JSON.stringify({ h: h, by: who, day: dayNow(), pin: S.pin }));
       });
     });
@@ -18174,7 +18229,7 @@ if (list.length) sg('oreg', 's');
     var k = pushKept(), who = pushWhoId(), t = [dayNow(), S.pin, S.sessFor, S.sessExp].join('|');
     if (!k || (k.day === dayNow() && k.pin === S.pin) || k.by !== who || pushKeepDone === t || !pushCan() || Notification.permission !== 'granted' || !fb) return;
     pushKeepDone = t;
-    pushToken().then(function (tok) { return pushSave(tok, who); }).catch(function () {});
+    pushToken().then(function (tok) { return pushSave(tok, who, true); }).catch(function () {});
   }
   /* Pushes come on time (24 Nov 2026): since 20 Nov 2026 Google's Cloud Scheduler starts the push job every 10 minutes
      (docs/firestore-usage.md, The push timer: 564 runs, all passed). From 13 to 24 Nov these words said a push can come
