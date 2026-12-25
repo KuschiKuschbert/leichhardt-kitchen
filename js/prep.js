@@ -471,7 +471,7 @@
         // refused for want of this device's own sign-in, not for the kitchen PIN: the PIN stays (idRefused())
         if (err && err.code === 'permission-denied' && (!cfgId || cfgId !== idTurn())) { idRefused(); return; }
         S.configState = err && err.code === 'permission-denied' ? 'badpin' : 'error';
-        if (S.configState === 'badpin') { S.pinError = 'That PIN is not right.'; S.pin = ''; lsSet('lk.prep.pin', ''); cfgKey = ''; unsubCfg = null; gForget(); }
+        if (S.configState === 'badpin') { S.pinError = 'That PIN is not right.'; if (!kitchenMoved()) lsSet('lk.prep.pin', ''); S.pin = ''; cfgKey = ''; unsubCfg = null; gForget(); }
         // ended by any other error it never answers again: asked again under the same turns (renewCfg())
         else { if (unsubCfg) unsubCfg(); unsubCfg = null; cfgKey = ''; cfgLast = ''; renewCfg(); return; }
         draw();
@@ -970,10 +970,10 @@
   var LEARN_N = 500;
   function loadLearned() {
     if (!kitchenAccess() || !S.configFull) return;
-    var tag = S.pin + '|' + dayNow();
-    if (!fb || S.learnBusy || waiting('learned') || S.learnFor === tag) return;
+    var tag = S.pin + '|' + dayNow(), run = accessEpoch;   // busy is this person's own read: one asked before them holds nothing up
+    if (!fb || S.learnBusy === run || waiting('learned') || S.learnFor === tag) return;
     try { var c = JSON.parse(lsGet('lk.learned') || 'null'); if (c && c.tag === tag && Array.isArray(c.list)) { S.learned = foldLearned(c.list); S.lists = listsOf(c.lists); S.learnFor = tag; return; } } catch (e) {}
-    S.learnBusy = true;
+    S.learnBusy = run;
     // the nightly summary first: 1 read instead of up to 500 (22 Oct 2026); the old read when it is missing or old.
     // The same record holds when tomorrow's list is written (lists, see cutFor()), so that costs no read of its own.
     sumList('learned').then(function (sum) {
@@ -984,7 +984,7 @@
     }).then(function (list) {
       S.learned = foldLearned(list);
       S.learnFor = tag; S.learnBusy = false; learnSave(); retryDone('learned'); draw();
-    }, function (e) { S.learnBusy = false; retrySoon('learned', loadLearned, e); });
+    }, function (e) { if (S.learnBusy === run) S.learnBusy = false; retrySoon('learned', loadLearned, e); });
   }
   /* summary/learned and summary/ordlearned (scripts/nightly-learn.mjs, 03:00): one read each, once a day per phone. The
      record, or null when it is missing, unreadable or older than yesterday (a night the job did not run), so the caller
@@ -1054,18 +1054,18 @@
   }
   function secsOf(list) { return (Array.isArray(list) ? list : []).map(secOf).filter(Boolean); }
   function loadSections(fresh) {
-    if (!kitchenAccess() || !S.configFull || !fb || S.secBusy) return;
-    var tag = S.pin + '|' + dayNow();
+    if (!kitchenAccess() || !S.configFull || !fb || S.secBusy === accessEpoch) return;
+    var tag = S.pin + '|' + dayNow(), run = accessEpoch;
     if (fresh ? S.secFor === tag && Date.now() - (S.secAt || 0) < SEC_STALE : S.secFor === tag) return;
     if (waiting('secs')) return;
     if (!fresh) { var c = dayCache('lk.secs', tag); if (Array.isArray(c)) { S.sections = secsOf(c); S.secFor = tag; return; } }
-    S.secBusy = true;
+    S.secBusy = run;
     fb.fs.getDocs(colRef('sections')).then(function (snap) {
       S.secBusy = false;
       if (S.pin + '|' + dayNow() !== tag) return;
       S.sections = secsOf(snap.docs.map(function (d) { var x = d.data(); x.id = d.id; return x; }));
       S.secFor = tag; S.secAt = Date.now(); dayCacheSet('lk.secs', tag, S.sections); retryDone('secs'); draw();
-    }, function (e) { S.secBusy = false; retrySoon('secs', function () { loadSections(fresh); }, e); });
+    }, function (e) { if (S.secBusy === run) S.secBusy = false; retrySoon('secs', function () { loadSections(fresh); }, e); });
   }
   // this phone's own section write (a line added under it, or a hide), on the copy at once and in lk.secs when the copy
   // is today's; the server's count comes with the next day's read
@@ -2529,7 +2529,9 @@
   }
   /* a sign-out like Sign out (signOutPerson()): what was typed and not saved goes with the person, drafts too, so the next
      person never finds it (docs/private-kitchen-access.md). cause: a key of LOCK_WHY, for 'revoked' only. */
+  var lockGoogle = null;   // a shared screen's lock signs Google out without a word; forgetGo() says it if that failed
   function privacyLock(reason, cause) {
+    lockGoogle = null;
     if (S.privacyLocked || !S.who && !S.user) return;
     if (S.who && shared()) sessLock(reason);
     // the error log (Kuschi, 11 Dec 2026: locked out when it should not have been): every lock, why, and how long
@@ -2549,7 +2551,7 @@
     S.lockRecorder = S.who || ''; S.shiftPin = ''; S.mSigning = S.mErr = ''; S.privacyLocked = true; S.lockReason = reason; S.authed = false; S.level = ''; S.grantExp = 0; accessEpoch++; digestMem = null; S.tmrPlan = null;
     prepTickFaults.clear(); stopLive(); clearPrivateCache(); chefHistoryClear(); fdLast = [];
     sheetsAway();
-    if (shared()) { if (fb && S.uid && !sessMoved()) letGo(function () { fb.fs.deleteDoc(sessRef()).catch(function () {}); }); dropGoogle(sessMoved()).catch(function () {}); }
+    if (shared()) { if (fb && S.uid && !sessMoved()) letGo(function () { fb.fs.deleteDoc(sessRef()).catch(function () {}); }); lockGoogle = dropGoogle(sessMoved()); lockGoogle.catch(function () {}); }
     // back on Today after the lock, and an add sheet open for a later day closes (its words stay in the box)
     if (S.pLog && S.pLogDay && S.pLogDay !== dayNow()) { S.pLog = false; ovDone('wsheet', true); }
     if (S.date !== dayNow()) { S.date = dayNow(); S.tab = ''; }
@@ -3117,11 +3119,58 @@
     if (location.hash === '#/admin') draw(); else location.hash = '#/admin';
     return true;
   }
-  function forgetPin() {
+  /* Use a different kitchen PIN on this device (Settings) signs the person out first, then forgets the PIN (25 Dec 2026,
+     docs/device-sessions.md). Before, they stayed half signed in: Prep waited with no name and no PIN box. It is Sign
+     out, and for a change not sent yet Not me on a lock screen (the lock, then dropHeld()): what was on its way can still
+     land in the old kitchen as theirs, the rest is never sent, and nothing goes to the new one. The server's answer to
+     the end of the session or of Google holds nothing up.
+     forgetWaits(): something is not sent yet, and the slip says so. told: this tap comes after that slip. forgetPin()
+     answers 'waits' when it only said it. Typed words ask with the question for a change of device. */
+  function forgetWaits() {
+    if (!adminTabs() || !sendingNow()) return false;
+    toast('Not sent yet. Wait until it is sent, or tap again to let it go.'); return true;
+  }
+  function forgetPin(told) {
     if (!adminTabs()) return false;
-    S.pin = ''; lsSet('lk.prep.pin', ''); S.config = null; S.configState = 'idle'; stopLive(); gForget();
-    if (location.hash === '#/prep') draw(); else location.hash = '#/prep';
+    if (!told && forgetWaits()) return 'waits';
+    if (!deviceAsks() || !(window.LK_DEVICE && window.LK_DEVICE.discard)) { forgetGo(); return true; }   // an older js/device.js cannot ask
+    window.LK_DEVICE.discard().then(function (yes) {
+      // the question's own Back step first. A lock meanwhile closed it, and a change made meanwhile is said first
+      if (yes) ovAfterBack(function () { if (adminTabs() && (told || !forgetWaits())) forgetGo(); });
+    });
     return true;
+  }
+  /* Another tab of the book changed the kitchen PIN. Once nobody is signed in here and nothing is held or typed, this tab
+     loads again and opens on the device's PIN, so nothing of the old kitchen can be left in it. Until then it is asked
+     again when something is sent, closed or tapped. One HEAD, no Firestore read. A tab already on that PIN never does it. */
+  var pinAway = false, pinRun = false;
+  function kitchenMoved() { return !!LS && (lsGet('lk.prep.pin') || '') !== S.pin; }
+  function pinFollow() {
+    function may() { return kitchenMoved() && !S.authed && !S.user && !workLock() && !window.LK_PREP.unsaved(true); }
+    if (!pinAway || pinRun || !may() || typeof lkServerUp !== 'function') return;
+    pinRun = true;
+    lkServerUp().then(function (up) {
+      if (!up || !may()) { pinRun = false; return; }
+      if (window.LK_ERR) window.LK_ERR.why('kitchen PIN changed in another tab');
+      window.lkOwnAt = Date.now(); location.reload();
+    });
+  }
+  ['lk-sent', 'lk-access', 'online'].forEach(function (name) { window.addEventListener(name, pinFollow); });
+  ['click', 'focusout'].forEach(function (name) { document.addEventListener(name, function () { if (pinAway) setTimeout(pinFollow, 100); }, true); });
+  function forgetGo() {
+    function gone() {
+      accessEpoch++;   // the old kitchen's names, asked for by the sign-out, are not wanted any more
+      S.pin = ''; lsSet('lk.prep.pin', ''); S.config = null; S.configState = 'idle'; stopLive(); gForget();
+      S.learned = []; S.lists = null; S.ordLearned = null; S.sections = []; S.learnFor = S.ordLearnFor = S.secFor = '';
+      // kept for sending later (searches, cards opened, counts, the error log): the old kitchen's, never sent to the next
+      ['lk.miss', 'lk.views', 'lk.daily', 'lk.daily.out'].forEach(function (k) { lsSet(k, ''); }); dailyMem = null;
+      // the log's entries go, this device's allowance for the day stays
+      try { var log = JSON.parse(lsGet('lk.errlog') || 'null'); if (log) { log.list = {}; lsSet('lk.errlog', JSON.stringify(log)); } } catch (e) { lsSet('lk.errlog', ''); }
+      if (location.hash === '#/prep') draw(); else location.hash = '#/prep';
+    }
+    if (!sendingNow()) { signOutPerson(true, true); gone(); return; }
+    privacyLock('handover');
+    (savedOnly() ? releaseSaved : dropHeld)(function () { if (S.toast && !S.toastBad) toastAway('new'); lockHandOver(); gone(); if (lockGoogle) lockGoogle.catch(googleStays); });
   }
   // the person's section, the pushes on this phone or who they are changed: Settings draws again if what it shows did
   function meChanged() { try { window.dispatchEvent(new Event('lk-me')); } catch (e) {} }
@@ -3195,13 +3244,15 @@
       var l = mlSentAll(); if (l.some(function (x) { return x && x.w === id; })) mlSentSave(l.filter(function (x) { return x && x.w !== id; }));
     } catch (e) {}
   }
+  // the answer can come late: never over the page of somebody who has signed in since
+  function googleStays() { if (!S.authed && !S.user) toast('Sign-out could not finish. Close this tab before handing over the device.', { label: 'OK', fn: function () {} }, 0, 'bad'); }
   function signOutPerson(force, quiet) {
     if (!S.authed && !S.user && !workLock()) return true;
     if (sendingNow()) { if (force) privacyLock('handover'); toast('Not sent yet. Sign in as the same person to finish sending.'); return false; }
     if (!force && askFirst()) return false;
     forgetMine(S.who);
     errEvent('Signed out', errWho() + (force ? '. Tapped Sign out.' : '. Handed over.'));
-    S.picking = true; S.pending = null; leave(); S.signFrom = 'start'; dropGoogle().then(accessChanged).catch(function () { toast('Sign-out could not finish. Close this tab before handing over the device.', { label: 'OK', fn: function () {} }, 0, 'bad'); }); if (!quiet) toast('Signed out. Hand the phone over.');
+    S.picking = true; S.pending = null; leave(); S.signFrom = 'start'; dropGoogle().then(accessChanged).catch(googleStays); if (!quiet) toast('Signed out. Hand the phone over.');
     return true;
   }
   /* "Not you?" next to "Writing as" (and Change person on the admin card) hands the phone over the way Sign out does
@@ -3283,7 +3334,7 @@
   // the device, like Sign out (29 Oct 2026: function, recipe and drawing drafts stayed for the next person)
   function lockHandOver() {
     if (S.user || workLock()) forgetMine(S.lockRecorder || S.who); S.picking = true; S.pending = null; leave(); S.signFrom = 'start';
-    dropGoogle().then(accessChanged).catch(function () { toast('Sign-out could not finish. Close this tab before handing over the device.', { label: 'OK', fn: function () {} }, 0, 'bad'); });
+    dropGoogle().then(accessChanged).catch(googleStays);
   }
   /* Held work lets go (head chef, 11 Dec 2026). A locked shared screen kept a cook's unsent work for that cook's PIN
      only, so once they had gone home nobody else could get in ("Bal, enter your PIN", 11 Dec 2026; the fourth time
@@ -9473,7 +9524,8 @@
     var app = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone ? ' app' : '';
     return (d + (b ? ' ' + b : '') + app).slice(0, 60);
   }
-  function errEvent(msg, detail) { try { if (window.LK_ERR && window.LK_ERR.event) window.LK_ERR.event(msg, detail); } catch (e) {} }   // the log never stops a lock
+  // a tab whose kitchen the device has left logs nothing: its names would go to the next kitchen
+  function errEvent(msg, detail) { try { if (!kitchenMoved() && window.LK_ERR && window.LK_ERR.event) window.LK_ERR.event(msg, detail); } catch (e) {} }   // the log never stops a lock
   // who an event happened to, for the admin only: their name and role, or that nobody was signed in
   function errWho() { var p = S.who && who(); return p ? (p.name || S.who) + ' (' + (p.role || 'staff') + ')' : S.user ? 'Owner, Google only' : 'Nobody signed in'; }
   function errRole() { var p = me(); return !p ? '' : functionOnly() ? 'function' : String(p.role || 'staff').slice(0, 12); }
@@ -11680,10 +11732,10 @@
   var ORD_LEARN_N = 300;
   function loadOrdLearned() {
     if (!kitchenAccess() || !S.configFull) return;
-    var tag = S.pin + '|' + dayNow();
-    if (!fb || S.ordLearnBusy || S.ordLearnFor === tag || waiting('ordLearned')) return;
+    var tag = S.pin + '|' + dayNow(), run = accessEpoch;
+    if (!fb || S.ordLearnBusy === run || S.ordLearnFor === tag || waiting('ordLearned')) return;
     try { var c = JSON.parse(lsGet('lk.ord.learned') || 'null'); if (c && c.tag === tag && c.list) { S.ordLearned = foldLearned(c.list); S.ordLearnFor = tag; S.ordLearnOk = true; return; } } catch (e) {}
-    S.ordLearnBusy = true;
+    S.ordLearnBusy = run;
     // the nightly summary first: 1 read instead of up to 300 (22 Oct 2026); the old read when it is missing or old
     sumList('ordlearned').then(function (sum) {
       return sum ? sum.items : fb.fs.getDocs(fb.fs.query(colRef('ordlearned'), fb.fs.orderBy('uses', 'desc'), fb.fs.limit(ORD_LEARN_N))).then(function (sn) {
@@ -11693,6 +11745,7 @@
       S.ordLearned = foldLearned(list.map(function (x) { return { id: x.id, text: x.text || '', uses: x.uses || 0, dow: x.dow || {}, qtys: x.qtys || {}, hidden: !!x.hidden }; }));
       S.ordLearnFor = tag; S.ordLearnOk = true; S.ordLearnBusy = false; ordLearnSave(); retryDone('ordLearned'); draw();
     }, function (e) {
+      if (S.ordLearnBusy !== run) return;   // the next person's own read is out: this one is not wanted
       // rules without ordlearned (a new kitchen PIN): suggest from the last 14 days only, try again tomorrow. No signal or
       // a lost read (28 Oct 2026): the same for now, and read again after the 5-minute wait or once back online
       S.ordLearned = S.ordLearned || []; S.ordLearnOk = false; S.ordLearnBusy = false;
@@ -23066,7 +23119,7 @@ if (list.length) sg('oreg', 's');
     var own = !!(window.LK_UPDATE && window.LK_UPDATE.own && window.LK_UPDATE.own());
     if ((draftsForUpdate(false, { readable: own }) || coolingBusy()) && !(window.LK_UPDATE && window.LK_UPDATE.letGo && window.LK_UPDATE.letGo())) { e.preventDefault(); e.returnValue = ''; }
   });
-  window.addEventListener('storage', function (e) { if (((e.key === 'lk.prep.who' || e.key === 'lk.prep.sess') && !e.newValue || e.key === 'lk.auth.lock') && (S.authed || S.user)) signOutPerson(true, true); });
+  window.addEventListener('storage', function (e) { if (((e.key === 'lk.prep.who' || e.key === 'lk.prep.sess') && !e.newValue || e.key === 'lk.auth.lock') && (S.authed || S.user)) signOutPerson(true, true); if (e.key === 'lk.prep.pin') { pinAway = true; pinFollow(); } });
   /* Operandio: two bounded live records while authorised, two reads on subscribe and one per shared change.
      Countdown and on-screen alert ticks never read or write Firestore. */
   var coolingController = null, coolingTickTimer = null, coolingRouteWant = false, coolingRouteHandled = '', coolingPaintTimer = null;
@@ -23582,7 +23635,7 @@ if (list.length) sg('oreg', 's');
     chefOpen: chefOpen,
     // Settings (3 Nov 2026, docs/settings-options/brief.md): the person's role and permissions, the kitchen's settings
     // for the verified admin, and the cut-off pushes on this phone (the same pushOn() and pushOff() as the order list)
-    whoRole: whoRole, myCan: myCan, kitchenInfo: kitchenInfo, adminOpen: adminOpen, forgetPin: forgetPin,
+    whoRole: whoRole, myCan: myCan, kitchenInfo: kitchenInfo, adminOpen: adminOpen, forgetPin: forgetPin, forgetWaits: forgetWaits,
     // the Backup row's last real copy (14 Dec 2026): ask once a visit, then the words ('' keeps the schedule)
     backupCan: intelligenceAllowed, backupCheck: backupCheck, backupWords: backupWords,
     push: function () { var w = pushWhoId(), st = w ? pushState() : ''; return { show: !!w, on: st === 'on', busy: !!S.pushBusy, msg: S.pushMsg || (st === 'ios' || st === 'denied' ? PUSH_SAY[st] : '') }; },

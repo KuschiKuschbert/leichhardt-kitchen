@@ -42,7 +42,7 @@ The events (fixed words, so each groups by itself; the detail says who, why and 
 - **Google sign-in ended by itself**: the owner's Google sign-in ended without the book ending it (`dropGoogle()`
   clears it first, so the book's own sign-outs are not logged here).
 - **Book reloaded by itself: <why>**: the next open after a reload the book made (the 04:00 refresh, an update nobody
-  asked for, a saved copy repaired, Try again after the database part failed). **Book reloaded: Update now tapped** when someone asked for it. Before each such
+  asked for, a saved copy repaired, the kitchen PIN changed in another tab, Try again after the database part failed). **Book reloaded: Update now tapped** when someone asked for it. Before each such
   reload the book calls `LK_ERR.why()`.
 - **Book opened again and again**: four or more opens of the book in 3 minutes on one device, whatever caused them.
 - **Screen redrawn again and again**: more than 40 redraws (`draw()`) in 2 seconds, at most once a minute. This is
@@ -144,6 +144,8 @@ The separate owner-side watch reads bounded diagnostic fields and daily speed bu
 `js/boot.js` (`window.LK_ERR`, API 1) keeps every error in `localStorage` `lk.errlog`, so an error before sign-in, or
 offline, is not lost. One entry per error per day: the fingerprint is the kind, the message with its numbers taken out,
 the file and the function (or the line, without one). "Boom 12" and "Boom 13" in the same place are one error.
+Another kitchen PIN on this device clears the entries, unsent ones too: they belong to the kitchen it leaves. The day's
+limits stay. A second tab that has not gone to the new kitchen yet logs no events, since they name the person before.
 
 Limits on each device, each day:
 

@@ -2,6 +2,10 @@
 
 Dated entries come first. At the start of a month, move the month before last into `docs/session-map-<yyyy-mm>.md`, word for word, as `docs/head-chef-decisions.md` does. The two sections at the end, Which note to read before you change it and Every file, stay here.
 
+## Another kitchen PIN signs the person out first, 25 December 2026
+
+`docs/device-sessions.md`, Another kitchen PIN on this device: `js/prep.js` (`forgetPin()`, `forgetWaits()`, `forgetGo()`, `pinFollow()`), `js/app.js` (the button in Settings), `js/device.js` (`LK_DEVICE.discard()`). Tests: `tests/kitchen-pin-change.test.js`, `tests/lock-held-escape.test.js`. Pictures: `tests/proofs/kitchen-pin-change.proof.js`.
+
 ## Your season shows after a late save, 25 December 2026
 
 A phone that opened Home before the recaps were saved kept "none" until midnight. "None" is no longer kept: `js/app.js` (`seasonRec()`, `seasonSync()`) asks again on the next page load. The story says "deliveries checked in" (`js/season.js`): it counts Delivery received records. Tests: `tests/season.test.js`. Proof: `tests/proofs/season-late-save.proof.js`. Reads: `docs/firestore-usage.md`.

@@ -136,6 +136,22 @@ async function heldSave(p, answer) {
   } catch (error) { ok(false, 'cleaning draft: ' + String(error.message || error).split('\n')[0]); }
   if (p) await p.context().close();
 
+  // another kitchen PIN on this device (25 Dec 2026): the head chef's unsent line never keeps the device from it. The rest
+  // of that change: tests/kitchen-pin-change.test.js
+  try {
+    const cfg = Object.assign({}, L.seed()[['kitchens', L.PIN, 'config', 'main'].join('/')], { headId: 'sam' });
+    p = await L.open(browser, '#/prep', { admin: true, who: 'sam', deviceMode: 'shared', extra: { [['kitchens', L.PIN, 'config', 'main'].join('/')]: cfg }, wait: 1500 });
+    await p.evaluate(() => { __fake.mode = 'hold'; });
+    await p.fill('#p-text', 'Laksa paste held'); await p.keyboard.press('Enter'); await L.waitFor(p, () => LK_PREP.unsent(), null, 4000);
+    await p.evaluate(() => { location.hash = '#/settings'; }); await L.settle(p, 500); await L.setRow(p, 'kpin');
+    await p.click('[data-act="stkpin"]'); await L.settle(p, 200);
+    ok(await p.evaluate(() => LK_PREP.unsent() && LK_PREP.state.authed && !!localStorage.getItem('lk.prep.pin')), 'another kitchen PIN: the first tap keeps the line and the person');
+    await p.click('[data-act="stkpin"]'); await L.waitFor(p, () => !LK_PREP.unsent() && !LK_PREP.workLock() && !LK_PREP.state.who, null, 5000); await L.settle(p, 300);
+    ok(!!(await p.$('#p-pin')) && await p.evaluate(() => !localStorage.getItem('lk.prep.pin') && !LK_PREP.blockedRecorder()), 'another kitchen PIN: the second lets it go, and the device asks for a kitchen PIN');
+    ok(!p.errors.length, 'another kitchen PIN: no browser errors ' + p.errors.join(' | '));
+  } catch (error) { ok(false, 'another kitchen PIN: ' + String(error.message || error).split('\n')[0]); }
+  if (p) await p.context().close();
+
   // Bal answers his own PIN: the escape does not change the way back for the person whose work it is
   try {
     p = await L.open(browser, '#/prep', { who: 'ann', deviceMode: 'shared', clock: cutoff - 60000, wait: 1000 });
