@@ -123,13 +123,17 @@ window.LK_ERR = (function () {
   /* The log keeps fixed words (docs/error-log.md). An error is written as its type, one sentence of the list below, a code
      and its places in the code, never as its own text. */
   var TYPES = ['Error', 'TypeError', 'ReferenceError', 'SyntaxError', 'RangeError', 'URIError', 'NetworkError', 'AbortError', 'TimeoutError',
-    'QuotaExceededError', 'NotAllowedError', 'NotFoundError', 'InvalidStateError', 'SecurityError', 'FirebaseError'];
-  // Firestore's codes, then the ones the book gives its own errors (tests/error-log-words.test.js looks for a new one)
+    'QuotaExceededError', 'NotAllowedError', 'NotFoundError', 'InvalidStateError', 'SecurityError', 'FirebaseError',
+    'UnknownError', 'DataError', 'VersionError', 'TransactionInactiveError'];   // the last four: the phone's own database (IndexedDB)
+  // Firestore's codes, then the ones the book gives its own errors, last the supplier, sales, expiry and cleaning pages' (tests/error-log-words.test.js looks for a new one)
   var CODES = ('cancelled unknown invalid-argument deadline-exceeded not-found already-exists permission-denied resource-exhausted failed-precondition aborted ' +
     'out-of-range unimplemented internal unavailable data-loss unauthenticated ' +
     'already-saved changed chart-data cleaning-copy conflict context cooling-active denied expiry-copy invalid missing name night-review-confirmed no no-plate no-session ' +
     'nosw notok offline partial-order permission review-conflict slow stale standards-data standards-limit standards-save standards-unavailable too-big too-many-records ' +
-    'too-many-words version wait who workspace-version').split(' ');
+    'too-many-words version wait who workspace-version ' +
+    'adjustments aliases archive archive-unavailable archived browser cleaning-on columns concurrent csv cutoff-conflict duplicate empty factor field file history id ' +
+    'immutable item items number par portion quantity recorded required rows shape source split stock supplier-ambiguous template-ambiguous template-missing text too-many ' +
+    'uncertain unit venue xlsx').split(' ');
   // the browsers' and Firestore's own sentences (Chrome, Safari, Firefox): the first that fits. A new one joins docs/error-log.md too
   var SAID = [
     [/INTERNAL ASSERTION FAILED/, 'Firestore internal assertion'],
@@ -137,7 +141,14 @@ window.LK_ERR = (function () {
     [/Missing or insufficient permissions/, 'not allowed by the rules'],
     [/because the client is offline/, 'document read while offline'],
     [/query requires an index/, 'missing index'],
-    [/database connection is closing/, 'IndexedDB connection closing'],
+    // the phone's own database (the device's sign-in, the drawings): an iPad can lose it while the book is open (WebKit bugs 197050, 273827)
+    [/Connection to Indexed Database server lost/, 'IndexedDB server lost'],
+    [/internal error was encountered in the Indexed Database server/, 'IndexedDB internal error'],
+    [/without (an )?in-progress transaction/, 'IndexedDB without a transaction'],
+    [/transaction (is inactive or finished|is not active|has finished)/, 'IndexedDB transaction already finished'],
+    [/Database deleted by request of the user/, 'IndexedDB deleted by the user'],
+    [/Internal error opening backing store|Unable to open database file|Unable to establish IDB database/, 'IndexedDB could not be opened'],
+    [/database connection is clos(ing|ed)|Database( or transaction| connection)? is closed/, 'IndexedDB connection closing'],
     [/before initialization|uninitialized variable/, 'used before it is ready'],
     [/not valid JSON|JSON Parse error|JSON\.parse|in JSON at position|end of JSON input/, 'not valid JSON'],
     [/Cannot read propert|(null|undefined) is not an object|can't access property/, 'cannot read a property of null or undefined'],
@@ -147,8 +158,9 @@ window.LK_ERR = (function () {
     [/is not defined$|^Can't find variable: /, 'is not defined'],
     [/is not iterable/, 'is not iterable'],
     [/Maximum call stack|too much recursion/, 'too much recursion'],
-    [/not a valid selector|did not match the expected pattern/, 'not a valid selector'],
-    [/exceeded the quota|quota has been exceeded/, 'storage is full'],
+    [/not a valid selector/, 'not a valid selector'],
+    [/did not match the expected pattern/, 'text not in the expected form'],   // Safari, for a selector, a server answer that is not JSON and more
+    [/exceeded the quota|quota has been exceeded|Encountered full disk/, 'storage is full'],
     [/dynamically imported module|Importing a module script failed/, 'could not load a script'],
     [/Failed to fetch|^Load failed|NetworkError when attempting/, 'could not reach the network'],
     [/Invalid time value|Invalid Date/, 'not a valid date'],
@@ -158,7 +170,7 @@ window.LK_ERR = (function () {
   function said(text) { for (var i = 0; i < SAID.length; i++) if (SAID[i][0].test(text)) return SAID[i][1]; return text ? 'text not kept' : 'no message'; }
   // A page by the first word of its address, from the router's own list (js/app.js, pageWord()). '' until that has loaded.
   // Small letters and dashes only: a word with a / or % left in it is no page
-  var pages = null;
+  var pages = null, early = {};   // early: the entries made before that, each once, with the address it was last made at
   function page(h) { try { if (!pages) return ''; var w = pages(String(h || '')); return '#/' + (/^[a-z-]*$/.test(w) ? w : 'other'); } catch (e) { return ''; } }
   // The book's own words for an event: the end of a lock or a reload is one of a list, anything that is no plain words goes
   var LOCKS = ['idle', 'daily', 'handover', 'revoked'];
@@ -274,11 +286,21 @@ window.LK_ERR = (function () {
         x = s.list[k] = entry(s.day, fp, kind, msg, src, stack, '', 0, 0, 0, at, 0);
       }
       x.n++; x.last = at;
-      if (!health) x.page = page(location.hash);
+      if (!health) { x.page = page(location.hash); if (!pages) early[k] = location.hash; }
       if (stack) x.stack = stack;
       var kept = save(); soon(FIRST);
       return kept ? 'kept' : '';
     } catch (e) { return ''; } finally { inside = false; }
+  }
+  // js/app.js has loaded: the entries made since this page opened (a reload, an error at the start) get their page now
+  function setPages(fn) {
+    pages = fn;
+    try {
+      var s = load(), was = early, made = Object.keys(was); early = {};
+      if (!made.length) return;
+      made.forEach(function (k) { if (s.list[k]) s.list[k].page = page(was[k]); });
+      save();
+    } catch (e) {}
   }
   function event(msg, detail) { msg = words(String(msg || '')); return record('event', msg, '', '', detailOf(msg, detail)); }
   // one timer; the earliest deadline wins, so errors that keep coming never push the send back
@@ -371,7 +393,7 @@ window.LK_ERR = (function () {
     // a failure the book caught but wants on the log (where: a short name for the place, for example 'prep save')
     note: function (err, where) { return fault('caught', err, '', '', 0, 0, where); },
     // js/app.js: the first word of a page's address, or 'other'; page() is that as the log writes it
-    setPages: function (fn) { pages = fn; },
+    setPages: setPages,
     page: page,
     // js/prep.js: send(list) returns a promise that settles once the records are saved
     setSender: function (fn) { sender = fn; soon(FIRST); },

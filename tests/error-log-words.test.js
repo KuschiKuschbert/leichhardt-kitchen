@@ -104,6 +104,26 @@ const CASES = [
   ok(!l.some(x => found(x).length || /Pavlova/.test(x.msg)) && l.some(x => x.msg === 'Lock screen: other'), 'a lock reason that is not one of the four is "other" ' + JSON.stringify(l.map(x => x.msg)));
   await q.context().close();
 
+  // what is logged before js/app.js has loaded gets its page once it has, the kind of page only
+  q = await L.open(b, '#/fn/pavlova-for-samwise', { who: 'ann', deviceMode: 'shared', wait: 800 });
+  await q.evaluate(() => { localStorage.removeItem('lk.errlog'); localStorage.removeItem('lk.err.opens'); LK_ERR.why('the 04:00 refresh'); });
+  await q.route(u => /\/js\/device\.js/.test(String(u.href || u)), async r => { const a = await r.fetch(); r.fulfill({ response: a, body: 'setTimeout(function () { throw new Error("Pavlova"); });LK_ERR.note(new Error("Samwise"), "start");\n' + await a.text() }); });
+  for (let i = 0; i < 4; i++) { await q.reload(); await L.settle(q, 500); }
+  l = await local(q);
+  const at1 = m => (l.find(x => x.msg === m) || {}).page;
+  ok(at1('Book reloaded by itself: the 04:00 refresh') === '#/fn' && at1('Book opened again and again') === '#/fn' && at1('start: Error: text not kept') === '#/fn', 'a reload, a reload run and an error at the start say the kind of page ' + JSON.stringify(l.map(x => [x.msg, x.page])));
+  ok(!l.some(x => found(x).length), 'and nothing else of the address');
+  // an error that repeats before that is kept once, at its last address: every kept address is asked for once when the pages come
+  await q.unrouteAll({ behavior: 'ignoreErrors' });
+  await q.evaluate(() => { localStorage.removeItem('lk.errlog'); localStorage.removeItem('lk.err.opens'); });
+  await q.route(u => /\/js\/device\.js/.test(String(u.href || u)), async r => { const a = await r.fetch(); r.fulfill({ response: a, body: 'for (var zz = 0; zz < 300; zz++) { if (zz === 299) history.replaceState(null, "", "#/waste"); LK_ERR.note(new Error("Samwise"), zz % 2 ? "start" : "begin"); }\nwindow.__asked = []; LK_ERR.setPages(function (h) { window.__asked.push(h); return h.slice(2).split("/")[0]; });\n' + await a.text() }); });
+  await q.reload(); await L.settle(q, 500);
+  l = (await local(q)).filter(x => x.kind === 'caught');
+  const asked = await q.evaluate(() => window.__asked.slice(0, 5).concat(window.__asked.length));
+  ok(l.length === 2 && l.every(x => x.n === 150) && l.find(x => /^start/.test(x.msg)).page === '#/waste' && l.find(x => /^begin/.test(x.msg)).page === '#/fn' && asked[asked.length - 1] <= 10,
+    'an error that repeats 300 times before the start is kept once for each place, with its last page ' + JSON.stringify([l.map(x => [x.msg, x.n, x.page]), asked]));
+  await q.context().close();
+
   // the address without its first slash opens the same page, so its lock says the same
   q = await L.open(b, '#fn/pavlova%20party', { who: 'ann', deviceMode: 'shared', wait: 1200 });
   await q.evaluate(() => LK_PREP.nightLock()); await L.waitFor(q, () => LK_PREP.state.privacyLocked);
@@ -144,10 +164,27 @@ const CASES = [
   // the book's own codes and the newer sentences
   const boot = fs.readFileSync(__dirname + '/../js/boot.js', 'utf8'), listed = (/var CODES = \(([\s\S]*?)\)\.split/.exec(boot) || ['', ''])[1].replace(/[^a-z -]/g, ' ').split(/\s+/);
   const inJs = [...new Set(fs.readdirSync(__dirname + '/../js').filter(f => f.endsWith('.js')).flatMap(f => [...fs.readFileSync(__dirname + '/../js/' + f, 'utf8').matchAll(/(?:\bcode: ?|\.code = )'([a-z-]+)'/g)].map(m => m[1])))];
+  // and the codes given through a helper of the file: function fail(code, ...) and then fail('name', ...)
+  const helped = [...new Set(fs.readdirSync(__dirname + '/../js').filter(f => f.endsWith('.js')).flatMap(f => { const s = fs.readFileSync(__dirname + '/../js/' + f, 'utf8');
+    return [...new Set([...s.matchAll(/function (\w+)\(code\b/g)].map(m => m[1]))].flatMap(n => [...s.matchAll(new RegExp('\\b' + n + "\\((?:[^'()]*\\? ?)?'([^']+)'(?: : '([^']+)')?", 'g'))].flatMap(m => [m[1], m[2]].filter(Boolean))); }))];
+  ok(helped.length > 40 && ['cutoff-conflict', 'template-missing', 'archive-unavailable', 'uncertain'].every(c => helped.includes(c)) && !helped.filter(c => !listed.includes(c)).length, 'and every code given through a helper ' + JSON.stringify([helped.length, helped.filter(c => !listed.includes(c))]));
   ok(inJs.length > 20 && !inJs.filter(c => !listed.includes(c)).length, 'every code the book gives an error is on the list ' + JSON.stringify(inJs.filter(c => !listed.includes(c))));
   const more2 = await odd(() => { LK_ERR.note({ code: 'workspace-version' }); LK_ERR.note({ code: 'pavlova' }); LK_ERR.note(new Error('Failed to get document because the client is offline.'));
     LK_ERR.note(new Error('The query requires an index. You can create it here: Pavlova')); LK_ERR.note(new DOMException('Failed to execute: The database connection is closing.', 'InvalidStateError')); LK_ERR.note(new ReferenceError("Cannot access 'pavlova' before initialization")); });
   ok(JSON.stringify(more2.sort()) === JSON.stringify(['Error: document read while offline', 'Error: missing index', 'Error: no message', 'Error: no message (workspace-version)', 'InvalidStateError: IndexedDB connection closing', 'ReferenceError: used before it is ready']), 'the newer sentences and codes ' + JSON.stringify(more2));
+  // the phone's own database, in the browsers' own words: each says what happened, with its type
+  const db = [['UnknownError', 'Connection to Indexed Database server lost. Refresh the page to try again', 'UnknownError: IndexedDB server lost'], ['UnknownError', 'An internal error was encountered in the Indexed Database server', 'UnknownError: IndexedDB internal error'],
+    ['UnknownError', 'Attempt to get a record from database without an in-progress transaction', 'UnknownError: IndexedDB without a transaction'], ['UnknownError', 'Cannot iterate object store records without in-progress transaction', 'UnknownError: IndexedDB without a transaction'],
+    ['TransactionInactiveError', "Failed to execute 'get' on 'IDBObjectStore': The transaction is inactive or finished.", 'TransactionInactiveError: IndexedDB transaction already finished'], ['InvalidStateError', 'The transaction has finished.', 'InvalidStateError: IndexedDB transaction already finished'],
+    ['UnknownError', 'Database deleted by request of the user', 'UnknownError: IndexedDB deleted by the user'], ['UnknownError', 'Internal error opening backing store for indexedDB.open.', 'UnknownError: IndexedDB could not be opened'], ['UnknownError', 'Unable to open database file on disk', 'UnknownError: IndexedDB could not be opened'],
+    ['InvalidStateError', 'Database connection is closed.', 'InvalidStateError: IndexedDB connection closing'], ['UnknownError', 'Database or transaction is closed', 'UnknownError: IndexedDB connection closing'], ['UnknownError', 'Encountered full disk while opening backing store for indexedDB.open.', 'UnknownError: storage is full'],
+    ['VersionError', 'Pavlova', 'VersionError: text not kept'], ['DataError', 'Samwise', 'DataError: text not kept'],
+    ['SyntaxError', 'The string did not match the expected pattern.', 'SyntaxError: text not in the expected form'], ['SyntaxError', "Failed to execute 'querySelector' on 'Document': 'Pavlova!' is not a valid selector.", 'SyntaxError: not a valid selector']];
+  for (const [name, text, want2] of db) {
+    // the page's own refusal, without a stack, as an iPad gives it
+    const got = await q.evaluate(([n, m]) => { localStorage.removeItem('lk.errlog'); window.dispatchEvent(new PromiseRejectionEvent('unhandledrejection', { promise: Promise.resolve(), reason: new DOMException(m, n) })); return Object.values(JSON.parse(localStorage.getItem('lk.errlog')).list).filter(x => x.kind === 'promise').map(x => x.msg); }, [name, text]);
+    ok(got.join() === want2, 'the phone\'s database and Safari: "' + text.slice(0, 60) + '" is ' + JSON.stringify(got));
+  }
   await q.context().close();
 
   // records an older book left on the phone, not sent yet: into the fixed form before anything goes out

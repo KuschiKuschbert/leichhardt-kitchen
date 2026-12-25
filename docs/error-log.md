@@ -67,15 +67,25 @@ when there is one. `tests/error-log-words.test.js` holds it to that.
 - **Stack:** at most 10 lines of `function (file:line:column)`, without the message. Only the book's files and Firebase's
   are named, the rest is `(another site)`. A function keeps a plain name only; one with a dot (`Object.x`) keeps its place.
 - **Page:** the first word of the address, when the router knows it (`pageWord()` in `js/app.js`): `#/fn`. The same in the
-  detail of an event. Any other address is `#/other`. It is empty for what happens before `js/app.js` has loaded.
+  detail of an event. Any other address is `#/other`. What happens before `js/app.js` has loaded (a reload, an error at the
+  start) gets its page as soon as it has; without it the page stays empty.
 - **Group:** the fingerprint is made from these words and the place, never from the text.
 
 Sentences: Firestore internal assertion, Firestore invalid data, not allowed by the rules, document read while offline,
-missing index, IndexedDB connection closing, used before it is ready, not valid JSON, cannot read a property of null or
-undefined, cannot set a property of null or undefined, cannot use null or undefined as an object, is not a function, is
-not defined, is not iterable, too much recursion, not a valid selector, storage is full, could not load a script, could
-not reach the network, not a valid date, page element already gone, an error in another site's script. An error that keeps
+missing index, IndexedDB server lost, IndexedDB internal error, IndexedDB without a transaction, IndexedDB transaction
+already finished, IndexedDB deleted by the user, IndexedDB could not be opened, IndexedDB connection closing, used
+before it is ready, not valid JSON, cannot read a property of null or undefined, cannot set a property of null or
+undefined, cannot use null or undefined as an object, is not a function, is not defined, is not iterable, too much
+recursion, not a valid selector, text not in the expected form, storage is full, could not load a script, could not
+reach the network, not a valid date, page element already gone, an error in another site's script. An error that keeps
 coming back as `text not kept` gets a sentence of its own (`SAID`).
+
+**IndexedDB** is the phone's own database. The book keeps drawings in it, Firebase the device's sign-in, and the service
+worker which saved copy of the book is current (`docs/saved-shell-generations.md`). An error inside the service worker
+itself is not in this log. An iPad can lose the database while the book is open (WebKit's reports 197050 and 273827,
+mostly after the book was behind another app): that is `IndexedDB server lost` or `IndexedDB internal error`, and
+`without a transaction` or `connection closing` can follow. `text not in the expected form` is Safari's one sentence for
+several faults, among them a bad selector and a server answer that is not JSON: the place says which.
 
 **A closed list:** the type, the sentence, the code (but `auth/`), the page, why a screen locked, why the book was opened
 again, and the words under Fixed causes. Anything else is `other`, or left out.
