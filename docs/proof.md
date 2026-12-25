@@ -9,7 +9,7 @@ The rule is in `CLAUDE.md` (How changes ship, step 2). The steps are in `.claude
 `cd tests && npm run prove -- <name>` runs `tests/proofs/<name>.proof.js` twice: on the old book (`origin/main`, or `--old <ref>`) and on the new one (this folder). Both run on the click-test stand-in for Firebase (`tests/fake/`), so the pictures show only the made-up kitchen (Sam, Ann and Bo). It writes:
 
 - `tests/shots/proof/<name>/old/` and `new/`: a picture for each step, at 2 pixels per CSS pixel, and `result.json`.
-- `tests/shots/proof/<name>/sheet.html` and `sheet.png`: one sheet with the asked line, the time in Queensland time, the two commits, a verdict line, each step's pictures side by side (Before, After), and a table of every check with PASS or FAIL on each side.
+- `tests/shots/proof/<name>/sheet.html` and `sheet.png`: one sheet with the asked line (`decided` in place of `asked` when nobody asked for it), the time in Queensland time, the two commits, a verdict line, each step's pictures side by side (Before, After), and a table of every check with PASS or FAIL on each side.
 
 It exits 1 when a check fails on the new book.
 

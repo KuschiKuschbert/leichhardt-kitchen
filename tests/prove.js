@@ -11,7 +11,7 @@
   the pictures are sent to the owner, never committed. Only the stand-in (tests/fake/, Sam, Ann and Bo) is ever shown.
   It exits 1 when a check fails on the new book, so a proof cannot pass by its pictures alone.
 
-  A proof file exports { title, asked, run }. run(P) gets:
+  A proof file exports { title, asked, run }, or decided in place of asked when nobody asked for it. run(P) gets:
     P.L                          tests/lib.js (open, settle, waitFor, pLog and the rest)
     P.b                          the browser
     P.side                       'old' or 'new'
@@ -136,7 +136,7 @@ function sheetHTML(name, proof, olds, news, oldRef, newRef) {
     'img{width:360px;border:1px solid #ccc;border-radius:6px;display:block}.none{height:80px;border:1px dashed #bbb;display:flex;align-items:center;justify-content:center;color:#888}' +
     '.err{color:#8a1f12;font-size:13px;margin:4px 0 0}table{border-collapse:collapse;margin-top:24px;width:100%}td,th{border:1px solid #ccc;padding:6px 8px;text-align:left;vertical-align:top;font-size:14px}' +
     'td.pass{color:#1d5a1d;font-weight:700;width:70px}td.fail{color:#8a1f12;font-weight:700;width:70px}td.na{color:#888;width:70px}td small{display:block;font-weight:400;color:#666}' +
-    '</style></head><body><h1>' + esc(proof.title) + '</h1><p class="asked">Asked: ' + esc(proof.asked || '') + '</p>' +
+    '</style></head><body><h1>' + esc(proof.title) + '</h1><p class="asked">' + (proof.decided ? 'Decided: ' + esc(proof.decided) : 'Asked: ' + esc(proof.asked || '')) + '</p>' +
     '<p class="meta">' + esc(qld()) + ' Queensland time. ' + sides.map(s => s[0] + ': ' + esc(s[2])).join('. ') + '. Made-up kitchen (Sam, Ann and Bo), never real data.</p>' +
     '<p class="verdict ' + (newFails ? 'no' : olds && !changed ? 'meh' : 'ok') + '">' + esc(verdict) + '</p>' + stopped + rows + table + '</body></html>';
 }
