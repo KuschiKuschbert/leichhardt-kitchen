@@ -1621,6 +1621,8 @@
     var m = Math.floor((t - x.sentAt) / MIN);
     return m >= 10 ? '<span class="fn-ws is-long">' + I_WAIT + ' Waiting ' + m + ' min</span>' : '<span class="fn-ws">' + I_WAIT + ' Waiting</span>';
   }
+  // the server said no, also behind a lock and told after the PIN under a new sign-in (tellNo() in js/prep.js), not a lost answer
+  function refusedHere(e) { return !!e && (e.code === 'permission-denied' || !!e.told && !e.unsure); }
   function bad(prep, api, why) { if (prep.toast) prep.toast(why, { label: 'OK', fn: function () {} }, 0, 'bad'); else api.say(why); }
   var SEND = {};   // a round's Send at rest after a press: SEND['<fid>_<round time>'] = { k, at }
   // resting for 1.5 seconds after a press (a double tap lands here), unless that trip was taken back; a trip still
@@ -1665,10 +1667,12 @@
     }, function (e) {
       delete F.pend[id]; delete SEND[key]; delete FNTAP[fid];   // the answer came: a retry is a new press, not a double tap
       if (F.sent[id] === rec) delete F.sent[id];
-      if (legRec) { if (leg) F.sent[key] = leg; else delete F.sent[key]; }
+      // ours only: told after a lock, the round's Sent may be the one another phone put there meanwhile
+      if (legRec && F.sent[key] && F.sent[key]._pending && F.sent[key].sentAt === t) { if (leg) F.sent[key] = leg; else delete F.sent[key]; }
+      if (keep && PK.who !== me && ahWho() === me) PK = { who: me, r: {}, note: {} };   // a lock cleared the picks and whose they were
       if (keep && !PK.r[key]) PK.r[key] = keep;
       F.sv++; changed();
-      var refused = e && e.code === 'permission-denied';
+      var refused = refusedHere(e);
       bad(prep, api, refused ? 'Not saved: trip ' + k + ' (' + what + ') was not sent. Someone may have sent trip ' + k + ' first. ' + (keep ? 'Your picks are kept: check what is left and send again.' : 'Check what is left and send again.') :
         'Not saved: ' + (whole ? lead.toLowerCase() + ' not ticked as sent' : 'trip ' + k + ' (' + what + ') not sent') + '. Check the signal and try again.');
     });
@@ -1686,7 +1690,7 @@
       api.say('Confirmed out: ' + what + '.');
     }, function (e) {
       delete F.pend[id]; F.sent[id] = x; F.sv++; changed();
-      bad(prep, api, 'Not saved: ' + what + ' not confirmed. ' + (e && e.code === 'permission-denied' ? 'It may have been confirmed or taken back already.' : 'Check the signal and try again.'));
+      bad(prep, api, 'Not saved: ' + what + ' not confirmed. ' + (refusedHere(e) ? 'It may have been confirmed or taken back already.' : 'Check the signal and try again.'));
     });
   }
   // Undo a trip still waiting (the sender within 2 minutes, or a head or sous chef). If it ticked its round's own Sent

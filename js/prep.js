@@ -1624,18 +1624,18 @@
      its answer first, with its words and its form. If it says nothing the slip does, by name (workNames()). Its own word
      is a slip or a line on the page that came with that answer and is still there a moment later, or one after it that
      names this save, or the words the page gave for it (told.words: cleaning draws them once its jobs are in) (26 Dec
-     2026): any other Not saved in that moment, or a slip already up, is about something else.
+     2026): any other Not saved in that moment, or a slip or the same words already up, is about something else.
      One at a time, so each knows its own words. It counts as unsent until it is told: locked again in that moment, it
      waits for the next PIN. A tally nobody typed, or the book's own writes such as the morning's rolled lines (no names),
      is let go quietly, but All sent does not follow it. Nothing is sent again.
-     First a refused one is looked for (soLook()): what another device has done already is no failed save.
+     First the three saves in soCheck() are looked for: a trip confirmed or a loan returned already is no failed save.
      e.unsure: the answer was lost, so it may be saved. A page keeps its try and checks, never adds it as a new one.
      A refusal behind the lock, under a sign-in that is gone, is told as Not saved and not as a right the person lacks
      (Ask the head chef): it was refused while nobody was signed in. e.told: a page asks it for plain words */
   var telling = null, TELL_WAIT = 250;
   function tellNo(t) {
     if (t.retired || t.looking || telling && t.names.length) return;   // its turn comes when the one before is told (tellNext())
-    if (t.names.length && !t.looked && t.error && t.error.code === 'permission-denied') { soLook(t); return; }
+    if (t.names.length && !t.looked && t.error && t.error.code === 'permission-denied') { soLook(t, soCheck(t.ops) || pageBack); return; }
     if (t.so || undoneOnly(t)) { t.retired = true; writeTickets.splice(writeTickets.indexOf(t), 1); t.resolve(); notifySent(); return; }
     var gone = t.uid !== S.uid && !!t.error && t.error.code === 'permission-denied', told = { names: t.names, said: false };
     var e = Object.assign({}, t.error, { message: t.error && t.error.message, told: told, unsure: lostAnswer(t.error) }, gone ? { code: 'invalid-argument', message: '' } : {});
@@ -1644,7 +1644,7 @@
     if (!t.names.length) { over(); t.reject(e); notifySent(); return; }
     var old = noWords(), slips = 0, lines = []; noSaid = []; telling = t;
     function named(l) { return t.names.some(function (x) { return l.toLowerCase().indexOf(x.toLowerCase()) >= 0; }); }
-    function onPage() { var up = noWords(); return told.words && up.some(function (l) { return l.indexOf(told.words) >= 0; }) || lines.some(function (l) { return up.indexOf(l) >= 0; }) || newWords(old, up).some(named); }
+    function onPage() { var up = noWords(); return newWords(old, up).some(function (l) { return told.words && l.indexOf(told.words) >= 0 || named(l); }) || lines.some(function (l) { return up.indexOf(l) >= 0; }); }
     t.tell = function () {
       if (!t.tell || writeTickets.indexOf(t) < 0) return;   // told, or let go by the next person (dropHeld())
       // locked again: recoverWrites() asks after the next PIN
@@ -1657,20 +1657,43 @@
     t.reject(e); setTimeout(function () { if (telling === t) { slips = noSaid.length; lines = newWords(old, noWords()); } }, 0);
     setTimeout(t.tell, TELL_WAIT);
   }
-  /* A refused save is looked at once on the server before it is told (alreadySo(), 26 Dec 2026): a trip confirmed, a loan
-     returned or a tick made on another device meanwhile is done, so its page gets it as done and nobody reads Not saved.
-     No sure answer in 8 seconds is no. Locked again meanwhile: it looks again after the next PIN. Reads: as alreadySo(),
-     about one a record, only after a refusal behind a lock. Never sends: release() and settleAnswered() only give answers */
-  function soLook(t) {
+  /* The only refused saves that may be done all the same, so they are looked at once on the server before they are told
+     (26 Dec 2026). Each is proved, never guessed from the same numbers: two cooks can each send 2 pizza platters, and
+     both are real. So everything else, a tick too, is told as Not saved with no look, and the person checks.
+     1. A trip confirmed out: that same trip is out, whoever confirmed it, and was not taken back.
+     2. Loans marked returned: none of them is still open (loansShut()).
+     3. A trip sent: the trip there is this very send, by the same person at the same moment. The first try can land with
+        its answer lost, and the second is then refused. Another cook's trip of that number is not this one.
+     null: nothing to look for. A new kind joins this list only if what is there proves it is what this person did. */
+  function soCheck(ops) {
+    var shut = loansShut(plainOps(ops)), op = ops[0], parts = writeParts(op), a = op && op[2] || {};
+    if (shut) return shut;
+    if (parts[2] !== 'fnsent' || !/_t\d+$/.test(parts[3]) || op[0] !== 'set') return null;
+    var out = ops.length === 1 && op[3] && a.outAt && !a.void, sent = !op[3] && a.k && a.sentBy && a.sentAt;
+    return out || sent ? function () {
+      return fb.fs.getDocFromServer(op[1]).then(function (sn) {
+        var b = sn.exists() ? sn.data() : {};
+        if (sn.metadata && sn.metadata.hasPendingWrites || b.void) return false;
+        return out ? !!b.outAt : b.sentBy === a.sentBy && b.sentAt === a.sentAt && soIn(a.n, b.n, true);
+      });
+    } : null;
+  }
+  // nothing to look for: only a moment, so the page the PIN opens is drawn and its own word is seen, not said twice
+  function pageBack() { return new Promise(function (yes) { setTimeout(yes, 50); }); }
+  /* soCheck()'s look. No sure answer in 8 seconds is no. Locked again meanwhile: it looks again after the next PIN. Reads:
+     one for a trip, for loans as loansShut(), only after a refusal behind a lock. Never sends: release() and
+     settleAnswered() only give answers */
+  function soLook(t, so) {
     t.looking = true;
-    Promise.race([alreadySo(plainOps(t.ops)), new Promise(function (yes) { setTimeout(function () { yes(false); }, 8000); })]).catch(function () { return false; }).then(function (so) {
+    Promise.race([so(), new Promise(function (yes) { setTimeout(function () { yes(false); }, 8000); })]).catch(function () { return false; }).then(function (done) {
       t.looking = false; if (t.retired) return;
       if (!S.authed || workLock() || S.who !== t.person || S.pin !== t.pin) return;
-      t.looked = true; t.so = so === true;
+      t.looked = true; t.so = done === true;
       if (t.uid !== S.uid) settleAnswered(t); else t.release();
     });
   }
-  // the Undo of a line that never got there (addWatch()): there was nothing to take back
+  // the Undo of a line that never got there (addWatch()): there was nothing to take back. The line was sent first and
+  // neither is looked for on the server, so it is told first
   var undoneNo = {};
   function undoneOnly(t) {
     var work = t.ops.filter(function (op) { return savesWork(op) && writeParts(op)[2] !== 'transferOpen'; });
@@ -1942,19 +1965,8 @@
     if (rolledDay(ops)) return fb.fs.getDocs(rolledDay(ops)).then(function (sn) {
       return sn.docs.some(function (d) { return !(d.metadata && d.metadata.hasPendingWrites) && ops.some(function (op) { return writeParts(op).slice(-1)[0] === d.id; }); });
     }).catch(function () { return false; });
-    var opens = {}, work = ops.filter(function (op) {
-      var parts = writeParts(op), data = op[2] || {};
-      if (parts[2] === 'transferOpen') { opens[parts[3]] = data; return false; }
-      return savesWork(op) && !(parts[2] === 'config' && Object.keys(data).join() === 'pastEdit');   // the note that a past day changed
-    });
-    /* Returns, one or a whole card (Mark all returned): a return is for a loan still open, so one that has left the open
-       list was closed on another device first, returned or removed. Which one is not asked: the rules hide a closed older
-       loan from a cook, and either way nothing is owed. One look for all of them, up to the 30 ids a query takes; it reads
-       those still open, at least 1. Any still open: the return is still to do, and it counts. */
-    var backs = work.map(function (op) { var parts = writeParts(op); return parts[2] === 'transfers' && (op[2] || {}).returned === true && opens[parts[3] + '_' + parts[5]] ? parts : null; });
-    if (work.length && backs.every(Boolean)) return work.length > 30 ? Promise.resolve(false) : fb.fs.getDocsFromServer(fb.fs.query(colRef('transferOpen'), fb.fs.where('open', '==', true), fb.fs.where('lineId', 'in', backs.map(function (x) { return x[5]; })))).then(function (sn) {
-      return !(sn.metadata && sn.metadata.hasPendingWrites) && !sn.docs.some(function (d) { return backs.some(function (x) { return d.id === x[3] + '_' + x[5]; }); });
-    }).catch(function () { return false; });
+    var shut = loansShut(ops), w = soWork(ops), opens = w.opens, work = w.work;
+    if (shut) return shut();
     if (!work.length || work.length > 3 || work.some(function (op) { return op[0] === 'del' || !op[2] || !factIn(op[2]); })) return Promise.resolve(false);
     return Promise.all(work.map(function (op) {
       var parts = writeParts(op), open = parts[2] === 'transfers' ? opens[parts[3] + '_' + parts[5]] : null;
@@ -1969,6 +1981,28 @@
       });
       return Promise.all([line, list]).then(function (l) { return l[0] && l[1]; });
     })).then(function (l) { return l.every(Boolean); }).catch(function () { return false; });
+  }
+  // what a save changed: opens, the open copies of its loans, and work, the rest
+  function soWork(ops) {
+    var opens = {}, work = ops.filter(function (op) {
+      var parts = writeParts(op), data = op[2] || {};
+      if (parts[2] === 'transferOpen') { opens[parts[3]] = data; return false; }
+      return savesWork(op) && !(parts[2] === 'config' && Object.keys(data).join() === 'pastEdit');   // the note that a past day changed
+    });
+    return { opens: opens, work: work };
+  }
+  /* Returns, one or a whole card (Mark all returned): a return is for a loan still open, so one that has left the open
+     list was closed on another device first, returned or removed. Which one is not asked: the rules hide a closed older
+     loan from a cook, and either way nothing is owed. One look for all of them, up to the 30 ids a query takes; it reads
+     those still open, at least 1. Any still open: the return is still to do, and it counts. null: not only returns */
+  function loansShut(ops) {
+    var w = soWork(ops), backs = w.work.map(function (op) { var parts = writeParts(op); return parts[2] === 'transfers' && (op[2] || {}).returned === true && w.opens[parts[3] + '_' + parts[5]] ? parts : null; });
+    if (!backs.length || !backs.every(Boolean)) return null;
+    return function () {
+      return backs.length > 30 ? Promise.resolve(false) : fb.fs.getDocsFromServer(fb.fs.query(colRef('transferOpen'), fb.fs.where('open', '==', true), fb.fs.where('lineId', 'in', backs.map(function (x) { return x[5]; })))).then(function (sn) {
+        return !(sn.metadata && sn.metadata.hasPendingWrites) && !sn.docs.some(function (d) { return backs.some(function (x) { return d.id === x[3] + '_' + x[5]; }); });
+      }).catch(function () { return false; });
+    };
   }
   var STAMP = /[a-z](?:At|By|ById)$|^(?:at|by|upd|outFor)$/;   // who and when; outFor is a trip confirmed for Functions
   // something besides who and when, so a match means the same thing was done. A trip's time out is the thing itself
