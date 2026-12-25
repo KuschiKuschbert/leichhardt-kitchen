@@ -6342,7 +6342,8 @@
   }
   function canRecoverGoogle() {
     var head = (S.config || {}).headId;
-    return !!head && blockedRecorder() === head && writeTickets.some(function (t) { return t.admin && (S.privacyLocked || t.phase === 'blocked' || t.exp <= now()); }) && writeTickets.every(function (t) { return t.uid === S.uid && t.person === head && t.pin === S.pin; }) && (S.privacyLocked && S.lockRecorder === head || S.authed && S.who === head && canW());
+    // the head chef's own old save, answered or not, under any earlier sign-in (25 Dec 2026): Google opens, the PIN and the grant still settle it
+    return !!head && blockedRecorder() === head && writeTickets.some(function (t) { return t.admin; }) && writeTickets.every(function (t) { return t.person === head && t.pin === S.pin; }) && (S.privacyLocked && S.lockRecorder === head || S.authed && S.who === head && canW());
   }
   function signIn() {
     if (sendingNow() && !canRecoverGoogle()) { toast('Not sent yet. Sign in once it is sent.'); return; }
