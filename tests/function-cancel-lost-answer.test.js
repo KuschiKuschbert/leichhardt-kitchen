@@ -413,7 +413,8 @@ async function statusAcrossLock(browser, width) {
     await page.click('.p-name[data-id="bo"]');
     await enterPin(page, 'bo', '3333');
     const noOldForBo = !await busyOnLantern(page) && !await showsOldAnswer(page);
-    await page.evaluate(() => window.LK_PREP.signOut(false, true));
+    // Bo's own sign-in may still be sending: Sign out then says Not sent yet and is tapped again (25 Dec 2026)
+    await L.waitFor(page, () => window.LK_PREP.signOut(false, true) === true);
     await go(page, '#/prep', '.p-name[data-id="ann"]');
     await page.click('.p-name[data-id="ann"]');
     await enterPin(page, 'ann', '2222');
