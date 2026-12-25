@@ -50,7 +50,7 @@ Files: `js/manage.js`, `js/draw.js`, `js/app.js`. Checks: `tests/recipe-draft-ve
 
 ## Runtime monitoring, 23 December 2026
 
-`docs/error-log.md` covers the quiet diagnostic samples in `js/boot.js`, `js/app.js` and `js/prep.js`. See `tests/runtime-watch.test.js`, `tests/runtime-navigation.test.js`, `tests/loading-wait.test.js`, `tests/error-log-causes.test.js` (the fixed causes), `tests/error-log-words.test.js` (the fixed words), `tests/proofs/runtime-watch.proof.js` and `tests/proofs/log-says-why.proof.js`.
+`docs/error-log.md` covers the quiet diagnostic samples in `js/boot.js`, `js/app.js` and `js/prep.js`. See `tests/runtime-watch.test.js`, `tests/runtime-navigation.test.js`, `tests/loading-wait.test.js`, `tests/error-log-causes.test.js` (the fixed causes), `tests/error-log-words.test.js` (the fixed words), `tests/proofs/runtime-watch.proof.js`, `tests/proofs/log-says-why.proof.js` and `tests/proofs/log-fixed-words.proof.js`.
 
 ## Functions: dietary needs as counts and each platter's allergens on the pages, 21 December 2026
 
