@@ -61,8 +61,14 @@ async function watchReply(page, options) {
         }
         control.reads++;
         if (control.reads !== options.hold) return read(ref);
-        const reply = options.capture ? read(ref) : null;
-        return new Promise(resolve => { control.release = () => resolve(reply || read(ref)); });
+        // capture: the answer is in before the test goes on. A lock meanwhile refuses a read still on its way, and the
+        // book then rightly says that no answer came (25 Dec 2026)
+        if (!options.capture) return new Promise(resolve => { control.release = () => resolve(read(ref)); });
+        const reply = read(ref);
+        return new Promise(resolve => {
+          const hold = () => { control.release = () => resolve(reply); };
+          reply.then(hold, hold);
+        });
       };
       return api;
     };
