@@ -1555,7 +1555,17 @@
     ticket.start(); return promise;
   }
   function recoverWrites(id) {
-    writeTickets.slice().forEach(function (t) { if (t.uid !== S.uid || t.person !== id || t.pin !== S.pin || t.admin && !ownerHere()) return; if (t.phase === 'blocked') t.start(); else t.release(); });
+    writeTickets.slice().forEach(function (t) {
+      if (t.person !== id || t.pin !== S.pin || t.admin && !ownerHere()) return;
+      if (t.uid !== S.uid) settleAnswered(t); else if (t.phase === 'blocked') t.start(); else t.release();
+    });
+  }
+  /* A save of the sign-in before (idMoved()) whose answer came behind the lock: nothing is left to send, so it gives its
+     answer to the same person after their PIN (an admin's after their grant too), and Sign out works (25 Dec 2026). Before,
+     it counted as unsent until the tab was closed. One with no answer, or refused, stays held: this never sends */
+  function settleAnswered(t) {
+    if (t.retired || t.phase !== 'acked' && t.phase !== 'failed' || !S.authed || !canW() || S.who !== t.person) return;
+    t.retired = true; writeTickets.splice(writeTickets.indexOf(t), 1); if (t.phase === 'acked') t.resolve(); else t.reject(t.error); notifySent();
   }
   // everything sent: the chef hat's Sign out (lk-sent), and the signal band's All sent (bandSync())
   function notifySent() { if (!pending && !writeTickets.length && !missWait) { try { window.dispatchEvent(new Event('lk-sent')); } catch (e) {} bandSync(); } }
