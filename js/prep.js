@@ -1568,8 +1568,14 @@
      person and the kitchen, not by the device's sign-in. A save in several parts takes writeContext() once and gives it
      to every part, so none goes out under another sign-in (Wall(), saveGuide()) */
   function settleAnswered(t) {
-    if (t.retired || t.atomicRefusal || t.phase !== 'acked' && t.phase !== 'failed' || S.who !== t.person || S.pin !== t.pin || !S.authed || !canW() || !privateAccess() || t.admin && !ownerHere()) return;
-    t.retired = true; writeTickets.splice(writeTickets.indexOf(t), 1); if (t.phase === 'acked') t.resolve(); else t.reject(t.error); notifySent();
+    if (t.retired || t.phase !== 'acked' && t.phase !== 'failed' && !(t.phase === 'blocked' && t.atomicRefusal) || S.who !== t.person || S.pin !== t.pin || !S.authed || !canW() || !privateAccess() || t.admin && !ownerHere()) return;
+    t.retired = true; writeTickets.splice(writeTickets.indexOf(t), 1); giveAnswer(t);
+  }
+  // A refusal behind the lock is told as Not saved, not as a right the person lacks: it was refused while nobody was
+  // signed in, so failed() must not say Ask the head chef. Nothing is resent; the page gives the words back.
+  function giveAnswer(t) {
+    if (t.phase === 'acked') t.resolve(); else t.reject(t.atomicRefusal || t.error && t.error.code === 'permission-denied' ? Object.assign({}, t.error, { code: 'invalid-argument' }) : t.error);
+    notifySent();
   }
   /* The server's staff list is in: a saved copy without this person may have been there just when the answer came, so it
      waited (25 Dec 2026). Only saves of an earlier sign-in are asked again. Never recoverWrites() here: that sends */

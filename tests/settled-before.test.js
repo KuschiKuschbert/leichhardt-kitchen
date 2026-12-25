@@ -1,7 +1,7 @@
 // A save the server answered while the screen was locked, and then the device's own sign-in changed (25 Dec 2026,
 // docs/device-sessions.md). Its answer is in, so nothing is left to send: once the same person has typed their PIN it
-// settles, and Sign out works. Before, it counted as unsent until the tab was closed. A save with no answer, or one the
-// server refused, stays held as before, and nothing is ever sent a second time. The pages then do what they always do
+// settles, and Sign out works. Before, it counted as unsent until the tab was closed. A save with no answer stays held as before. One the
+// server refused is told as Not saved with its words back, and nothing is ever sent a second time. The pages then do what they always do
 // with an answer: a refused to-do or return is told to its person, and the rest of a guide is not sent by itself.
 const L = require('./lib');
 const { R, ok } = L.results();
@@ -105,14 +105,38 @@ const listBack = p => p.evaluate(() => { const S = LK_PREP.state; Object.defineP
       ok(s.inside && !s.unsent && s.t === 'saved, grant true', at + 'it settles once his new grant is there ' + JSON.stringify(s));
       ok(n === 1 && await sent(p, 'admin-zebra') === n && await p.evaluate(k => (__fake.dump()[k] || {}).example, key('daily', 'admin-zebra')) === 1, at + 'it is not sent again (' + n + ')');
     });
-    // held as before: no answer, or a clear refusal
-    for (const how of ['no answer', 'refused']) await part('still held, ' + how, {}, async (p, at) => {
-      await add(p, 'Pickled plums');
-      if (how === 'refused') { await lock(p); await answer(p, 'permission-denied'); } else await p.evaluate(() => { __fake.mode = 'ok'; });
+    // held as before: no answer yet
+    await part('still held, no answer', {}, async (p, at) => {
+      await add(p, 'Pickled plums'); await p.evaluate(() => { __fake.mode = 'ok'; });
       const n = await sent(p, 'Pickled plums');
       await swap(p, 'anon-new'); await run(p, 1500); await pin(p, '2222'); const s = await look(p);
       ok(s.inside && s.unsent && s.rec === 'ann' && await out(p) === false, at + 'it still counts, and Sign out waits ' + JSON.stringify(s));
       ok(n === 1 && await sent(p, 'Pickled plums') === n, at + 'it is never sent by itself');
+    });
+    // refused behind the lock (permission-denied): after her PIN it says Not saved, gives her words back, and lets Sign out work
+    await part('still held, refused', {}, async (p, at) => {
+      await add(p, 'Pickled plums'); await lock(p); await answer(p, 'permission-denied');
+      const n = await sent(p, 'Pickled plums');
+      await swap(p, 'anon-new'); await run(p, 1500); await pin(p, '2222'); await goPrep(p); const s = await look(p);
+      const box = await p.$eval('#p-text', e => e.value).catch(() => null);
+      ok(s.inside && !s.unsent && !s.rec && /Not saved: Pickled plums\. Check the connection and try again\./.test(s.slip) && !/Ask the head chef/.test(s.slip), at + 'she reads that it was not saved, by name ' + JSON.stringify(s));
+      ok(box === 'Pickled plums', at + 'her words are back in the add box (' + box + ')');
+      ok(await out(p) !== false, at + 'Sign out works');
+      ok(n === 1 && await sent(p, 'Pickled plums') === n, at + 'it is not sent again (' + n + ')');
+    });
+    // somebody else, or a cook taken off the list, gets nothing: the refused save stays held for its person
+    await part('refused, the next person', {}, async (p, at) => {
+      await add(p, 'Pickled hake'); await lock(p); await answer(p, 'permission-denied'); await swap(p, 'anon-new'); await run(p, 1500);
+      const n = await sent(p, 'Pickled hake');
+      await p.locator('[data-p="who-change"]').first().click(); await run(p, 300); await p.locator('[data-p="who-change"]').first().click(); await run(p, 600);
+      await p.locator('.p-name[data-id="bo"]').click(); await run(p, 300); await pin(p, '3333'); await goPrep(p); const s = await look(p);
+      ok(s.who === 'bo' && s.inside && !s.unsent && !/Pickled hake|Not saved/.test(s.slip + await p.evaluate(() => [...document.querySelectorAll('input')].map(e => e.value).join(' '))), at + 'Bo reads nothing and sees none of her words ' + JSON.stringify(s));
+      ok(n === 1 && await sent(p, 'Pickled hake') === n, at + 'it is not sent again');
+    });
+    await part('refused, off the list', {}, async (p, at) => {
+      await add(p, 'Pickled hoki'); await lock(p); await answer(p, 'permission-denied');
+      await without(p); await swap(p, 'anon-new'); await run(p, 1500); await pin(p, '2222'); const s = await look(p);
+      ok(!s.inside && s.unsent && !/hoki|Not saved/.test(s.slip), at + 'not on the list: still held, and nothing is said ' + JSON.stringify(s));
     });
     // a list in parts: the first part settles, the next one belongs to the old sign-in and is not sent
     await part('a list in parts', {}, async (p, at) => {
@@ -186,14 +210,25 @@ const listBack = p => p.evaluate(() => { const S = LK_PREP.state; Object.defineP
       await swap(p, 'anon-new'); await run(p, 1200); await pin(p, '2222'); let s = await look(p); ok(s.inside && s.unsent, at + 'no answer yet, so it counts ' + JSON.stringify(s));
       await answer(p); s = await look(p); ok(!s.unsent && await sent(p, 'Pickled roe') === n && await out(p) !== false, at + 'the answer settles it ' + JSON.stringify(s));
     });
-    // refused by the server after her PIN: not saved, but held like every other refusal
+    // refused by the server after her PIN: it says Not saved and gives the words back, nothing is resent
     await part('refused after the PIN', {}, async (p, at) => {
       await add(p, 'Pickled eel'); const n = await sent(p, 'Pickled eel'); await p.evaluate(() => { __fake.mode = 'ok'; });
-      await swap(p, 'anon-new'); await run(p, 1200); await pin(p, '2222'); await answer(p, 'permission-denied');
-      let s = await look(p); ok(s.inside && s.unsent && s.rec === 'ann', at + 'it stays held ' + JSON.stringify(s));
+      await swap(p, 'anon-new'); await run(p, 1200); await pin(p, '2222'); await answer(p, 'permission-denied'); await goPrep(p);
+      let s = await look(p); ok(s.inside && !s.unsent && !s.rec && /Not saved: Pickled eel\./.test(s.slip), at + 'it says Not saved ' + JSON.stringify(s));
+      ok(await p.$eval('#p-text', e => e.value).catch(() => null) === 'Pickled eel', at + 'the words are back');
       await lock(p); if (!await p.$('#pf1')) { await p.click('[data-p="shift-name"][data-id="ann"]'); await run(p, 1500); } await pin(p, '2222'); s = await look(p);
-      ok(s.inside && s.unsent && s.rec === 'ann' && await out(p) === false, at + 'also after the next lock, and her name or PIN ' + JSON.stringify(s));
+      ok(s.inside && !s.unsent && await out(p) !== false, at + 'also after the next lock, Sign out works ' + JSON.stringify(s));
       ok(n === 1 && await sent(p, 'Pickled eel') === n, at + 'it is not sent again');
+    });
+    // a refused admin save by the head chef: Not saved once the new grant is there, never sent again
+    await part('refused admin save', { who: 'head', admin: true, deviceMode: 'personal', clock: cutoff - 60000 }, async (p, at) => {
+      await L.waitFor(p, () => LK_PREP.state.level === 'owner' && !LK_PREP.unsent(), null, 8000);
+      await p.evaluate(async () => { const k = LK_PREP.book(), fb = await k.ready(); __fake.mode = 'hold'; window.__t = 'waiting';
+        k.W([['set', fb.fs.doc(fb.db, 'kitchens', LK_PREP.state.pin, 'daily', 'admin-moa'), { example: fb.fs.increment(1) }, true]]).then(() => { window.__t = 'saved'; }, e => { window.__t = 'failed ' + (e && e.code); }); });
+      await run(p, 90000); await answer(p, 'permission-denied'); const n = await sent(p, 'admin-moa');
+      await swap(p, 'anon-new'); await run(p, 1500); await pin(p, '4444'); await run(p, 2500); const s = await look(p);
+      ok(s.inside && !s.unsent && /^failed/.test(s.t) && !/permission-denied/.test(s.t), at + 'the page is told it was not saved, once the grant is there ' + JSON.stringify(s));
+      ok(n === 1 && await sent(p, 'admin-moa') === n, at + 'it is not sent again');
     });
     // his PIN alone is not enough for an admin's save: the grant is held back, then comes
     await part('grant held back', { who: 'head', admin: true, deviceMode: 'personal', clock: cutoff - 60000 }, async (p, at) => {
@@ -248,7 +283,7 @@ const listBack = p => p.evaluate(() => { const S = LK_PREP.state; Object.defineP
       await p.evaluate(() => { location.hash = '#/todo'; }); await run(p, 800); const box = '[data-k="todo-text"]';
       await p.fill(box, 'Call zebra Pty Ltd'); await p.evaluate(() => { __fake.mode = 'hold'; }); await p.click('[data-p="todo-save"]'); await L.waitFor(p, () => LK_PREP.unsent(), null, 4000);
       if (newer) await p.fill(box, 'Order tongs');
-      const n = await sent(p, 'Call zebra'); await lock(p); await answer(p, 'invalid-argument'); await swap(p, 'anon-new'); await run(p, 1500); await pin(p, '1111');
+      const n = await sent(p, 'Call zebra'); await lock(p); await answer(p, 'permission-denied'); await swap(p, 'anon-new'); await run(p, 1500); await pin(p, '1111');
       await p.evaluate(() => { location.hash = '#/todo'; }); await run(p, 800); const s = await look(p), v = await p.$eval(box, e => e.value).catch(() => null);
       ok(s.inside && !s.unsent && (newer ? /Not saved: Call zebra Pty Ltd\. Check the connection and try again\./ : /Not saved\. Check the connection and try again\./).test(s.slip), at + 'Sam reads that it was not saved' + (newer ? ', by name' : '') + ' ' + JSON.stringify(s));
       ok(v === (newer ? 'Order tongs' : 'Call zebra Pty Ltd'), at + (newer ? 'the newer words stay' : 'the words are back in the box') + ' (' + v + ')');
@@ -259,7 +294,7 @@ const listBack = p => p.evaluate(() => { const S = LK_PREP.state; Object.defineP
       await p.evaluate(() => { location.hash = '#/todo'; }); await run(p, 800); const box = '[data-k="todo-text"]', next = L.ymd(new Date(L.NOW + 3 * 86400000));
       await p.fill(box, 'Call zebra Pty Ltd'); await p.evaluate(() => { __fake.mode = 'hold'; }); await p.click('[data-p="todo-save"]'); await L.waitFor(p, () => LK_PREP.unsent(), null, 4000);
       if (pick === 'date') await p.fill('[data-k="todo-due"]', next); else await L.tap(p, '[data-p="todo-for"][data-v="head"]');
-      const n = await sent(p, 'Call zebra'); await lock(p); await answer(p, 'invalid-argument'); await swap(p, 'anon-new'); await run(p, 1500); await pin(p, '1111');
+      const n = await sent(p, 'Call zebra'); await lock(p); await answer(p, 'permission-denied'); await swap(p, 'anon-new'); await run(p, 1500); await pin(p, '1111');
       await p.evaluate(() => { location.hash = '#/todo'; }); await run(p, 800);
       const s = await look(p), v = await p.evaluate(() => [document.querySelector('[data-k="todo-text"]').value, document.querySelector('[data-k="todo-due"]').value, document.querySelector('[data-p="todo-for"][aria-pressed="true"]').dataset.v]);
       ok(s.inside && !s.unsent && /Not saved: Call zebra Pty Ltd\./.test(s.slip) && await sent(p, 'Call zebra') === n, at + 'Sam reads which job was not saved ' + JSON.stringify(s));
@@ -271,7 +306,7 @@ const listBack = p => p.evaluate(() => { const S = LK_PREP.state; Object.defineP
       await p.click('[data-p="todo-edit"][data-id="tz"]'); await run(p, 300); await p.fill(box, 'Call the okapi'); await p.evaluate(() => { __fake.mode = 'hold'; }); await p.click('[data-p="todo-save"]'); await L.waitFor(p, () => LK_PREP.unsent(), null, 4000);
       const next = L.ymd(new Date(L.NOW + 3 * 86400000)), picked = newer === 'words' ? ['Order tongs', '', ''] : newer === 'date' ? ['', next, ''] : newer === 'chef' ? ['', '', 'head'] : ['Call the okapi', '', ''];
       if (newer === 'words') await p.fill(box, 'Order tongs'); else if (newer === 'date') await p.fill('[data-k="todo-due"]', next); else if (newer) await L.tap(p, '[data-p="todo-for"][data-v="head"]');
-      const n = await sent(p, 'okapi'); await lock(p); await answer(p, 'invalid-argument'); await swap(p, 'anon-new'); await run(p, 1500); await pin(p, '1111');
+      const n = await sent(p, 'okapi'); await lock(p); await answer(p, 'permission-denied'); await swap(p, 'anon-new'); await run(p, 1500); await pin(p, '1111');
       await p.evaluate(() => { location.hash = '#/todo'; }); await run(p, 800); const s = await look(p), v = await p.evaluate(() => [document.querySelector('[data-k="todo-text"]').value, document.querySelector('[data-k="todo-due"]').value, document.querySelector('[data-p="todo-for"][aria-pressed="true"]').dataset.v]), b = await p.$eval('[data-p="todo-save"]', e => e.innerText).catch(() => '');
       ok(s.inside && !s.unsent && (newer ? /Not saved: Call the okapi\./ : /Not saved\. Check/).test(s.slip), at + 'Sam reads that it was not saved' + (newer ? ', by name' : '') + ' ' + JSON.stringify(s));
       ok(JSON.stringify(v) === JSON.stringify(picked) && /Save changes/.test(b) === !newer, at + (newer ? 'what is newer stays, for a new job' : 'the change is back in the box, for that job') + ' (' + v + ', ' + b + ')');
@@ -279,7 +314,7 @@ const listBack = p => p.evaluate(() => { const S = LK_PREP.state; Object.defineP
     });
     // a loan marked returned, refused behind the lock
     const day = L.ymd(new Date(L.NOW - 5 * 86400000)), rec = { dir: 'out', venue: 'Other venue', person: 'Jo', text: 'Butter', amount: 2, unit: 'kg', note: '', addedBy: 'Bo', addedById: 'bo', addedAt: L.NOW - 5 * 86400000, deleted: false, by: 'bo' };
-    for (const code of ['invalid-argument', '']) await part('return, ' + (code ? 'refused' : 'saved'), { extra: Object.assign({}, extra, { [key('transfers', day, 'lines', 'loan')]: rec, [key('transferOpen', day + '_loan')]: { date: day, lineId: 'loan', record: rec, open: true } }) }, async (p, at) => {
+    for (const code of ['permission-denied', '']) await part('return, ' + (code ? 'refused' : 'saved'), { extra: Object.assign({}, extra, { [key('transfers', day, 'lines', 'loan')]: rec, [key('transferOpen', day + '_loan')]: { date: day, lineId: 'loan', record: rec, open: true } }) }, async (p, at) => {
       await p.evaluate(() => { location.hash = '#/transfers'; }); await run(p, 1000); await L.waitFor(p, () => !!document.querySelector('.tr-outstanding [data-p="tr-return"]'));
       await p.evaluate(() => { __fake.mode = 'hold'; }); await p.click('.tr-outstanding [data-p="tr-return"]'); await L.waitFor(p, () => LK_PREP.unsent(), null, 4000);
       await lock(p); await answer(p, code); await swap(p, 'anon-new'); await run(p, 1500); await pin(p, '2222'); const s = await look(p);
@@ -287,7 +322,7 @@ const listBack = p => p.evaluate(() => { const S = LK_PREP.state; Object.defineP
     });
     // and a return taken back again
     const td = L.ymd(new Date(L.NOW)), back = Object.assign({}, rec, { addedAt: L.NOW - 3600000, returned: true, returnedBy: 'Bo', returnedById: 'bo', returnedAt: L.NOW - 1800000 });
-    for (const code of ['invalid-argument', '']) await part('undo return, ' + (code ? 'refused' : 'saved'), { who: 'sam', extra: Object.assign({}, extra, { [key('transfers', td, 'lines', 'loan')]: back }) }, async (p, at) => {
+    for (const code of ['permission-denied', '']) await part('undo return, ' + (code ? 'refused' : 'saved'), { who: 'sam', extra: Object.assign({}, extra, { [key('transfers', td, 'lines', 'loan')]: back }) }, async (p, at) => {
       await p.evaluate(() => { location.hash = '#/transfers'; }); await run(p, 1000); const undo = '[data-p="tr-unreturn"][data-id="loan"]'; await L.waitFor(p, u => !!document.querySelector(u), undo);
       await p.evaluate(() => { __fake.mode = 'hold'; }); await p.click(undo); await L.waitFor(p, () => LK_PREP.unsent(), null, 4000);
       await lock(p); await answer(p, code); await swap(p, 'anon-new'); await run(p, 1500); await pin(p, '1111'); const s = await look(p);
@@ -295,7 +330,7 @@ const listBack = p => p.evaluate(() => { const S = LK_PREP.state; Object.defineP
     });
     // Mark all returned: refused it says so, saved it says what came back
     const two = {}; ['Butter', 'Cream'].forEach(t => { const r = Object.assign({}, rec, { text: t }); two[key('transfers', day, 'lines', t)] = r; two[key('transferOpen', day + '_' + t)] = { date: day, lineId: t, record: r, open: true }; });
-    for (const code of ['invalid-argument', '']) await part('return all, ' + (code ? 'refused' : 'saved'), { extra: Object.assign({}, extra, two) }, async (p, at) => {
+    for (const code of ['permission-denied', '']) await part('return all, ' + (code ? 'refused' : 'saved'), { extra: Object.assign({}, extra, two) }, async (p, at) => {
       await p.evaluate(() => { location.hash = '#/transfers'; }); await run(p, 1000); const all = '.tr-outstanding [data-p="tr-return-all"]'; await L.waitFor(p, a => !!document.querySelector(a), all);
       const n = await p.evaluate(() => __fake.writes.length); await p.evaluate(() => { __fake.mode = 'hold'; }); await p.click(all); await L.waitFor(p, () => LK_PREP.unsent(), null, 4000);
       await lock(p); await answer(p, code); await swap(p, 'anon-new'); await run(p, 1500); await pin(p, '2222'); const s = await look(p);
