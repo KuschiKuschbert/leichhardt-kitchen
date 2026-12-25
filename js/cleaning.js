@@ -1150,11 +1150,6 @@
      already made showed "Missing or insufficient permissions."). A refusal most often means the job changed on another
      screen, so the words send the cook to Refresh, which reads it again. refused: the words for a refusal here. */
   function why(error, fallback, refused) {
-    var words = whyWords(error, fallback, refused);
-    if (error && error.told) error.told.words = words;   // on the page by the time the slip is due: it need not say it too
-    return words;
-  }
-  function whyWords(error, fallback, refused) {
     var code = error && error.code;
     // refused while the screen was locked, and told after the PIN (tellNo() in js/prep.js): not the job's words or days
     // One whose answer was lost keeps the page's own words: it may be saved

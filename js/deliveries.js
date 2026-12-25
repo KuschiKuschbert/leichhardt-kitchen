@@ -293,10 +293,10 @@
     }).then(function () { confirmed(attempt); }, function (e) {
       if (M !== hold || id !== identity() || attempt && M.attempt !== attempt) return;
       M.busy = false;
-      if (e && (e.code === 'permission-denied' || e.code === 'conflict' || e.told && !e.unsure)) M.attempt = null;
-      // e.told: refused while the screen was locked (tellNo() in js/prep.js). e.unsure: its answer was lost, so the try is
-      // kept, and Save checks that same delivery first
-      M.error = e && e.told && !e.unsure ? 'Not saved. Your details are kept. Save the delivery again.' : e && e.code === 'permission-denied' ? 'The save was refused. Your details are kept. Sign in again or ask the head chef to check delivery access.' :
+      // e.told: refused while the screen was locked (tellNo() in js/prep.js). The first send may have got there with its
+      // answer lost, and only the second was refused, so the try is kept: Save looks for that same delivery first
+      if (e && (e.code === 'permission-denied' && !e.told || e.code === 'conflict')) M.attempt = null;
+      M.error = e && e.told && !e.unsure ? 'Not saved. Your details are kept. Tap Check and retry save: it looks for this same delivery first.' : e && e.code === 'permission-denied' ? 'The save was refused. Your details are kept. Sign in again or ask the head chef to check delivery access.' :
         'The save could not be confirmed. Your details are kept. Reconnect and retry to check the same delivery.';
       draw();
     });

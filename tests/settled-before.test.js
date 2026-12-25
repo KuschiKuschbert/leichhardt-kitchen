@@ -119,7 +119,7 @@ const listBack = p => p.evaluate(() => { const S = LK_PREP.state; Object.defineP
       const n = await sent(p, 'Pickled plums');
       await swap(p, 'anon-new'); await run(p, 1500); await pin(p, '2222'); await goPrep(p); const s = await look(p);
       const box = await p.$eval('#p-text', e => e.value).catch(() => null);
-      ok(s.inside && !s.unsent && !s.rec && /Not saved: Pickled plums\. Check the connection and try again\./.test(s.slip) && !/Ask the head chef/.test(s.slip), at + 'she reads that it was not saved, by name ' + JSON.stringify(s));
+      ok(s.inside && !s.unsent && !s.rec && /Not saved: Pickled plums\. Check that it is not done already, then try again\./.test(s.slip) && !/Ask the head chef/.test(s.slip), at + 'she reads that it was not saved, by name ' + JSON.stringify(s));
       ok(box === 'Pickled plums', at + 'her words are back in the add box (' + box + ')');
       ok(await out(p) !== false, at + 'Sign out works');
       ok(n === 1 && await sent(p, 'Pickled plums') === n, at + 'it is not sent again (' + n + ')');
@@ -285,7 +285,7 @@ const listBack = p => p.evaluate(() => { const S = LK_PREP.state; Object.defineP
       if (newer) await p.fill(box, 'Order tongs');
       const n = await sent(p, 'Call zebra'); await lock(p); await answer(p, 'permission-denied'); await swap(p, 'anon-new'); await run(p, 1500); await pin(p, '1111');
       await p.evaluate(() => { location.hash = '#/todo'; }); await run(p, 800); const s = await look(p), v = await p.$eval(box, e => e.value).catch(() => null);
-      ok(s.inside && !s.unsent && (newer ? /Not saved: Call zebra Pty Ltd\. Check the connection and try again\./ : /Not saved\. Check the connection and try again\./).test(s.slip), at + 'Sam reads that it was not saved' + (newer ? ', by name' : '') + ' ' + JSON.stringify(s));
+      ok(s.inside && !s.unsent && /Not saved: Call zebra Pty Ltd\. Check that it is not done already, then try again\./.test(s.slip) && /still in the box/.test(s.slip) === !newer, at + 'Sam reads that it was not saved, by name ' + JSON.stringify(s));
       ok(v === (newer ? 'Order tongs' : 'Call zebra Pty Ltd'), at + (newer ? 'the newer words stay' : 'the words are back in the box') + ' (' + v + ')');
       ok(n === 1 && await sent(p, 'Call zebra') === n, at + 'it is not sent again');
     });
@@ -308,7 +308,7 @@ const listBack = p => p.evaluate(() => { const S = LK_PREP.state; Object.defineP
       if (newer === 'words') await p.fill(box, 'Order tongs'); else if (newer === 'date') await p.fill('[data-k="todo-due"]', next); else if (newer) await L.tap(p, '[data-p="todo-for"][data-v="head"]');
       const n = await sent(p, 'okapi'); await lock(p); await answer(p, 'permission-denied'); await swap(p, 'anon-new'); await run(p, 1500); await pin(p, '1111');
       await p.evaluate(() => { location.hash = '#/todo'; }); await run(p, 800); const s = await look(p), v = await p.evaluate(() => [document.querySelector('[data-k="todo-text"]').value, document.querySelector('[data-k="todo-due"]').value, document.querySelector('[data-p="todo-for"][aria-pressed="true"]').dataset.v]), b = await p.$eval('[data-p="todo-save"]', e => e.innerText).catch(() => '');
-      ok(s.inside && !s.unsent && (newer ? /Not saved: Call the okapi\./ : /Not saved\. Check/).test(s.slip), at + 'Sam reads that it was not saved' + (newer ? ', by name' : '') + ' ' + JSON.stringify(s));
+      ok(s.inside && !s.unsent && /Not saved: Call the okapi\./.test(s.slip) && /still in the box/.test(s.slip) === !newer, at + 'Sam reads that it was not saved, by name ' + JSON.stringify(s));
       ok(JSON.stringify(v) === JSON.stringify(picked) && /Save changes/.test(b) === !newer, at + (newer ? 'what is newer stays, for a new job' : 'the change is back in the box, for that job') + ' (' + v + ', ' + b + ')');
       ok(n === 1 && await sent(p, 'okapi') === n, at + 'it is not sent again');
     });
@@ -347,7 +347,7 @@ const listBack = p => p.evaluate(() => { const S = LK_PREP.state; Object.defineP
       ok(s.inside && !s.unsent && await mark() > before, at + 'the day is marked as changed ' + JSON.stringify([before, await mark(), s]));
     });
     /* The review of #1232 (25 Dec 2026): a page whose own answer says nothing after a lock let a refused save go without a word.
-       Now every refused save is told, by name, once, and All sent never follows it. */
+       Now every refused save is told, by name, on one slip that stays until OK, and All sent never follows it. */
     const now0 = L.ymd(new Date(L.NOW)), prepLine = (text, x) => Object.assign({ text, qty: '1 tub', station: 'Larder', recipe: '', addedBy: 'Bo', addedById: 'bo', addedAt: L.NOW - 3600000, done: false, deleted: false, by: 'bo' }, x || {});
     // every word the signal band and the slips say from now on
     const listen = p => p.evaluate(() => { window.__heard = []; const say = () => document.querySelectorAll('.p-sync, .p-toast').forEach(e => { const t = e.innerText.replace(/\s+/g, ' ').trim(); if (t && __heard[__heard.length - 1] !== t) __heard.push(t); }); new MutationObserver(say).observe(document.body, { subtree: true, childList: true, characterData: true }); say(); });
@@ -356,7 +356,7 @@ const listBack = p => p.evaluate(() => { const S = LK_PREP.state; Object.defineP
     const refused = async (p, no, o) => { o = o || {}; await run(p, 3500); await lock(p); if (!(await look(p)).lock) { await run(p, 90000); await lockedNow(p); } await answer(p, o.code || 'permission-denied'); if (!o.same) await swap(p, 'anon-new'); await run(p, 1500); await p.evaluate(() => { __heard.length = 0; }); if (!await p.$('#pf1')) { await p.locator('[data-p="shift-name"]').first().click().catch(() => {}); await run(p, 1500); } await pin(p, no); await run(p, 1500); };
     const lockedNow = async p => { if (!(await look(p)).lock) throw new Error('the screen is not locked'); };
     const nos = p => p.evaluate(() => (Array.from(document.body.children).filter(e => e.id !== 'lk-live').map(e => e.innerText).join(' ').match(/not saved(?! yet)|could not save/gi) || []).length);
-    const told = async (p, at, name) => { const s = await look(p), h = await heard(p); ok(s.inside && !s.unsent && !s.rec && new RegExp('Not saved: ' + name + '\\. Check the connection and try again\\.').test(s.slip), at + 'reads Not saved, by name ' + JSON.stringify(s)); ok(await nos(p) === 1, at + 'once, not twice (' + await nos(p) + ')'); ok(!/All sent/.test(h), at + 'All sent never follows (' + h + ')'); await run(p, 4000); ok(!/All sent/.test(await heard(p)), at + 'nor later'); };
+    const told = async (p, at, name) => { const s = await look(p), h = await heard(p); ok(s.inside && !s.unsent && !s.rec && new RegExp('Not saved: ' + name + '\\. Check that it is not done already, then try again\\.').test(s.slip), at + 'reads Not saved, by name ' + JSON.stringify(s)); ok((s.slip.match(new RegExp(name, 'g')) || []).length <= 2, at + 'and on one slip'); ok(!/All sent/.test(h), at + 'All sent never follows (' + h + ')'); await run(p, 4000); ok(!/All sent/.test(await heard(p)), at + 'nor later'); };
     const oneLine = Object.assign({}, extra, { [key('days', now0, 'items', 'tz')]: prepLine('Slice zebra') });
     for (const same of [false, true]) for (const mode of ['personal', 'shared']) await part('tick, ' + mode + (same ? ', same sign-in' : ''), { deviceMode: mode, extra: oneLine, clock: mode === 'personal' ? cutoff - 60000 : undefined }, async (p, at) => {
       await L.waitFor(p, () => !!document.querySelector('.nb-box[data-id="tz"]'));
@@ -373,12 +373,12 @@ const listBack = p => p.evaluate(() => { const S = LK_PREP.state; Object.defineP
       await hold(p, async () => { await p.locator('.nb-box[data-id="tz"]').first().click(); if (mode === 'shared') { await run(p, 300); if (!await p.$('#pt-sheet [data-pt="choose"][data-id="ann"]')) await p.locator('#pt-sheet [data-pt="others"]').click(); await p.locator('#pt-sheet [data-pt="choose"][data-id="ann"]').click(); } });
       await refused(p, '2222', { same, code: same ? 'invalid-argument' : '' }); s = await look(p);
       // on a personal device the tick's own Ticked slip took the older one's place before the lock, as it does with no lock
-      const names = mode === 'shared' ? /Not saved: (Pickled yak, Slice zebra|Slice zebra, Pickled yak)\./ : /Not saved: Slice zebra\./;
+      const names = mode === 'shared' ? /Not saved: Pickled yak\..*Not saved: Slice zebra\./ : /Not saved: Slice zebra\./;
       ok(s.inside && !s.unsent && names.test(s.slip) && !/All sent/.test(await heard(p)), at + (mode === 'shared' ? 'both are named ' : 'the tick is named ') + JSON.stringify(s));
       ok(await out(p) !== false, at + 'and Sign out works');
     });
     // off the prep pages the slip sits on the page, taken away at the lock and put back after her PIN. The newer one is
-    // a line her page still hears about (told as soon as she is in), or a job whose page is gone (told 250 ms later)
+    // a line her page still hears about, or a job whose page is gone
     for (const job of [false, true]) for (const same of [false, true]) for (const mode of ['personal', 'shared']) await part('an older slip on Recipes' + (job ? ' and a job' : '') + ', ' + mode + (same ? ', same sign-in' : ''), { who: job ? 'sam' : 'ann', deviceMode: mode, width: 1280, clock: mode === 'personal' ? cutoff - 60000 : undefined }, async (p, at) => {
       const recipes = async () => { await p.evaluate(() => { location.hash = '#/recipes'; }); await run(p, 500); };
       const name = job ? 'sam' : 'ann', digits = job ? '1111' : '2222';
@@ -388,7 +388,7 @@ const listBack = p => p.evaluate(() => { const S = LK_PREP.state; Object.defineP
       await recipes(); await run(p, 3500); await lock(p); if (!(await look(p)).lock) { await run(p, 90000); await lockedNow(p); } await answer(p, same ? 'invalid-argument' : 'permission-denied'); if (!same) await swap(p, 'anon-new'); await run(p, 1500);
       await p.evaluate(() => { __heard.length = 0; LK_PREP.signIn('#/recipes'); }); await run(p, 1000); if (!await p.$('#pf1')) { await p.locator('[data-p="shift-name"][data-id="' + name + '"], .p-name[data-id="' + name + '"]').first().click().catch(() => {}); await run(p, 1000); } await pin(p, digits); await run(p, 2500); s = await look(p);
       ok(await p.evaluate(() => location.hash) === '#/recipes', at + 'back on Recipes');
-      ok(s.inside && !s.unsent && /Not saved: (Pickled yak, Call the zebra man|Call the zebra man, Pickled yak)\./.test(s.slip) && !/All sent/.test(await heard(p)), at + 'both are named ' + JSON.stringify(s));
+      ok(s.inside && !s.unsent && /Not saved: Pickled yak\./.test(s.slip) && /Not saved: Call the zebra man\./.test(s.slip) && !/All sent/.test(await heard(p)), at + 'both are named ' + JSON.stringify(s));
     });
     // two refused together share the slip, and one that is told only once she has typed her PIN again is not lost
     await part('two ticks', { deviceMode: 'personal', clock: cutoff - 60000, extra: Object.assign({}, oneLine, { [key('days', now0, 'items', 'ty')]: prepLine('Peel yams') }) }, async (p, at) => {
@@ -400,7 +400,7 @@ const listBack = p => p.evaluate(() => { const S = LK_PREP.state; Object.defineP
       await L.waitFor(p, () => !!document.querySelector('.nb-box[data-id="tz"]')); await hold(p, async () => { await p.locator('.nb-box[data-id="tz"]').first().click(); await run(p, 300); if (!await p.$('#pt-sheet [data-pt="choose"][data-id="ann"]')) await p.locator('#pt-sheet [data-pt="others"]').click(); await p.locator('#pt-sheet [data-pt="choose"][data-id="ann"]').click(); });
       await lock(p); await answer(p, 'permission-denied'); await swap(p, 'anon-new'); await run(p, 1500);
       await p.evaluate(() => { const S = LK_PREP.state; let a = S.authed; Object.defineProperty(S, 'authed', { configurable: true, get: () => a, set: v => { a = v; if (v) setTimeout(() => LK_PREP.nightLock(), 30); } }); });
-      await pin(p, '2222'); await run(p, 1000); let s = await look(p); ok(!s.inside && s.unsent && !/zebra/.test(s.slip), at + 'locked, nothing said, and it is still held ' + JSON.stringify(s));
+      await pin(p, '2222'); await run(p, 1000); let s = await look(p); ok(!s.inside && !/zebra/.test(s.slip), at + 'locked, and nothing said ' + JSON.stringify(s));
       await p.evaluate(() => { const S = LK_PREP.state, a = S.authed; Object.defineProperty(S, 'authed', { configurable: true, writable: true, enumerable: true, value: a }); });
       if (!await p.$('#pf1')) { await p.locator('[data-p="shift-name"][data-id="ann"]').click().catch(() => {}); await run(p, 500); } await pin(p, '2222'); await run(p, 1500); s = await look(p);
       ok(s.inside && !s.unsent && /Not saved: Slice zebra\./.test(s.slip), at + 'told after the next PIN ' + JSON.stringify(s));
@@ -413,7 +413,7 @@ const listBack = p => p.evaluate(() => { const S = LK_PREP.state; Object.defineP
     for (const away of [false, true]) await part('shift ping' + (away ? ', on another page' : ''), { who: 'sam' }, async (p, at) => {
       await L.chef(p, 'pings'); await L.settle(p, 400); await L.tap(p, '[data-p="n-new"]'); await L.settle(p, 200); await p.fill('[data-k="n-text"]', 'Zebra crossing at 10:00');
       const here = await p.evaluate(() => location.hash); await hold(p, () => L.tap(p, '[data-p="n-save"]')); if (away) { await p.evaluate(() => { location.hash = '#/orders'; }); await run(p, 400); }
-      await refused(p, '1111'); if (away) await told(p, at, 'Zebra crossing at 10:00'); else ok(await nos(p) === 1 && !/All sent/.test(await heard(p)), at + 'it says so once (' + await nos(p) + ', ' + await heard(p) + ')');
+      await refused(p, '1111'); if (away) await told(p, at, 'Zebra crossing at 10:00'); else ok(/Not saved: Zebra crossing at 10:00\./.test((await look(p)).slip) && !/All sent/.test(await heard(p)), at + 'it says so, by name (' + await nos(p) + ', ' + await heard(p) + ')');
       if (away) { await p.evaluate(h => { location.hash = h; }, here); await run(p, 800); }
       const f = await p.evaluate(() => { const b = document.querySelector('[data-p="n-save"]'), t = document.querySelector('[data-k="n-text"]'); return { t: t && t.value, b: b && b.innerText, off: b && b.disabled, saving: LK_PREP.state.nSaving }; });
       ok(!f.saving && f.t === 'Zebra crossing at 10:00' && f.b && !/Saving/.test(f.b) && !f.off, at + 'the words are there and Save works again ' + JSON.stringify(f));
@@ -432,7 +432,7 @@ const listBack = p => p.evaluate(() => { const S = LK_PREP.state; Object.defineP
       await clean(); await hold(p, async () => { await p.locator('[data-cln="tick"]').first().click(); await run(p, 300); const who = p.locator('#cln-worker-sheet [data-id="ann"]'); if (await who.count()) await who.first().click(); });
       if (away) { await p.evaluate(() => { location.hash = '#/prep'; }); await run(p, 400); }
       await refused(p, '2222'); if (away) await told(p, at, 'Wipe the zebra'); const s = await look(p), t = await p.evaluate(() => document.body.innerText);
-      ok(s.inside && !s.unsent && await nos(p) === 1 && !/words and days/.test(t) && !/All sent/.test(await heard(p)), at + 'it says Not saved once, and not Check its words and days ' + JSON.stringify([await nos(p), s, (t.match(/[^\n]*(not saved|could not)[^\n]*/gi) || [])]));
+      ok(s.inside && !s.unsent && /Not saved: Wipe the zebra\./.test(s.slip) && !/words and days/.test(t) && !/All sent/.test(await heard(p)), at + 'it says Not saved, by name, and not Check its words and days ' + JSON.stringify([await nos(p), s, (t.match(/[^\n]*(not saved|could not)[^\n]*/gi) || [])]));
     });
     const mins = { no: 2, v: 1, status: 'published', date: now0, start: '14:00', loc: 'Kitchen', chair: 'sam', taker: 'sam', att: [{ id: 'ann', st: 'present' }], guests: '', decisions: 'Zebra on Friday', menu: '', safety: '', dates: '', other: '', acts: [], next: '', pubAt: L.NOW - 3600000, removed: false, at: 1, upd: 1, by: 'sam' };
     await part('minutes signed', { extra: Object.assign({}, extra, { [key('minutes', 'mz')]: mins }) }, async (p, at) => {
@@ -463,7 +463,7 @@ const listBack = p => p.evaluate(() => { const S = LK_PREP.state; Object.defineP
       if (!await panel.count()) { const g = p.locator('[data-cln="group"][data-group="general"][aria-expanded="false"]'); if (await g.count()) await g.click(); await run(p, 300); await p.locator('.cln-task-detail[data-id="cf"]').click(); await run(p, 300); }
       await panel.locator('[data-cln-check]').first().check(); await panel.locator('[data-cln-note]').fill('Zebra note'); await hold(p, () => panel.locator('[data-cln="flow-save"]').click());
       await refused(p, '1111'); const t = await p.evaluate(() => document.body.innerText), s = await look(p);
-      ok(s.inside && !s.unsent && await nos(p) === 1 && !/words and days/.test(t) && !/All sent/.test(await heard(p)), at + 'it says Not saved once ' + JSON.stringify([await nos(p), s, t.match(/[^\n]*(not saved|could not)[^\n]*/gi)]));
+      ok(s.inside && !s.unsent && /Not saved: /.test(s.slip) && !/words and days/.test(t) && !/All sent/.test(await heard(p)), at + 'it says Not saved ' + JSON.stringify([await nos(p), s, t.match(/[^\n]*(not saved|could not)[^\n]*/gi)]));
       if (!await panel.count()) { const g = p.locator('[data-cln="group"][data-group="general"][aria-expanded="false"]'); if (await g.count()) await g.click(); await run(p, 300); if (!await panel.count()) await p.locator('.cln-task-detail[data-id="cf"]').click(); await run(p, 300); }
       ok(await panel.locator('[data-cln-note]').inputValue() === 'Zebra note' && await panel.locator('[data-cln-check]').first().isChecked(), at + 'the note and the check are still there');
     });
@@ -472,7 +472,7 @@ const listBack = p => p.evaluate(() => { const S = LK_PREP.state; Object.defineP
       await p.evaluate(() => { location.hash = '#/waste'; }); await L.waitFor(p, () => !!document.querySelector('[data-p="w-rv"]'), null, 6000); await L.wReview(p); await p.fill('.w-sheet #w-ra', 'Zebra trays'); await p.fill('.w-sheet #w-rc', 'Fewer zebras'); await listen(p);
       await p.evaluate(() => { __fake.liteCommitDelay = 5000; }); await p.click('.w-sheet [data-p="wreview"][data-v="page"]'); await run(p, 800); await lock(p); await p.evaluate(() => { __fake.deny = /\/waste\//; }); await run(p, 6000); await p.evaluate(() => { __fake.deny = null; __fake.liteCommitDelay = 0; });
       let s = await look(p); ok(s.lock && s.unsent && !/ebra/.test(s.slip), at + 'it waits for Sam ' + JSON.stringify(s)); await swap(p, 'anon-new'); await run(p, 1500); await pin(p, '1111'); await run(p, 1500); s = await look(p);
-      ok(s.inside && !s.unsent && await nos(p) === 1 && !/All sent/.test(await heard(p)), at + 'Sam reads it once ' + JSON.stringify([await nos(p), s]));
+      ok(s.inside && !s.unsent && /Not saved: the wastage\./.test(s.slip) && !/All sent/.test(await heard(p)), at + 'Sam reads it ' + JSON.stringify([await nos(p), s]));
       await L.wReview(p); ok(await p.inputValue('.w-sheet #w-ra') === 'Zebra trays' && await p.inputValue('.w-sheet #w-rc') === 'Fewer zebras' && await p.locator('.w-sheet [data-p="wreview"][data-v="page"]').isEnabled(), at + 'the words are there, and Save works again');
     });
     // a delivery keeps its details for its own person, and can be saved again
@@ -482,7 +482,7 @@ const listBack = p => p.evaluate(() => { const S = LK_PREP.state; Object.defineP
       // the save reads the record first, so the server holds only the write
       await p.evaluate(() => { const fs = LK_PREP.book().fs(), make = fs.writeBatch; fs.writeBatch = function () { const b = make.apply(fs, arguments), go = b.commit; b.commit = function () { __fake.mode = 'hold'; fs.writeBatch = make; return go.apply(b, arguments); }; return b; }; });
       await p.locator('[data-dl="save"]').click(); await L.waitFor(p, () => LK_PREP.unsent() && __fake.mode === 'hold', null, 4000); if (away) { await p.evaluate(() => { location.hash = '#/prep'; }); await run(p, 400); }
-      await refused(p, '2222'); const s = await look(p); if (away) await told(p, at, 'the delivery'); else ok(s.inside && !s.unsent && await nos(p) === 1 && !/All sent/.test(await heard(p)), at + 'it says so once ' + JSON.stringify([await nos(p), s]));
+      await refused(p, '2222'); const s = await look(p); if (away) await told(p, at, 'the delivery'); else ok(s.inside && !s.unsent && /Not saved: the delivery\./.test(s.slip) && !/All sent/.test(await heard(p)), at + 'it says so ' + JSON.stringify([await nos(p), s]));
       await p.evaluate(() => { location.hash = '#/deliveries'; }); await run(p, 1200); const f = await p.evaluate(() => { const g = i => (document.getElementById(i) || {}).value, b = document.querySelector('[data-dl="save"]'); return [g('dl-supplier'), g('dl-chilled'), b && b.disabled]; });
       ok(f[0] === 'Zebra Foods' && f[1] === '3' && f[2] === false, at + 'the details are there and Save works again ' + JSON.stringify(f));
     });

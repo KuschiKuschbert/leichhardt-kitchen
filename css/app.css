@@ -2373,6 +2373,9 @@ button.wm-a.wm-tile { text-align: left; }
   .p-toasts .p-toast.p-toast-in { animation: none; }
   .p-toasts .p-toast[style*="--toast-life"]::before { display: none; }
 }
+/* the slip of the saves refused behind a lock (toldDraw() in js/prep.js) stays until OK: while another slip is up it waits
+   behind it, so the two never cover each other (26 Dec 2026) */
+body:has(.p-toasts:not(.lk-told) .p-toast) .lk-told { display: none; }
 @media print { .p-toasts { display: none !important; } }
 
 /* The floating band (4 Nov 2026, docs/loading-feedback-options, design B, LF-03): the update notice (.upd-bar,

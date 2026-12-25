@@ -592,7 +592,7 @@
   }
   function watch() {
     var prep = P(); if (!prep || !prep.state) return;
-    if (!prep.privateAccess()) { evClear(); stop(); sheetClose(false, true); SEEN = { who: '', by: {} }; PK = { who: '', r: {}, note: {} }; F.pend = {}; F.sv++; if (window.LK_PRINT && document.getElementById('fn-print')) window.LK_PRINT.end(); var printed = document.getElementById('fn-print'); if (printed) printed.remove(); F.list = []; F.all = null; F.sent = {}; F.stock = null; F.state = 'idle'; F.at = 0; F.offline = false; lsSet('lk.fn', null); changed(); return; }
+    if (!prep.privateAccess()) { evClear(); stop(); sheetClose(false, true); SEEN = { who: '', by: {} }; PK = { who: '', r: {}, note: {}, was: {} }; F.pend = {}; F.sv++; if (window.LK_PRINT && document.getElementById('fn-print')) window.LK_PRINT.end(); var printed = document.getElementById('fn-print'); if (printed) printed.remove(); F.list = []; F.all = null; F.sent = {}; F.stock = null; F.state = 'idle'; F.at = 0; F.offline = false; lsSet('lk.fn', null); changed(); return; }
     var st = prep.state;
     if (!/^\d{4,6}$/.test(st.pin || '') || st.configState !== 'ok') return;
     var key = st.pin + '|' + T.day();
@@ -1623,6 +1623,8 @@
   }
   // the server said no, also behind a lock and told after the PIN under a new sign-in (tellNo() in js/prep.js), not a lost answer
   function refusedHere(e) { return !!e && (e.code === 'permission-denied' || !!e.told && !e.unsure); }
+  // what a refused save is called on that slip (workNames() in js/prep.js), and the words the page's own slip has too
+  function saying(api, name) { return Object.assign(api.writeContext(), { say: name }); }
   function bad(prep, api, why) { if (prep.toast) prep.toast(why, { label: 'OK', fn: function () {} }, 0, 'bad'); else api.say(why); }
   var SEND = {};   // a round's Send at rest after a press: SEND['<fid>_<round time>'] = { k, at }
   // resting for 1.5 seconds after a press (a double tap lands here), unless that trip was taken back; a trip still
@@ -1650,14 +1652,14 @@
     var leg = F.sent[key], legRec = done && !(leg && leg.sent) ? { fid: f.id, at: r.at, day: kday(r.at), sent: true, sentAt: t, sentBy: me } : null;
     var ops = [['set', api.docRef('fnsent', id), rec]];
     if (legRec) ops.push(['set', api.docRef('fnsent', key), legRec, true]);   // the round's own Sent: older phones read only this
-    var keep = PK.r[key]; delete PK.r[key]; delete PK.note[key];
+    var keep = PK.r[key]; delete PK.r[key]; delete PK.note[key]; delete PK.was[key];
     var wasAll = allSentAt(f, sentNow);   // before this trip: once it is all sent, its open lines leave the lists
     // the round's own Sent shows at once but is _pending (takes no line off) until the server has it
     F.sent[id] = rec; if (legRec) F.sent[key] = Object.assign({}, leg || {}, legRec, { _pending: true }); F.pend[id] = true; F.sv++;
     SEND[key] = { k: k, at: t }; setTimeout(changed, 1600);
     changed();
     var lead = f.rounds.length > 1 ? 'Round ' + (i + 1) : 'The platters', what = tripText(f, n);
-    api.ready().then(function () { return api.W(ops); }).then(function () {
+    api.ready().then(function () { return api.W(ops, saying(api, 'trip ' + k + ' (' + what + ')')); }).then(function () {
       delete F.pend[id];
       if (legRec && F.sent[key] && F.sent[key]._pending && F.sent[key].sentAt === t) { F.sent[key] = Object.assign({}, F.sent[key]); delete F.sent[key]._pending; }
       F.sv++; changed();
@@ -1669,11 +1671,13 @@
       if (F.sent[id] === rec) delete F.sent[id];
       // ours only: told after a lock, the round's Sent may be the one another phone put there meanwhile
       if (legRec && F.sent[key] && F.sent[key]._pending && F.sent[key].sentAt === t) { if (leg) F.sent[key] = leg; else delete F.sent[key]; }
-      if (keep && PK.who !== me && ahWho() === me) PK = { who: me, r: {}, note: {} };   // a lock cleared the picks and whose they were
-      if (keep && !PK.r[key]) PK.r[key] = keep;
+      if (keep && PK.who !== me && ahWho() === me) PK = { who: me, r: {}, note: {}, was: {} };   // a lock cleared the picks and whose they were
+      // back in the round, unless a later trip's picks are there already. was: this send, should it be there after all (pickOf())
+      var back = !!keep && !PK.r[key]; if (back) { PK.r[key] = keep; if (e && e.told) PK.was[key] = rec; }
+      if (back && e && e.told && location.hash !== '#/fn/now') back = false;   // on the way to another page, which lets the picks go
       F.sv++; changed();
       var refused = refusedHere(e);
-      bad(prep, api, refused ? 'Not saved: trip ' + k + ' (' + what + ') was not sent. Someone may have sent trip ' + k + ' first. ' + (keep ? 'Your picks are kept: check what is left and send again.' : 'Check what is left and send again.') :
+      bad(prep, api, refused ? 'Not saved: trip ' + k + ' (' + what + ') was not sent. Someone may have sent trip ' + k + ' first. ' + (back ? 'Your picks are kept: check what is left and send again.' : 'Check what is left and send again.') :
         'Not saved: ' + (whole ? lead.toLowerCase() + ' not ticked as sent' : 'trip ' + k + ' (' + what + ') not sent') + '. Check the signal and try again.');
     });
   }
@@ -1685,7 +1689,7 @@
     if (!me) { prep.signIn(location.hash || '#/'); return; }
     var up = { outAt: now(), outBy: me, outFor: !!forFn }, what = f.name + ' trip ' + t0.k + ' (' + tripText(f, t0.n) + ')';
     F.sent[id] = Object.assign({}, x, up); F.pend[id] = true; F.sv++; changed();
-    api.ready().then(function () { return api.W([['set', api.docRef('fnsent', id), up, true]]); }).then(function () {
+    api.ready().then(function () { return api.W([['set', api.docRef('fnsent', id), up, true]], saying(api, what)); }).then(function () {
       delete F.pend[id]; holdOut(id); F.sv++; changed();
       api.say('Confirmed out: ' + what + '.');
     }, function (e) {
@@ -1723,7 +1727,7 @@
     var what = 'trip ' + t0.k + ' of ' + f.name + ' (' + tripText(f, t0.n) + ')';
     if (SEND[key] && SEND[key].k === t0.k) delete SEND[key];
     var wasAll = !!legBack && allSentAt(f, function (k) { return k === key ? leg : F.sent[k]; });   // the function was all sent before this Undo
-    api.ready().then(function () { return api.W(ops); }).then(function () {
+    api.ready().then(function () { return api.W(ops, saying(api, what)); }).then(function () {
       delete F.pend[id]; F.sv++; changed();
       var back = wasAll && !allSentAt(byId(t0.fid) || f, sentNow) ? ' Its open lines are back on the lists.' : '';
       if (prep.toast) prep.toast('Undone: ' + what + '. It is to send again.' + back); else api.say('Undone: ' + what + '.' + back);
@@ -1738,11 +1742,14 @@
      out again, + puts one more in, up to what is left (head chef, 14 Nov 2026), a kind of 10 or more has a box to type
      how many. Never saved until Send. Each redraw cuts them to what is still left (another phone sent some)
      and says so; leaving the service view, a different person, the daily lock or a handover clears them. */
-  var PK = { who: '', r: {}, note: {} };
+  var PK = { who: '', r: {}, note: {}, was: {} };
   function pickOf(f, i, st) {
-    if (PK.who !== ahWho()) PK = { who: ahWho(), r: {}, note: {} };
+    if (PK.who !== ahWho()) PK = { who: ahWho(), r: {}, note: {}, was: {} };
     var r = (f.rounds || [])[i], key = r && f.id + '_' + r.at, pk = key && PK.r[key];
-    if (!pk) return {};
+    if (!pk) { delete PK.was[key]; return {}; }
+    // refused, but that very send is there (its first try got through and the answer was lost): never picked a second time
+    var was = PK.was[key], got = was && F.sent[key + '_t' + was.k];
+    if (got && got !== was && got.sentAt === was.sentAt && got.sentBy === was.sentBy && !got.void) { delete PK.r[key]; delete PK.was[key]; return {}; }
     var out = {}, cut = false;
     (f.lines || []).forEach(function (l, j) { var v = pk[l.rid] || 0; if (!v) return; var m = Math.min(v, st ? st.left[j] : v); if (m < v) cut = true; if (m > 0) out[l.rid] = m; });
     if (cut) PK.note[key] = 'Some of the picks were sent from another phone.';
@@ -1753,7 +1760,7 @@
     var f = byId(fid), r = f && (f.rounds || [])[i]; if (!r) return;
     var key = f.id + '_' + r.at, st = roundState(f, i), j = (f.lines || []).map(function (l) { return l.rid; }).indexOf(rid);
     if (!st || j < 0) return;
-    if (PK.who !== ahWho()) PK = { who: ahWho(), r: {}, note: {} };
+    if (PK.who !== ahWho()) PK = { who: ahWho(), r: {}, note: {}, was: {} };
     var pk = PK.r[key] = PK.r[key] || {};
     v = Math.max(0, Math.min(st.left[j], Math.floor(+v) || 0));
     if (v) pk[rid] = v; else delete pk[rid];
@@ -2008,7 +2015,7 @@
     function readNotice(message, act) {
       drawStatus(function () {
         red(message, act);
-        statusSlip = document.querySelector('body > .p-toasts:not(.fe-toasts) > .p-toast-bad');
+        statusSlip = document.querySelector('body > .p-toasts:not(.fe-toasts):not(.lk-told) > .p-toast-bad');
         fitStatusSlip();
       });
     }
@@ -2114,7 +2121,6 @@
         return change;
       }, function (err) {
         if (err && (err.dropped || err.locked || err.terminalWork)) throw err;
-        if (err && err.told && current()) err.told.said = true;   // it reads the booking first, then says how it went
         var refused = err && ['permission-denied', 'invalid-argument', 'not-found', 'already-exists', 'failed-precondition',
           'out-of-range'].indexOf(err.code) >= 0 ? err : null;
         return readStatus(change, false, refused);
@@ -3056,7 +3062,7 @@
       };
       if (pr && pr.toast) {
         pr.toast('Next function hidden on this phone until tomorrow.', { label: 'Undo', fn: back }, 9000);
-        var ub = document.querySelector('.p-toasts .p-toast-btn'); if (ub) ub.focus({ preventScroll: true });   // the line went: focus to its Undo
+        var ub = document.querySelector('.p-toasts:not(.lk-told) .p-toast-btn'); if (ub) ub.focus({ preventScroll: true });   // the line went: focus to its Undo
       }
       return;
     }
@@ -3101,7 +3107,7 @@
       if (api && api.trapTab) api.trapTab(e, panel);
     }
   });
-  window.addEventListener('hashchange', function () { sheetClose(false, true); if (location.hash !== '#/fn/now') PK = { who: '', r: {}, note: {} }; });
+  window.addEventListener('hashchange', function () { sheetClose(false, true); if (location.hash !== '#/fn/now') PK = { who: '', r: {}, note: {}, was: {} }; });
   // the band comes and goes on time with the screen left open: every 20 seconds it is worked out again (no reads)
   var lastDay = T.day();
   setInterval(function () {

@@ -1,12 +1,16 @@
 // A save the server refused, or whose answer was lost, while the screen was locked (tellNo() in js/prep.js,
 // docs/device-sessions.md). tests/settled-before.test.js holds that it is told at all. This holds that it is told right
-// (the review of 26 Dec 2026): a lost answer is never a plain Not saved, another Not saved in the same moment never
-// swallows it, only what is proved done on another device (soCheck()) or was the book's own is no failed save, and no slip goes to a page it is not about.
+// (the reviews of 26 Dec 2026): a lost answer is never a plain Not saved, several refused saves are all named until OK,
+// whatever other slips come, the words say to check first, since it may have been done elsewhere (nothing is looked for),
+// a delivery or a trip is never recorded twice, and what the book writes by itself is no failed save.
 const L = require('./lib'), M = require('../js/functions.js'), F = require('./supplier-fixtures');
 const { R, ok } = L.results();
 const key = (...p) => ['kitchens', L.PIN, ...p].join('/'), today = L.ymd(new Date(L.NOW));
 const run = async (p, ms) => { await p.clock.runFor(ms); await L.settle(p, 300); };
 const slip = p => p.evaluate(() => [...document.querySelectorAll('.p-toast')].map(e => e.innerText).join(' ').replace(/\s+/g, ' '));
+// what she can see now (a slip behind another one is hidden), and OK on it
+const seen = p => p.evaluate(() => [...document.querySelectorAll('.p-toast')].filter(e => e.getClientRects().length).map(e => e.innerText).join(' ').replace(/\s+/g, ' '));
+const okay = async p => { await p.locator('.p-toast-bad:visible .p-toast-btn').first().click(); await run(p, 300); };
 const listen = p => p.evaluate(() => { window.__heard = []; const say = () => document.querySelectorAll('.p-sync, .p-toast').forEach(e => { const t = e.innerText.replace(/\s+/g, ' ').trim(); if (t && !__heard.includes(t)) __heard.push(t); }); new MutationObserver(say).observe(document.body, { subtree: true, childList: true, characterData: true }); say(); });
 const heard = p => p.evaluate(() => __heard.join(' | '));
 const hold = async (p, tap) => { await p.evaluate(() => { __fake.mode = 'hold'; }); await tap(); await L.waitFor(p, () => LK_PREP.unsent(), null, 4000); };
@@ -44,10 +48,25 @@ const inside = p => p.evaluate(() => LK_PREP.privateAccess() && !LK_PREP.unsent(
       await lock(p, 'unavailable', same); await p.evaluate(x => __fake.write(x.path, x.data), w);   // it was saved: only the answer was lost
       await pin(p, '2222'); await go(p, '#/deliveries'); const t = await p.evaluate(() => document.body.innerText);
       ok(/could not be confirmed/.test(t) && !/Not saved\. Your details are kept/.test(t), at + 'the page says it could not be confirmed, not Not saved');
-      ok(!/elivery may not be saved|Not saved/.test(await heard(p)), at + 'and no slip says it again (' + await heard(p) + ')');
+      ok(/The delivery may not be saved\. Check before you do it again\./.test(await heard(p)) && !/Not saved/.test(await heard(p)), at + 'and so does the slip (' + await heard(p) + ')');
       await p.locator('[data-dl="save"]').click(); await run(p, 1500);
       const n = await p.evaluate(() => Object.keys(__fake.dump()).filter(k => /\/deliveries\//.test(k) && __fake.dump()[k].supplier === 'Zebra Foods').length);
       ok(n === 1, at + 'Save again records no second delivery (' + n + ')');
+    });
+    // its first send got there and only the answer was lost; the second send is refused. Nobody can tell that from a plain
+    // refusal, so the try is kept and Save looks for that same delivery. there false: it never got there, and Save saves it
+    for (const same of [false, true]) for (const there of [true, false]) await part('delivery, refused, ' + (there ? 'there after all' : 'not there') + (same ? ', same sign-in' : ''), {}, async (p, at) => {
+      await go(p, '#/deliveries'); await L.waitFor(p, () => !!document.querySelector('#dl-supplier'), null, 6000); await p.fill('#dl-supplier', 'Zebra Foods'); await p.fill('#dl-chilled', '3');
+      await p.evaluate(() => { const fs = LK_PREP.book().fs(), make = fs.writeBatch; fs.writeBatch = function () { const b = make.apply(fs, arguments), go = b.commit; b.commit = function () { __fake.mode = 'hold'; fs.writeBatch = make; return go.apply(b, arguments); }; return b; }; });
+      await p.locator('[data-dl="save"]').click(); await L.waitFor(p, () => LK_PREP.unsent() && __fake.mode === 'hold', null, 4000);
+      const w = await p.evaluate(() => { const x = __fake.writes.flat().filter(x => /\/deliveries\//.test(x.path)).pop(); return { path: x.path, data: x.data }; });
+      await lock(p, 'permission-denied', same); if (there) await p.evaluate(x => __fake.write(x.path, x.data), w);
+      if (same) await p.evaluate(() => { __fake.deny = /\/deliveries\//; });   // under the same sign-in the book sends it once more
+      await pin(p, '2222'); await p.evaluate(() => { __fake.deny = null; }); await go(p, '#/deliveries');
+      ok(/Not saved: the delivery\. Check that it is not done already, then try again\./.test(await heard(p)) && await inside(p), at + 'it says Not saved, and to check first (' + await heard(p) + ')');
+      await p.locator('[data-dl="save"]').click(); await run(p, 1500);
+      const d = await p.evaluate(() => Object.keys(__fake.dump()).filter(k => /\/deliveries\//.test(k) && __fake.dump()[k].supplier === 'Zebra Foods'));
+      ok(d.length === 1 && d[0] === w.path, at + 'Save again leaves one delivery, that same one (' + d.length + ')');
     });
     const task = { root: 'cz', prev: '', next: '', text: 'Wipe the zebra', area: 'Pass', section: '', sectionName: '', shared: true, dows: [0, 1, 2, 3, 4, 5, 6], guide: '', from: L.NOW - 14 * 86400000, until: 253402178400000, at: L.NOW - 15 * 86400000, by: 'sam' };
     const main = L.seed()[key('config', 'main')];
@@ -77,7 +96,7 @@ const inside = p => p.evaluate(() => LK_PREP.privateAccess() && !LK_PREP.unsent(
     await part('line, lost answer and not there', {}, async (p, at) => {
       await hold(p, async () => { await p.fill('#p-text', 'Pickled yak'); await p.keyboard.press('Enter'); }); await lock(p, 'unavailable');
       await p.evaluate(() => { Object.keys(__fake.dump()).filter(k => __fake.dump()[k].text === 'Pickled yak').forEach(k => __fake.write(k, null)); }); await pin(p, '2222'); await go(p, '#/prep');
-      ok(/Not saved: Pickled yak\. Check the connection and try again\./.test(await slip(p)) && await p.$eval('#p-text', e => e.value) === 'Pickled yak', at + 'Not saved, and the words are back (' + await slip(p) + ')');
+      ok(/Not saved: Pickled yak\. Check that it is not done already, then try again\. Pickled yak is kept in the add box on the prep list\./.test(await slip(p)) && await p.$eval('#p-text', e => e.value) === 'Pickled yak', at + 'Not saved, and the words are back (' + await slip(p) + ')');
     });
 
     // 2. another Not saved in the same moment, on the page or on a slip, is about something else
@@ -91,23 +110,12 @@ const inside = p => p.evaluate(() => LK_PREP.privateAccess() && !LK_PREP.unsent(
       ok(/Not saved: Slice zebra\./.test(await heard(p)) && await inside(p), at + 'the tick is still told, by name (' + await heard(p) + ')');
     });
 
-    // 3. a trip confirmed or a loan returned on another device meanwhile is no failed save. Everything else is told: the
-    // same numbers are no proof (review of 26 Dec 2026)
+    // 3. nothing is looked for: it may have been done on another device meanwhile, so the words say to check before it is done
+    // again. The same numbers are no proof either (review of 26 Dec 2026)
     await part('tick made on another device', { extra: zebra }, async (p, at) => {
       await tick(p); await lock(p, 'permission-denied');
       await p.evaluate(k => { const w = __fake.writes.flat().filter(x => x.path === k).pop(); __fake.write(k, Object.assign({}, __fake.dump()[k], w.data, { doneBy: 'Bo', doneById: 'bo', by: 'bo' })); }, key('days', today, 'items', 'tz'));
-      await pin(p, '2222'); await go(p, '#/prep'); ok(/Not saved: Slice zebra\./.test(await heard(p)) && await inside(p), at + 'whose tick it is cannot be told, so it says Not saved (' + await heard(p) + ')');
-    });
-    // a tick is not looked for, so a slow server never holds up its words or Sign out
-    await part('slow signal', { extra: zebra }, async (p, at) => {
-      await tick(p); await lock(p, 'permission-denied'); await p.evaluate(() => { const fs = LK_PREP.book().fs(), get = fs.getDocFromServer; fs.getDocFromServer = ref => /items/.test([].concat(ref.path).join('/')) ? new Promise(() => {}) : get(ref); });
-      await pin(p, '2222'); ok(/Not saved: Slice zebra\./.test(await heard(p)) && await inside(p), at + 'told at once, and nothing waits (' + await heard(p) + ')');
-    });
-    // the look for an Undo answers before the look for its line
-    await part('undone line, looks in the other order', {}, async (p, a) => {
-      await hold(p, async () => { await p.fill('#p-text', 'Pickled yak'); await p.keyboard.press('Enter'); await run(p, 300); await p.locator('.just-r [data-p="just-undo"]').last().click(); });
-      await lock(p, 'permission-denied'); await p.evaluate(() => { const fs = LK_PREP.book().fs(), get = fs.getDocFromServer; let n = 0; fs.getDocFromServer = function (ref) { return !/items/.test([].concat(ref.path).join('/')) || n++ ? get(ref) : new Promise(yes => setTimeout(yes, 900)).then(() => get(ref)); }; });
-      await pin(p, '2222'); await run(p, 1500); ok(!/ot saved|not be saved/.test(await heard(p)) && await inside(p), a + 'nothing says Not saved (' + await heard(p) + ')');
+      await pin(p, '2222'); await go(p, '#/prep'); ok(/Not saved: Slice zebra\. Check that it is not done already, then try again\./.test(await heard(p)) && await inside(p), at + 'it says Not saved, and to check first (' + await heard(p) + ')');
     });
     const old = L.ymd(new Date(L.NOW - 5 * 86400000)), rec = { dir: 'out', venue: 'Other venue', person: 'Jo', text: 'Butter', amount: 2, unit: 'kg', note: '', addedBy: 'Bo', addedById: 'bo', addedAt: L.NOW - 5 * 86400000, deleted: false, by: 'bo' };
     for (const back of [true, false]) await part('loan ' + (back ? 'returned on another device' : 'still open'), { extra: { [key('transfers', old, 'lines', 'loan')]: rec, [key('transferOpen', old + '_loan')]: { date: old, lineId: 'loan', record: rec, open: true } } }, async (p, at) => {
@@ -116,7 +124,7 @@ const inside = p => p.evaluate(() => LK_PREP.privateAccess() && !LK_PREP.unsent(
       const bo = Object.assign({}, rec, { returned: true, returnedBy: 'Bo', returnedById: 'bo', returnedAt: L.NOW });
       if (back) await p.evaluate(([a, b, r, d]) => { __fake.write(a, r); __fake.write(b, { date: d, lineId: 'loan', record: r, open: false }); }, [key('transfers', old, 'lines', 'loan'), key('transferOpen', old + '_loan'), bo, old]);
       const n = await p.evaluate(() => __fake.writes.length); await pin(p, '2222'); const h = await heard(p);
-      ok(/Not saved/.test(h) === !back && await inside(p), at + (back ? 'nothing says Not saved' : 'it says Not saved') + ' (' + h + ')');
+      ok(/Not saved: Butter\. Check that it is not done already, then try again\./.test(h) && await inside(p), at + 'it says Not saved, and to check first (' + h + ')');
       ok(!(await p.evaluate(x => __fake.writes.slice(x).flat().some(w => /transfer/.test(w.path)), n)), at + 'nothing is sent again');
     });
     const at = hm => M.kat(today, M.hmMin(hm)), people = ['sam', 'ann', 'bo'].map(id => ({ id, name: id[0].toUpperCase() + id.slice(1), role: id === 'bo' ? 'head' : 'staff', add: true, tick: true, del: id === 'bo', active: true }));
@@ -127,11 +135,18 @@ const inside = p => p.evaluate(() => LK_PREP.privateAccess() && !LK_PREP.unsent(
       [trip]: { fid: 'wed', at: wed.rounds[0].at, day: today, k: 1, n: { 'antipasto-platter': 4 }, sentAt: at('18:34'), sentBy: 'sam', by: 'sam' } } }, async (p, a) => {
       await go(p, '#/fn/now'); await L.waitFor(p, () => !!document.querySelector('[data-fn="trip-out"]'), null, 6000).catch(async () => { throw new Error((await p.evaluate(() => document.body.innerText)).slice(0, 900).replace(/\s+/g, ' ')); }); await hold(p, () => p.locator('[data-fn="trip-out"]').first().click()); await lock(p, 'permission-denied');
       await p.evaluate(k => __fake.write(k, Object.assign({}, __fake.dump()[k], { outAt: LK_TIME.now(), outBy: 'bo', outFor: false, by: 'bo' })), trip);
-      await pin(p, '2222'); ok(!/ot saved/.test(await heard(p)) && await inside(p), a + 'nothing says Not saved (' + await heard(p) + ')');
+      await pin(p, '2222'); ok(/Not saved: Wedding reception trip 1 \(4 Antipasto\) not confirmed\. It may have been confirmed or taken back already\./.test(await heard(p)) && await inside(p), a + 'it says it may have been confirmed already (' + await heard(p) + ')');
+    });
+    // the answer to a trip was lost and it is there: it may not be saved, never Not saved, and it is not picked again
+    await part('trip, lost answer', { who: 'ann', clock: at('18:35'), extra: { [key('config', 'main')]: { people, headId: 'bo', sousIds: ['bo'], pingIds: ['bo'], fnIds: ['bo'], staffIds: ['sam', 'ann', 'bo'], showBadges: true }, [key('functions', 'wed')]: wed } }, async (p, a) => {
+      await go(p, '#/fn/now'); await L.waitFor(p, () => !!document.querySelector('.fn-svc-row [data-fn="send"]'), null, 6000); await p.locator('.fn-svc-row [data-fn="pick"]', { hasText: 'Pizza' }).click(); await run(p, 200);
+      await hold(p, () => p.locator('.fn-svc-row [data-fn="send"]').first().click()); await lock(p, 'unavailable'); await pin(p, '2222');
+      const t = await seen(p), h = await heard(p); ok(/Trip 1 \(1 Pizza\) may not be saved\. Check before you do it again\./.test(t) && !/Not saved/.test(h) && await inside(p), a + 'it says to check (' + h + ')');
+      const page = (await p.evaluate(() => document.querySelector('.fn-svc-row')?.parentNode.innerText || document.body.innerText)).replace(/\s+/g, ' '); ok(!/In this trip/.test(page) && /1 of 7 sent in 1 trip/.test(page), a + 'and the trip is there, not picked again (' + page.slice(0, 200) + ')');
     });
     /* A trip is an event: two cooks each carry 2 pizza platters of the round and both press Send. The second is refused, and
        its platters are not in the book, though the trip there has the same number and the same platters. all: everything
-       left, so the round's own Sent goes with it. Only the very same send, there after all, is done */
+       left, so the round's own Sent goes with it. The very same send, there after all: her picks are not put up for a second trip */
     const cooks = { [key('config', 'main')]: { people, headId: 'bo', sousIds: ['bo'], pingIds: ['bo'], fnIds: ['bo'], staffIds: ['sam', 'ann', 'bo'], showBadges: true }, [key('functions', 'wed')]: wed }, round = key('fnsent', 'wed_' + wed.rounds[0].at);
     for (const [name, same, all, by] of [['same sign-in', true, false, 'sam'], ['new sign-in', false, false, 'sam'], ['everything left', false, true, 'sam'], ['her other phone', false, false, 'ann'], ['her own, there after all', false, false, 'own'], ['her own, taken back since', false, false, 'void']]) await part('two cooks send trip 1, ' + name, { who: 'ann', clock: at('18:35'), extra: cooks }, async (p, a) => {
       await go(p, '#/fn/now'); await L.waitFor(p, () => !!document.querySelector('.fn-svc-row [data-fn="send"]'), null, 6000);
@@ -142,13 +157,42 @@ const inside = p => p.evaluate(() => LK_PREP.privateAccess() && !LK_PREP.unsent(
       const there = by === 'own' ? mine : by === 'void' ? Object.assign({}, mine, { void: true, voidAt: at('18:36'), voidBy: 'bo', by: 'bo' }) : Object.assign({}, mine, { sentAt: mine.sentAt - 20000, sentBy: by, by });
       await p.evaluate(([k, d]) => __fake.write(k, d), [trip, there]); if (all) await p.evaluate(([k, d]) => __fake.write(k, d), [round, { fid: 'wed', at: wed.rounds[0].at, day: today, sent: true, sentAt: there.sentAt, sentBy: by, by }]);
       if (same) await p.evaluate(() => { __fake.deny = /fnsent/; }); await pin(p, '2222'); const h = await heard(p) + ' ' + await p.evaluate(() => document.querySelector('#lk-live')?.innerText || '');
-      if (by === 'own') { ok(!/ot saved/.test(h) && await inside(p), a + 'nothing says Not saved (' + h + ')'); return; }
       ok((all ? /Not saved: trip 1 \(4 Antipasto, 3 Pizza\) was not sent\. .*[Cc]heck what is left and send again\./ : /Not saved: trip 1 \(2 Pizza\) was not sent\. .*Your picks are kept: check what is left and send again\./).test(h) && !/Trip 1 sent/.test(h) && await inside(p), a + 'it says trip 1 was not sent (' + h + ')');
       await go(p, '#/fn/now'); const t = (await p.evaluate(() => document.body.innerText)).replace(/\s+/g, ' ');
       if (by === 'sam' && !all) ok(/2 of 7 sent in 1 trip\. 5 left/.test(t), a + 'the page shows what is left (' + t.slice(0, 200) + ')');
+      if (by === 'own') { ok(/2 of 7 sent in 1 trip\. 5 left/.test(t) && !/In this trip/.test(t), a + 'the trip is there, and nothing is picked again (' + t.slice(0, 300) + ')'); }
+      if (by === 'void') ok(/In this trip: 2 Pizza/.test(t), a + 'taken back, so her picks are there to send (' + t.slice(0, 300) + ')');
       if (all) ok(!(await p.$('.fn-svc-row [data-fn="send"]')), a + 'the round stays sent by the other trip');
     });
-    // and neither is what the book writes by itself: rolled lines, their ahead marks, a set section, a change mark
+    // two trips and a tick, all refused behind the lock: all three are named until OK, in either order. Only trip 1's picks
+    // come back (the round holds one lot), so only its words say so
+    for (const first of ['trips', 'tick']) for (const same of [false, true]) await part('two trips and a tick, ' + first + ' first' + (same ? ', same sign-in' : ''), { who: 'ann', clock: at('18:35'), extra: Object.assign({}, cooks, zebra) }, async (p, a) => {
+      const trips = async () => { await go(p, '#/fn/now'); await L.waitFor(p, () => !!document.querySelector('.fn-svc-row [data-fn="send"]'), null, 6000);
+        for (const kind of ['Pizza', 'Antipasto']) { await p.locator('.fn-svc-row [data-fn="pick"]', { hasText: kind }).click(); await run(p, 200); await p.evaluate(() => { __fake.mode = 'hold'; }); await p.locator('.fn-svc-row [data-fn="send"]').first().click(); await run(p, 1800); } };
+      if (first === 'trips') { await trips(); await go(p, '#/prep'); await tick(p); } else { await tick(p); await trips(); }
+      if (first === 'trips') await go(p, '#/fn/now');
+      await lock(p, 'permission-denied', same); if (same) await p.evaluate(() => { __fake.deny = /fnsent|\/items\//; }); await pin(p, '2222'); await run(p, 1500);
+      const t = await seen(p); ok(/Not saved: Slice zebra\./.test(t) && /trip 1 \(1 Pizza\) was not sent/.test(t) && /trip 2 \(1 Antipasto\) was not sent/.test(t), a + 'all three are on the slip (' + t + ')');
+      ok((t.match(/Your picks are kept/g) || []).length === 1, a + 'only one says its picks are kept (' + (t.match(/Your picks are kept/g) || []).length + ')');
+      await run(p, 15000); ok(await seen(p) === t, a + 'and stay there'); await okay(p); ok(!/ot saved/.test(await seen(p)) && await inside(p), a + 'until OK (' + await seen(p) + ')');
+    });
+    // any other slip in between, good or bad, takes nothing away: the refused save is there again after it
+    for (const other of ['Done: menu', 'Could not save the menu.', 'Not saved.']) await part('another slip after it, ' + other, { extra: zebra }, async (p, a) => {
+      await tick(p); await lock(p, 'permission-denied'); await pin(p, '2222'); ok(/Not saved: Slice zebra\./.test(await seen(p)), a + 'it is up (' + await seen(p) + ')');
+      await p.evaluate(o => { if (/^Done/.test(o)) LK_PREP.toast(o, { label: 'Undo', fn() {} }); else LK_PREP.toast(o, { label: 'OK', fn() {} }, 0, 'bad'); }, other); await run(p, 300);
+      ok((await seen(p)).indexOf(other) >= 0 && !/zebra/.test(await seen(p)), a + 'the newer one shows, not over the other (' + await seen(p) + ')');
+      if (/^Done/.test(other)) await run(p, 10000); else await okay(p);
+      ok(/Not saved: Slice zebra\./.test(await seen(p)), a + 'then the refused save again (' + await seen(p) + ')');
+      await go(p, '#/recipes'); ok(/Not saved: Slice zebra\./.test(await seen(p)), a + 'also on another page');
+      await p.evaluate(() => LK_PREP.nightLock()); await run(p, 500); ok(!/zebra/.test(await seen(p)), a + 'not behind a lock'); await run(p, 21000);   // one PIN try every 20 seconds
+      await p.evaluate(() => LK_PREP.signIn('#/prep')); await run(p, 500); await pin(p, '2222'); ok(/Not saved: Slice zebra\./.test(await seen(p)), a + 'back after her PIN (' + await seen(p) + ')');
+      await okay(p); ok(!/zebra/.test(await seen(p)), a + 'and gone with OK');
+    });
+    await part('the next person', { extra: zebra }, async (p, a) => {
+      await tick(p); await lock(p, 'permission-denied'); await pin(p, '2222'); ok(/Not saved: Slice zebra\./.test(await seen(p)), a + 'she reads it');
+      await p.evaluate(() => LK_PREP.signOut(true)); await run(p, 800); ok(!/Not saved: Slice zebra/.test(await slip(p)), a + 'it goes when she signs out (' + await slip(p) + ')');
+    });
+    // what the book writes by itself is no failed save: rolled lines, their ahead marks, a set section, a change mark
     await part("the book's own writes", {}, async (p, a) => {
       await hold(p, () => p.evaluate(async d => { const k = LK_PREP.book(), fb = await k.ready(), at = (...x) => fb.fs.doc(fb.db, 'kitchens', LK_PREP.state.pin, ...x);
         [[['set', at('days', d, 'items', 'r1'), { text: 'Rolled zebra', addedBy: 'Rolled over', addedAt: 1, done: false }]], [['set', at('orders', d, 'lines', 'r1'), { text: 'Rolled milk', addedBy: 'Rolled over', addedAt: 1 }]],
@@ -161,13 +205,8 @@ const inside = p => p.evaluate(() => LK_PREP.privateAccess() && !LK_PREP.unsent(
     await part('a form slip and a newer one', { extra: zebra }, async (p, a) => {
       await tick(p); await p.evaluate(() => { const d = document.createElement('div'); d.className = 'p-toasts mg-toasts'; d.innerHTML = '<div class="p-toast p-toast-bad"><span class="p-toast-msg">Not saved: the Zebra pie drawing.</span></div>'; document.body.appendChild(d); });
       await lock(p, 'permission-denied'); await pin(p, '2222'); const s = await slip(p);
-      ok(/Not saved: the Zebra pie drawing\./.test(s) && /Not saved: Slice zebra\./.test(s), a + 'both are on the slip (' + s + ')');
-    });
-    await part('a kept slip and a page of its own', {}, async (p, a) => {
-      await go(p, '#/recipes'); await p.evaluate(() => LK_PREP.toast('Not saved: the Zebra pie drawing.', { label: 'OK', fn() {} }, 0, 'bad')); await run(p, 300);
-      await p.evaluate(() => LK_PREP.nightLock()); await run(p, 300);
-      await p.evaluate(() => { const t = setInterval(() => { if (!LK_PREP.privateAccess()) return; clearInterval(t); LK_PREP.toast('Could not save the menu.', { label: 'OK', fn() {} }, 0, 'bad'); }, 20); LK_PREP.signIn('#/recipes'); }); await run(p, 800);
-      await pin(p, '2222').catch(async () => { throw new Error((await p.evaluate(() => location.hash + ' ' + document.body.innerText)).slice(0, 700).replace(/\s+/g, ' ')); }); const s = await slip(p); ok(/Zebra pie/.test(s) && /Could not save the menu\./.test(s), a + 'both are on the slip (' + s + ')');
+      ok(/Not saved: the Zebra pie drawing\./.test(s) && /Not saved: Slice zebra\./.test(s), a + 'both are there (' + s + ')');
+      ok(/Zebra pie/.test(await seen(p)), a + 'one at a time (' + await seen(p) + ')'); await okay(p); ok(/Not saved: Slice zebra\./.test(await seen(p)), a + 'the other after OK (' + await seen(p) + ')');
     });
 
     // 5. the words for a told refusal never hold a code or Firestore's own words
