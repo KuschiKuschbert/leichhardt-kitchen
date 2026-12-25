@@ -2287,7 +2287,7 @@
         stRow('ticks', 'Ticked recipe steps', nTicks ? plural(nTicks, 'step', 'steps') + ' ticked' : 'None ticked', '<p class="hint">' + esc(plural(nTicks, 'step is', 'steps are')) + ' ticked. Ticks clear when you close the page.</p>' +
         '<div class="btn-row"><button type="button" class="btn" data-act="clearticks" data-k="clearticks">Clear all ticks</button></div>', { aria: 'Ticked steps' }) : '') +
       // moved from the admin Tools tab (3 Nov 2026): the verified admin only, with the same second tap
-      (m.tab ? stRow('kpin', 'Kitchen PIN on this device', 'Saved', '<p class="hint">Forgets the kitchen PIN on this device only and asks for one again. Staff phones pick up a new PIN by themselves once the owner switches the old one off.</p>' +
+      (m.tab ? stRow('kpin', 'Kitchen PIN on this device', 'Saved', '<p class="hint">Signs you out, forgets the kitchen PIN on this device only and asks for one again. Staff phones pick up a new PIN by themselves once the owner switches the old one off.</p>' +
         '<div class="btn-row"><button type="button" class="btn" data-act="stkpin">Use a different kitchen PIN on this device</button></div>') : '');
     /* Notifications: for chefs, the cut-off pushes on this phone. No ping sound here: one sound for the whole kitchen,
        set only by the head chef in the admin panel, and no sound in Settings (head chef, 3 Nov 2026, docs/ping-sound.md). */
@@ -2762,9 +2762,10 @@
   /* A search that finds no recipe at all is queued on this phone (prefixes typed on the way are dropped).
      The prep book sends the queue once someone is signed in, so the admin panel can show which cards people look for. */
   var missTimer = null;
-  function noteMiss() {
+  function kitchenNow() { try { return LS.getItem('lk.prep.pin') || ''; } catch (e) { return ''; } }
+  function noteMiss(kitchen) {   // the kitchen it was typed in: a search is never kept for the next one
     var s = q();
-    if (s.length < 3 || D.recipes.some(function (r) { return matches(r.id); }) || guideHits().length) return;
+    if (kitchen !== kitchenNow() || s.length < 3 || D.recipes.some(function (r) { return matches(r.id); }) || guideHits().length) return;
     var l = readJSON(LS, 'lk.miss') || [];
     var t = window.LK_TIME.now();
     l = l.filter(function (m) { return !(t - m.at < 120000 && (s.indexOf(m.q) === 0 || m.q.indexOf(s) === 0)); });
@@ -2782,7 +2783,7 @@
     clearTimeout(timer);
     timer = setTimeout(updateResults, 60);
     clearTimeout(missTimer);
-    missTimer = setTimeout(noteMiss, 2500);
+    missTimer = setTimeout(noteMiss, 2500, kitchenNow());
   });
 
   app.addEventListener('click', function (e) {
@@ -2838,9 +2839,13 @@
     if (act === 'stadmin') { if (window.LK_PREP && window.LK_PREP.adminOpen) window.LK_PREP.adminOpen(val); return; }
     // the kitchen PIN on this device: a second tap within 4 seconds, like the admin Tools button it replaces
     if (act === 'stkpin') {
-      if (el.classList.contains('is-armed')) { if (window.LK_PREP && window.LK_PREP.forgetPin) window.LK_PREP.forgetPin(); return; }
+      var KP = window.LK_PREP, kpAgain = el.classList.contains('is-armed');
+      if (!KP || !KP.forgetPin || kpAgain && KP.forgetPin(el.hasAttribute('data-told')) !== 'waits') return;
+      // a change not sent yet: a slip says so, and only a tap after it lets it go
+      if (kpAgain || KP.forgetWaits && KP.forgetWaits()) el.setAttribute('data-told', '');
       el.classList.add('is-armed', 'lk-del'); el.textContent = 'Tap again: this device forgets the kitchen PIN';
-      setTimeout(function () { if (el.isConnected) { el.classList.remove('is-armed', 'lk-del'); el.textContent = 'Use a different kitchen PIN on this device'; } }, 4000);
+      clearTimeout(kpinT);
+      kpinT = setTimeout(function () { if (el.isConnected) { el.classList.remove('is-armed', 'lk-del'); el.removeAttribute('data-told'); el.textContent = 'Use a different kitchen PIN on this device'; } }, 4000);
       return;
     }
     if (act === 'stpush') { if (window.LK_PREP && window.LK_PREP.pushSet) window.LK_PREP.pushSet(val === '1'); return; }
@@ -2895,6 +2900,7 @@
      that this phone or the kitchen settings can change (a sign in or out, a section picked, pushes turned on, a role or
      the ping sound changed) draws it again, only when it did change (stSig()), so a busy config listener never redraws
      it for nothing. Celebrations On or Off shows in its row straight away (js/seasonal/seasonal.js keeps it). */
+  var kpinT = 0;   // Use a different kitchen PIN: its second tap
   function stSay(t) { var m = app.querySelector('.st-umsg'); if (m) m.textContent = t; }
   function stVersionPaint() {
     var state = updateState(), ready = state === 'ready', hat = app.querySelector('.wtop-who');

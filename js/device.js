@@ -147,7 +147,8 @@
       var p = window.LK_PREP, open = function () { if (p && p.canChangeDevice && p.canChangeDevice()) picker(true); };
       if (p && p.afterOverlay) p.afterOverlay(open); else open();
     },
-    forget: function () { change('forget'); }
+    forget: function () { change('forget'); },
+    discard: function () { return confirmDiscard(); }   // the same question before another kitchen PIN (forgetPin() in js/prep.js)
   };
   // the same record's mode and owner: only the screen's section differs, which is not an access change
   function sameAccess(a, b) { try { a = JSON.parse(a || 'null'); b = JSON.parse(b || 'null'); return !!a && !!b && a.v === 2 && b.v === 2 && a.mode === b.mode && a.ownerId === b.ownerId; } catch (e) { return false; } }
