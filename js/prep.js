@@ -1563,11 +1563,12 @@
   }
   /* A save of the sign-in before (idMoved()) whose answer is in: nothing is left to send, so it gives its answer to the
      same person after their PIN (an admin's after their grant too), and Sign out works (25 Dec 2026). Before, it counted
-     as unsent until the tab was closed. One with no answer, or refused, stays held: this never sends. What a page does
-     with the answer goes by slipOwner(), the person and the kitchen, not by the device's sign-in. A save in several parts
-     takes writeContext() once and gives it to every part, so none goes out under another sign-in (Wall(), saveGuide()) */
+     as unsent until the tab was closed. One with no answer, or refused, stays held: this never sends. So does one of
+     somebody who may no longer read the book (privateAccess()). What a page does with the answer goes by slipOwner(), the
+     person and the kitchen, not by the device's sign-in. A save in several parts takes writeContext() once and gives it
+     to every part, so none goes out under another sign-in (Wall(), saveGuide()) */
   function settleAnswered(t) {
-    if (t.retired || t.atomicRefusal || t.phase !== 'acked' && t.phase !== 'failed' || S.who !== t.person || S.pin !== t.pin || !S.authed || !canW() || t.admin && !ownerHere()) return;
+    if (t.retired || t.atomicRefusal || t.phase !== 'acked' && t.phase !== 'failed' || S.who !== t.person || S.pin !== t.pin || !S.authed || !canW() || !privateAccess() || t.admin && !ownerHere()) return;
     t.retired = true; writeTickets.splice(writeTickets.indexOf(t), 1); if (t.phase === 'acked') t.resolve(); else t.reject(t.error); notifySent();
   }
   // everything sent: the chef hat's Sign out (lk-sent), and the signal band's All sent (bandSync())
@@ -6626,7 +6627,8 @@
      days again (pastChanged()); otherwise, or after an older book's stamp (p alone, so pFor is behind), every day as
      before. The run starts again after 03:00 (nightAt()), so it holds today's fixes only. Changes within 5 seconds go as
      one stamp at their end naming all their days (the stamp used to drop them). Two chefs fixing past days in the same
-     second can lose one day's name: other phones then miss that fix until the next kitchen day. */
+     second can lose one day's name: other phones then miss that fix until the next kitchen day. A mark still waiting when
+     another chef signs in carries that chef in `by`: nothing shows or counts the settings' `by`. */
   var pastMarkAt = {}, pastMarkDays = { p: {}, o: {} }, pastMarkT = {};
   function nightAt() { var t = T.at(dayNow(), 180); return now() >= t ? t : t - 86400000; }
   function markPast(kind, date) {
@@ -20170,8 +20172,13 @@ if (list.length) sg('oreg', 's');
       tdDone = l; tdDoneErr = false; tdOpen = tdDrop(l, tdOpen); draw();
     }, function (e) { tdDoneBusy = false; tdDoneErr = noSignal(e) ? 'signal' : 'other'; tdDoneAt = Date.now() - TD_STALE + TD_RETRY; draw(); });
   }
-  // a job not saved goes back in the box, never over newer words or another job opened there (25 Dec 2026)
-  function tdBack(keep, ex) { if (tdf.id || tdf.text.trim()) return false; tdf = keep; if (ex) tdEditX = ex; }
+  // a job not saved goes back in the box, never over newer words, a date or a chef picked there, or another job: then
+  // the slip names it, as for a line of the prep list, so its words are not lost without a word (25 Dec 2026)
+  function tdFailed(e, keep, ex) {
+    var free = !tdf.id && !tdf.text.trim() && !tdf.due && !tdf.fr;
+    if (free) { tdf = keep; if (ex) tdEditX = ex; }
+    failed(e, function () { return free; }, free ? '' : keep.text.trim());
+  }
   function todoSave() {
     if (!todoOK()) return;
     var t = tdf.text.replace(/^\s+|\s+$/g, '').slice(0, TD_MAX), due = tdDue(tdf.due), fr = tdForOk(tdf.fr) ? tdf.fr : '', at = now(), keep = tdf;
@@ -20189,7 +20196,7 @@ if (list.length) sg('oreg', 's');
       // chef who wrote it: a save answered after a hand-over says nothing. Removed stays unnamed (todoRemove())
       var sBy = S.who;
       W([['upd', docRef('todos', x.id), { text: t, due: due, for: fr, upd: at }]]).then(function () { if (S.who === sBy) toast('Saved: ' + slipName(t)); }, function (e) {
-        x.text = was.text; x.due = was.due; x.for = was.for; x.upd = was.upd; failed(e, function () { return tdBack(keep, ex); }); draw();
+        x.text = was.text; x.due = was.due; x.for = was.for; x.upd = was.upd; tdFailed(e, keep, ex); draw();
       });
       return;
     }
@@ -20208,7 +20215,7 @@ if (list.length) sg('oreg', 's');
       add.state = 'refused';
       if (!tdBusy) tdAdds.delete(y.id);
       if (slipOwner() !== author) return;
-      if (tdOpen) tdOpen = tdOpen.filter(function (m) { return m.id !== y.id; }); failed(e, function () { return tdBack(keep); }); draw();
+      if (tdOpen) tdOpen = tdOpen.filter(function (m) { return m.id !== y.id; }); tdFailed(e, keep); draw();
     });
   }
   function todoTick(id) {

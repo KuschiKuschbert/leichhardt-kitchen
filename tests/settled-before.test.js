@@ -24,6 +24,9 @@ const add = async (p, word) => { await p.evaluate(() => { __fake.mode = 'hold'; 
 const lock = async p => { await p.evaluate(() => LK_PREP.nightLock()); await run(p, 300); };
 const answer = async (p, code) => { await p.evaluate(c => { __fake.mode = 'ok'; if (c) __fake.failHeld(c); else __fake.release(); }, code || ''); await run(p, 300); };
 
+// every part of a guide that went out, in order: its page number and version, then the guide's own record and its pages
+const parts = p => p.evaluate(() => __fake.writes.flat().map(w => { const m = /\/guides\/[^/]+(?:\/pages\/([^/]+))?$/.exec(w.path); return !m ? '' : m[1] ? 'page ' + m[1] + (w.kind === 'delete' ? ' off' : ' v' + w.data.v + (w.data.n === +m[1] ? '' : ' n' + w.data.n)) : 'guide v' + w.data.v + ' of ' + w.data.pages; }).filter(Boolean).join(', '));
+
 (async () => {
   const b = await L.start();
   const only = process.env.ONLY;
@@ -127,6 +130,41 @@ const answer = async (p, code) => { await p.evaluate(c => { __fake.mode = 'ok'; 
       ok(!s.unsent && /Pickled auk/.test(s.slip) && /may not be saved/.test(s.slip), at + 'its answer settles it, and she reads that nobody knows ' + JSON.stringify(s));
       ok(n === 1 && await sent(p, 'Pickled auk') === n && await out(p) !== false, at + 'it is not sent again, and Sign out works');
     });
+    // taken off the staff list while the look is out: no answer and no words for her, and the next person can take over.
+    // The server's refusal locks her screen at once. 'list first' is the moment when only the new list is in
+    for (const first of [false, true]) await part('taken off the list' + (first ? ', list first' : ''), {}, async (p, at) => {
+      await add(p, 'Pickled kiwi'); await p.evaluate(() => { __fake.stall = /\/items\//; }); await answer(p, 'unavailable');
+      const n = await sent(p, 'Pickled kiwi');
+      await swap(p, 'anon-new'); await run(p, 1200); await pin(p, '2222'); let s = await look(p); ok(s.inside && s.unsent, at + 'she is in again, and the look is still out ' + JSON.stringify(s));
+      const off = () => p.evaluate(k => { const c = __fake.dump()[k]; __fake.write(k, Object.assign({}, c, { staffIds: c.staffIds.filter(x => x !== 'ann') })); }, key('config', 'main'));
+      if (first) await p.evaluate(() => {
+        const S = LK_PREP.state, less = v => v && v.staffIds ? Object.assign({}, v, { staffIds: v.staffIds.filter(x => x !== 'ann') }) : v; let c = less(S.config);
+        Object.defineProperty(S, 'config', { configurable: true, get: () => c, set: v => { c = less(v); } });
+      }); else await off();
+      await run(p, 300);
+      s = await look(p); ok(!s.inside && s.unsent, at + 'off the list: she reads nothing any more ' + JSON.stringify(s));
+      await run(p, 9000); s = await look(p); const words = () => p.evaluate(() => document.body.innerText + [...document.querySelectorAll('input,textarea')].map(e => e.value).join(' '));
+      ok(!s.inside && s.unsent && !/Pickled kiwi/.test(s.slip + await words()), at + 'the answer gives her no slip and no words ' + JSON.stringify(s));
+      if (first) { await off(); await run(p, 300); }
+      s = await look(p); ok(s.lock && s.unsent, at + 'her screen is locked ' + JSON.stringify(s));
+      for (let i = 0; i < 2 && (await look(p)).unsent; i++) { await p.locator('[data-p="who-change"]').first().click({ timeout: 4000 }); await run(p, 600); }
+      s = await look(p); ok(!s.unsent && !s.rec && !s.inside, at + 'Not me lets it go ' + JSON.stringify(s));
+      await p.locator('.p-name[data-id="bo"]').click(); await run(p, 300); await pin(p, '3333'); await goPrep(p); s = await look(p);
+      ok(s.who === 'bo' && s.inside && !s.unsent && !/Pickled kiwi/.test(s.slip) && await sent(p, 'Pickled kiwi') === n, at + 'Bo gets in, and it is not sent again ' + JSON.stringify(s));
+    });
+    // let go by Not me, and only then answered, while the next person's own save waits: theirs is left alone
+    for (const code of ['unavailable', 'permission-denied']) await part('late answer after Not me, ' + code, {}, async (p, at) => {
+      await add(p, 'Pickled ibis'); await p.evaluate(() => { __fake.stall = /\/items\//; }); if (code === 'unavailable') await answer(p, code); else await p.evaluate(() => { __fake.mode = 'ok'; });
+      const n = await sent(p, 'Pickled ibis'); await swap(p, 'anon-new'); await run(p, 1200);
+      for (let i = 0; i < 2; i++) { await p.locator('[data-p="who-change"]').first().click(); await run(p, 300); }
+      let s = await look(p); ok(!s.unsent && !s.rec, at + 'hers is let go ' + JSON.stringify(s));
+      await p.locator('.p-name[data-id="bo"]').click(); await run(p, 300); await pin(p, '3333'); await goPrep(p);
+      if (code !== 'unavailable') await answer(p, code);   // hers is refused while Bo is in, before his own goes out
+      s = await look(p); ok(s.who === 'bo' && s.inside && !s.unsent, at + 'a late answer does not lock Bo out ' + JSON.stringify(s));
+      await add(p, 'Pickled wren'); await run(p, 9000); s = await look(p);
+      ok(s.who === 'bo' && s.inside && s.unsent && !/Pickled/.test(s.slip), at + 'his own save still waits, and nothing is said of hers ' + JSON.stringify(s));
+      await answer(p); s = await look(p); ok(!s.unsent && await there(p, 'Pickled wren') === 1 && await sent(p, 'Pickled wren') === 1 && await sent(p, 'Pickled ibis') === n, at + 'his answer settles his, and nothing went out twice ' + JSON.stringify(s));
+    });
     await part('saved after the PIN', {}, async (p, at) => {
       await add(p, 'Pickled roe'); const n = await sent(p, 'Pickled roe'); await p.evaluate(() => { __fake.mode = 'ok'; });
       await swap(p, 'anon-new'); await run(p, 1200); await pin(p, '2222'); let s = await look(p); ok(s.inside && s.unsent, at + 'no answer yet, so it counts ' + JSON.stringify(s));
@@ -162,15 +200,32 @@ const answer = async (p, code) => { await p.evaluate(c => { __fake.mode = 'ok'; 
       await p.fill('#g-title', 'Zebra guide'); if (kind !== 'changed') await L.choose(p, '[data-p="g-fcat"][data-v="cleaning"]');
       const recs = () => p.evaluate(() => { const d = __fake.dump(), g = Object.keys(d).filter(k => /\/guides\/[^/]+$/.test(k) && d[k].title === 'Zebra guide'); return g.length; });
       const pages = () => p.evaluate(() => __fake.writes.flat().filter(w => /\/guides\/[^/]+\/pages\//.test(w.path)).length);
+      const v = kind === 'changed' ? 2 : 1, whole = 'page 0 v' + v + ', page 1 v' + v + ', guide v' + v + ' of 2';
       await p.evaluate(() => { __fake.mode = 'hold'; }); await p.click('[data-p="g-save"]'); await L.waitFor(p, () => LK_PREP.unsent(), null, 4000);
       const first = await pages(); await run(p, 90000); await answer(p); if (kind !== 'same sign-in') await swap(p, 'anon-new'); await run(p, 1500); await pin(p, '4444'); await run(p, 3000);
-      if (kind === 'same sign-in') { ok(await pages() === 2 && await recs() === 1 && !(await look(p)).unsent, at + 'the rest goes after his PIN, as before ' + JSON.stringify([await pages(), await recs(), await look(p)])); return; }
+      if (kind === 'same sign-in') { ok(await parts(p) === whole && await recs() === 1 && !(await look(p)).unsent, at + 'the rest goes after his PIN, as before ' + JSON.stringify([await parts(p), await recs(), await look(p)])); return; }
       let s = await look(p), f = await p.evaluate(() => { const g = LK_PREP.state.gf; return g && { saving: g.saving, msg: g.msg, pages: (g.pages || []).length, title: g.title }; });
-      ok(s.inside && !s.unsent && first === 1 && await pages() === 1 && await recs() === 0, at + 'only page one went out, and no guide is saved ' + JSON.stringify([first, await pages(), await recs(), s]));
+      ok(s.inside && !s.unsent && first === 1 && await parts(p) === 'page 0 v' + v && await recs() === 0, at + 'only page one went out, and no guide is saved ' + JSON.stringify([first, await parts(p), await recs(), s]));
       ok(f && !f.saving && /Not saved/.test(f.msg) && f.pages === 2 && f.title === 'Zebra guide' && !/Saved "/.test(await p.evaluate(() => LK_PREP.state.gMsg || '')), at + 'he reads that it is not saved, and it is all still there ' + JSON.stringify(f));
       await p.evaluate(() => { location.hash = '#/admin'; }); await L.settle(p, 500); await L.adminTab(p, 'guides').catch(() => {}); await L.settle(p, 300);
       if (await p.$('[data-p="g-save"]')) { await p.click('[data-p="g-save"]'); await run(p, 3000); }
-      ok(await recs() === 1 && await pages() === 3, at + 'Save again saves the whole guide once ' + JSON.stringify([await recs(), await pages()]));
+      ok(await recs() === 1 && await parts(p) === 'page 0 v' + v + ', ' + whole, at + 'Save again saves the whole guide once, all of one version ' + JSON.stringify([await recs(), await parts(p)]));
+    });
+    // a guide made shorter: page one and the old page two's removal were answered, the guide itself was still to go
+    await part('guide, shorter', { who: 'head', admin: true, deviceMode: 'personal', clock: cutoff - 60000, width: 1280, extra: Object.assign({}, extra, L.guides()) }, async (p, at) => {
+      await L.waitFor(p, () => LK_PREP.state.level === 'owner' && !LK_PREP.unsent(), null, 8000);
+      await p.evaluate(() => { location.hash = '#/admin'; }); await L.settle(p, 600); await L.adminTab(p, 'guides'); await L.settle(p, 300);
+      await p.click('[data-p="g-edit"][data-id="combi"]'); await L.settle(p, 200);
+      await p.setInputFiles('#g-file', [{ name: 'zebra.png', mimeType: 'image/png', buffer: Buffer.from(L.PNG.split(',')[1], 'base64') }]); await L.waitFor(p, () => { const f = LK_PREP.state.gf; return f && !f.busy && f.pages && f.pages.length === 1; }, null, 20000);
+      await p.fill('#g-title', 'Zebra guide'); await p.evaluate(() => { __fake.mode = 'hold'; }); await p.click('[data-p="g-save"]'); await L.waitFor(p, () => LK_PREP.unsent(), null, 4000);
+      await p.evaluate(() => { __fake.release(); }); await run(p, 300); const begun = 'page 0 v2, page 1 off'; ok(await parts(p) === begun, at + 'the old page is being taken off (' + await parts(p) + ')');
+      await run(p, 90000); await answer(p); await swap(p, 'anon-new'); await run(p, 1500); await pin(p, '4444'); await run(p, 3000);
+      const s = await look(p), f = await p.evaluate(() => { const g = LK_PREP.state.gf; return g && { saving: g.saving, msg: g.msg, pages: (g.pages || []).length, title: g.title }; });
+      ok(s.inside && !s.unsent && await parts(p) === begun, at + 'the guide itself is not sent under the new sign-in ' + JSON.stringify([await parts(p), s]));
+      ok(f && !f.saving && /Not saved/.test(f.msg) && f.pages === 1 && f.title === 'Zebra guide', at + 'he reads that it is not saved, and it is all still there ' + JSON.stringify(f));
+      await p.evaluate(() => { location.hash = '#/admin'; }); await L.settle(p, 500); await L.adminTab(p, 'guides').catch(() => {}); await L.settle(p, 300);
+      if (await p.$('[data-p="g-save"]')) { await p.click('[data-p="g-save"]'); await run(p, 3000); }
+      ok(await parts(p) === begun + ', page 0 v2, page 1 off, guide v2 of 1', at + 'Save again saves the whole guide once, all of one version (' + await parts(p) + ')');
     });
     // the chef's to-do: refused behind the lock. The words come back, but never over newer typing
     for (const newer of [false, true]) await part('to-do' + (newer ? ', newer words' : ''), { who: 'sam' }, async (p, at) => {
@@ -179,17 +234,56 @@ const answer = async (p, code) => { await p.evaluate(c => { __fake.mode = 'ok'; 
       if (newer) await p.fill(box, 'Order tongs');
       const n = await sent(p, 'Call zebra'); await lock(p); await answer(p, 'invalid-argument'); await swap(p, 'anon-new'); await run(p, 1500); await pin(p, '1111');
       await p.evaluate(() => { location.hash = '#/todo'; }); await run(p, 800); const s = await look(p), v = await p.$eval(box, e => e.value).catch(() => null);
-      ok(s.inside && !s.unsent && /Not saved/.test(s.slip), at + 'Sam reads that it was not saved ' + JSON.stringify(s));
+      ok(s.inside && !s.unsent && (newer ? /Not saved: Call zebra Pty Ltd\. Check the connection and try again\./ : /Not saved\. Check the connection and try again\./).test(s.slip), at + 'Sam reads that it was not saved' + (newer ? ', by name' : '') + ' ' + JSON.stringify(s));
       ok(v === (newer ? 'Order tongs' : 'Call zebra Pty Ltd'), at + (newer ? 'the newer words stay' : 'the words are back in the box') + ' (' + v + ')');
       ok(n === 1 && await sent(p, 'Call zebra') === n, at + 'it is not sent again');
     });
+    // no words yet, but a date or a chef picked for the next job: the picked one stays, and the slip names the old job
+    for (const pick of ['date', 'chef']) await part('to-do, next job\'s ' + pick, { who: 'sam', width: 1280 }, async (p, at) => {
+      await p.evaluate(() => { location.hash = '#/todo'; }); await run(p, 800); const box = '[data-k="todo-text"]', next = L.ymd(new Date(L.NOW + 3 * 86400000));
+      await p.fill(box, 'Call zebra Pty Ltd'); await p.evaluate(() => { __fake.mode = 'hold'; }); await p.click('[data-p="todo-save"]'); await L.waitFor(p, () => LK_PREP.unsent(), null, 4000);
+      if (pick === 'date') await p.fill('[data-k="todo-due"]', next); else await L.tap(p, '[data-p="todo-for"][data-v="head"]');
+      const n = await sent(p, 'Call zebra'); await lock(p); await answer(p, 'invalid-argument'); await swap(p, 'anon-new'); await run(p, 1500); await pin(p, '1111');
+      await p.evaluate(() => { location.hash = '#/todo'; }); await run(p, 800);
+      const s = await look(p), v = await p.evaluate(() => [document.querySelector('[data-k="todo-text"]').value, document.querySelector('[data-k="todo-due"]').value, document.querySelector('[data-p="todo-for"][aria-pressed="true"]').dataset.v]);
+      ok(s.inside && !s.unsent && /Not saved: Call zebra Pty Ltd\./.test(s.slip) && await sent(p, 'Call zebra') === n, at + 'Sam reads which job was not saved ' + JSON.stringify(s));
+      ok(JSON.stringify(v) === JSON.stringify(pick === 'date' ? ['', next, ''] : ['', '', 'head']), at + 'what was picked for the next job stays ' + JSON.stringify(v));
+    });
+    // the same for a job that was changed: the new words come back as a change to that job, or are named
+    for (const newer of [false, true]) await part('changed to-do' + (newer ? ', newer words' : ''), { who: 'sam', extra: Object.assign({}, extra, { [key('todos', 'tz')]: { text: 'Call the zebra', st: 'open', due: '', for: '', from: 'sam', at: L.NOW - 3600000, doneAt: 0, doneBy: '', upd: L.NOW - 3600000, by: 'sam' } }) }, async (p, at) => {
+      await p.evaluate(() => { location.hash = '#/todo'; }); await run(p, 800); const box = '[data-k="todo-text"]';
+      await p.click('[data-p="todo-edit"][data-id="tz"]'); await run(p, 300); await p.fill(box, 'Call the okapi'); await p.evaluate(() => { __fake.mode = 'hold'; }); await p.click('[data-p="todo-save"]'); await L.waitFor(p, () => LK_PREP.unsent(), null, 4000);
+      if (newer) await p.fill(box, 'Order tongs');
+      const n = await sent(p, 'okapi'); await lock(p); await answer(p, 'invalid-argument'); await swap(p, 'anon-new'); await run(p, 1500); await pin(p, '1111');
+      await p.evaluate(() => { location.hash = '#/todo'; }); await run(p, 800); const s = await look(p), v = await p.$eval(box, e => e.value).catch(() => null), b = await p.$eval('[data-p="todo-save"]', e => e.innerText).catch(() => '');
+      ok(s.inside && !s.unsent && (newer ? /Not saved: Call the okapi\./ : /Not saved\. Check/).test(s.slip), at + 'Sam reads that it was not saved' + (newer ? ', by name' : '') + ' ' + JSON.stringify(s));
+      ok(v === (newer ? 'Order tongs' : 'Call the okapi') && /Save changes/.test(b) !== newer, at + (newer ? 'the newer words stay a new job' : 'the change is back in the box, for that job') + ' (' + v + ', ' + b + ')');
+      ok(n === 1 && await sent(p, 'okapi') === n, at + 'it is not sent again');
+    });
     // a loan marked returned, refused behind the lock
     const day = L.ymd(new Date(L.NOW - 5 * 86400000)), rec = { dir: 'out', venue: 'Other venue', person: 'Jo', text: 'Butter', amount: 2, unit: 'kg', note: '', addedBy: 'Bo', addedById: 'bo', addedAt: L.NOW - 5 * 86400000, deleted: false, by: 'bo' };
-    await part('return', { extra: Object.assign({}, extra, { [key('transfers', day, 'lines', 'loan')]: rec, [key('transferOpen', day + '_loan')]: { date: day, lineId: 'loan', record: rec, open: true } }) }, async (p, at) => {
+    for (const code of ['invalid-argument', '']) await part('return, ' + (code ? 'refused' : 'saved'), { extra: Object.assign({}, extra, { [key('transfers', day, 'lines', 'loan')]: rec, [key('transferOpen', day + '_loan')]: { date: day, lineId: 'loan', record: rec, open: true } }) }, async (p, at) => {
       await p.evaluate(() => { location.hash = '#/transfers'; }); await run(p, 1000); await L.waitFor(p, () => !!document.querySelector('.tr-outstanding [data-p="tr-return"]'));
       await p.evaluate(() => { __fake.mode = 'hold'; }); await p.click('.tr-outstanding [data-p="tr-return"]'); await L.waitFor(p, () => LK_PREP.unsent(), null, 4000);
-      await lock(p); await answer(p, 'invalid-argument'); await swap(p, 'anon-new'); await run(p, 1500); await pin(p, '2222'); const s = await look(p);
-      ok(s.inside && !s.unsent && /Not saved/.test(s.slip), at + 'Ann reads that the return was not saved ' + JSON.stringify(s));
+      await lock(p); await answer(p, code); await swap(p, 'anon-new'); await run(p, 1500); await pin(p, '2222'); const s = await look(p);
+      ok(s.inside && !s.unsent && (code ? /Not saved/ : /Returned: Butter/).test(s.slip) && await sent(p, 'returnedAt') === 1, at + 'Ann reads how the return went, and it is sent once ' + JSON.stringify(s));
+    });
+    // and a return taken back again
+    const td = L.ymd(new Date(L.NOW)), back = Object.assign({}, rec, { addedAt: L.NOW - 3600000, returned: true, returnedBy: 'Bo', returnedById: 'bo', returnedAt: L.NOW - 1800000 });
+    for (const code of ['invalid-argument', '']) await part('undo return, ' + (code ? 'refused' : 'saved'), { who: 'sam', extra: Object.assign({}, extra, { [key('transfers', td, 'lines', 'loan')]: back }) }, async (p, at) => {
+      await p.evaluate(() => { location.hash = '#/transfers'; }); await run(p, 1000); const undo = '[data-p="tr-unreturn"][data-id="loan"]'; await L.waitFor(p, u => !!document.querySelector(u), undo);
+      await p.evaluate(() => { __fake.mode = 'hold'; }); await p.click(undo); await L.waitFor(p, () => LK_PREP.unsent(), null, 4000);
+      await lock(p); await answer(p, code); await swap(p, 'anon-new'); await run(p, 1500); await pin(p, '1111'); const s = await look(p);
+      ok(s.inside && !s.unsent && (code ? /Not saved/ : /Return undone\. Still outstanding\./).test(s.slip) && await sent(p, 'returnedAt') === 1, at + 'Sam reads how it went, and it is sent once ' + JSON.stringify(s));
+    });
+    // Mark all returned: refused it says so, saved it says what came back
+    const two = {}; ['Butter', 'Cream'].forEach(t => { const r = Object.assign({}, rec, { text: t }); two[key('transfers', day, 'lines', t)] = r; two[key('transferOpen', day + '_' + t)] = { date: day, lineId: t, record: r, open: true }; });
+    for (const code of ['invalid-argument', '']) await part('return all, ' + (code ? 'refused' : 'saved'), { extra: Object.assign({}, extra, two) }, async (p, at) => {
+      await p.evaluate(() => { location.hash = '#/transfers'; }); await run(p, 1000); const all = '.tr-outstanding [data-p="tr-return-all"]'; await L.waitFor(p, a => !!document.querySelector(a), all);
+      const n = await p.evaluate(() => __fake.writes.length); await p.evaluate(() => { __fake.mode = 'hold'; }); await p.click(all); await L.waitFor(p, () => LK_PREP.unsent(), null, 4000);
+      await lock(p); await answer(p, code); await swap(p, 'anon-new'); await run(p, 1500); await pin(p, '2222'); const s = await look(p);
+      const went = await p.evaluate(n => __fake.writes.slice(n).filter(x => JSON.stringify(x).includes('returnedAt')).length, n);
+      ok(s.inside && !s.unsent && (code ? /Not saved/ : /Returned all 2: Butter, Cream/).test(s.slip) && went === 1, at + 'Ann reads how it went, and it is sent once ' + JSON.stringify([went, s]));
     });
     // an earlier day's order line ticked: the mark that tells the other phones still goes out
     const was = L.ymd(new Date(L.NOW - 86400000));
