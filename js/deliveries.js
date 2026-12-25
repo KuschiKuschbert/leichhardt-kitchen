@@ -18,11 +18,12 @@
   function modeName(m) { return (MODES.filter(function (x) { return x[0] === m; })[0] || MODES[0])[1]; }
   function allowed() { return P.privateAccess(); }
   function admin() { return allowed() && P.ownerHere() && P.state.level === 'owner'; }
-  function identity() { return B.identity ? B.identity() : [B.pin(), P.state.uid || '', P.state.who || B.who() || 'owner'].join('|'); }
-  function key() { return allowed() ? identity() + '|' + (admin() ? 'admin' : 'person') : ''; }
+  // the form is the person's, so a new device sign-in keeps it (25 Dec 2026). What was read goes by the sign-in too (key())
+  function identity() { return B.person ? B.person() : [B.pin(), P.state.who || B.who() || 'owner'].join('|'); }
+  function key() { return allowed() ? identity() + '|' + (P.state.uid || '') + '|' + (admin() ? 'admin' : 'person') : ''; }
   // A privacy lock keeps the original person's work in memory. Permission changes still stop reads and writes.
   function dirty() { return !!M.attempt || M.busy || !!(M.form.supplier.trim() || M.form.chilled.trim() || M.form.frozen.trim() || M.form.note.trim() || M.form.day + '|' + M.form.time !== M.form.initial); }
-  function retainedLock() { var lock = B.workLock && B.workLock(); return !!(recorder && lock && lock.identity === recorder); }
+  function retainedLock() { var lock = B.workLock && B.workLock(); return !!(recorder && lock && identity() === recorder); }
   // the book's one two-tap helper (js/prep.js arm()), drawing this page again; an older book acts on the first tap
   function arm(k) { return B.arm ? B.arm(k, draw) : true; }
   function armed(k) { return !!(B.armed && B.armed(k)); }
@@ -292,8 +293,9 @@
     }).then(function () { confirmed(attempt); }, function (e) {
       if (M !== hold || id !== identity() || attempt && M.attempt !== attempt) return;
       M.busy = false;
-      if (e && (e.code === 'permission-denied' || e.code === 'conflict')) M.attempt = null;
-      M.error = e && e.code === 'permission-denied' ? 'The save was refused. Your details are kept. Sign in again or ask the head chef to check delivery access.' :
+      if (e && (e.code === 'permission-denied' || e.code === 'conflict' || e.told && !e.unsure)) M.attempt = null;
+      // e.told: refused while the screen was locked (tellNo() in js/prep.js)
+      M.error = e && e.told ? 'Not saved. Your details are kept. Save the delivery again.' : e && e.code === 'permission-denied' ? 'The save was refused. Your details are kept. Sign in again or ask the head chef to check delivery access.' :
         'The save could not be confirmed. Your details are kept. Reconnect and retry to check the same delivery.';
       draw();
     });

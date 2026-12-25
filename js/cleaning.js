@@ -32,7 +32,7 @@
       var lock = B.workLock && B.workLock();
       // The sign-in roster arrives before private settings on unlock. Keep the same recorder's draft hidden
       // until those settings can decide access; a confirmed disabled switch still clears a staff view.
-      if (recorder && (lock && lock.identity === recorder || C.identity() === recorder && !C.permissionsReady())) { if (!M.suspended) clearReads(); M.suspended = true; M.askWho = ''; context = ''; closePicker(true, true); }
+      if (recorder && (lock && C.identity() === recorder || C.identity() === recorder && !C.permissionsReady())) { if (!M.suspended) clearReads(); M.suspended = true; M.askWho = ''; context = ''; closePicker(true, true); }
       else reset();
       return false;
     }
@@ -1151,6 +1151,8 @@
      screen, so the words send the cook to Refresh, which reads it again. refused: the words for a refusal here. */
   function why(error, fallback, refused) {
     var code = error && error.code;
+    // refused while the screen was locked, and told after the PIN (tellNo() in js/prep.js): not the job's words or days
+    if (error && error.told) return 'Not saved. Tap Refresh, then try again.';
     return code === 'stale' ? 'This changed on another screen. Tap Refresh, then try again.'
       : code === 'permission-denied' ? refused || 'Refused: nothing was saved. It may have changed on another screen. Tap Refresh, then try again.'
       : code === 'invalid-argument' ? 'The book could not save this as it is. Check its words and days.'
@@ -1178,7 +1180,7 @@
         if (M !== model) return; if (result.closed) putTask(result.closed); putTask(result.task); r.saved = true; if (old) changed++; else added++; next();
       }, function (error) {
         if (M !== model) return;
-        r.failed = error && error.code === 'stale' ? 'Someone else changed this job. Download your list again.' : error && error.code === 'invalid-argument' ? 'The book could not save this row as it is. Check its words and days.' : 'Not saved. Check the signal and save again.';
+        r.failed = error && error.code === 'stale' ? 'Someone else changed this job. Download your list again.' : error && error.code === 'invalid-argument' && !error.told ? 'The book could not save this row as it is. Check its words and days.' : 'Not saved. Check the signal and save again.';
         next();
       });
     }

@@ -24,7 +24,7 @@
   function canRead() { try { return !!B().read(); } catch (e) { return false; } }
   function canEdit() { try { return !!B().edit(); } catch (e) { return false; } }
   function ctx() { try { return String(B().context()); } catch (e) { return ''; } }
-  function identity() { try { return String(P.book().identity()); } catch (e) { return ''; } }
+  function identity() { try { var book = P.book(); return String(book.person ? book.person() : book.identity()); } catch (e) { return ''; } }
   function epoch() { return B().now(); }
   function day(ms) { return B().day(ms); }
   function clone(x) { return JSON.parse(JSON.stringify(x)); }
@@ -2583,9 +2583,10 @@
   }
   function retainLock() {
     var lock = P.workLock && P.workLock();
-    if (!lock || !identityKey || lock.identity !== identityKey) return false;
-    if (lockedIdentity === lock.identity) return true;
-    lockedIdentity = lock.identity; invalidateContext();
+    // by the person (identity()), so a new device sign-in keeps their draft (25 Dec 2026)
+    if (!lock || !identityKey || identity() !== identityKey) return false;
+    if (lockedIdentity === identityKey) return true;
+    lockedIdentity = identityKey; invalidateContext();
     return true;
   }
   function reset(force) {

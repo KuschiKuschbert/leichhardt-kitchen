@@ -767,6 +767,7 @@
       failed(e, restore, text, pg, save.key); draw();
     }
     function look(e, again) {
+      if (e.told) e.told.said = true;   // it says how it went once it has looked
       var seen = { there: null }, stale = false;
       // let go by the next person: nothing to say to them. Revoked: the lock screen says it, and the words are kept
       function unsure(e2) { if (e2 && e2.dropped) return; no(e2 && e2.terminalWork ? e2 : { code: 'unavailable', unsure: true }); }
@@ -1291,6 +1292,8 @@
   // 1: the slip names this cook's line. 2: it is about their line but names nothing. Both go when they leave (leave())
   function slipMine(v) { if (v) slipFor = slipOwner(); S.toastMine = v; if (plainEl) plainMine = v; }
   function slipClear() { clearTimeout(toastTimer); S.toast = ''; S.toastAct = null; S.toastBad = false; S.toastMine = 0; S.toastLine = ''; if (plainEl) plainAway(); }
+  // a Not saved slip (or another failure) is up: the band never says All sent beside it
+  function slipBad() { return !!S.toast && S.toastBad || !!plainEl && !!plainEl.querySelector('.p-toast-bad'); }
   function slipUp() { return !!S.toast && S.toastMine === 1 || !!plainEl && plainMine === 1; }
   /* What the Not saved slip on screen names. Two lines refused together, or one after the other before OK, share the
      slip, so neither goes without a word. Each is { pg, no, maybe, kept, at }: not saved, nobody could check, back in the
@@ -1400,7 +1403,12 @@
      back in that list's box unless the next line is being written there (restore returns false), and the slip says where
      they are: the box on screen, or the add box on that page. e.unsure: nobody could say if it was saved (addWatch()). */
   var FORM_AT = { p: ['p-text', 'the prep list'], o: ['o-text', 'the order list'], w: ['w-text', 'Wastage'], x: ['tr-text', 'Transfers'] };
+  var tellBare = null;
   function failed(e, restore, name, pg, key) {
+    // refused behind a lock (tellNo()): said here, so not twice. A page that has no name for it, and no box to give the
+    // words back to, says the save's own
+    var behind = e && e.told, bare = tellBare; tellBare = null;
+    if (behind) { behind.said = true; if (!name && typeof restore !== 'function') name = function () { var l = behind.names.map(function (t) { return { t: t, key: t }; }); return { no: e.unsure ? [] : l, maybe: e.unsure ? l : [], kept: [] }; }; }
     var back = typeof restore === 'function' && restore(e) !== false, many = typeof name === 'function', unsure = !!(e && e.unsure);
     if (e && e.terminalWork) return;
     slipTurn(); sendMiss++; if (bandSt === 'ok') bandHide();   // the signal band: not all was sent
@@ -1408,6 +1416,9 @@
     var it = many ? name() : name || slipUp() ? { no: unsure ? [] : [one], maybe: unsure ? [one] : [], kept: name && back ? [one] : [] } : null;
     if (it) { it.pg = pg; if (!many) it.at = formText(pg); }
     if (!slipUp() || !it) unsavedList = [];
+    // the slip up now named nothing, since its words went back in their box, and this one takes its place: it is named here
+    if (it && behind && bare && !slipUp() && slipBad()) unsavedList.push({ no: bare.map(function (t) { return { t: t, key: t }; }), maybe: [], kept: [] });
+    if (behind && !it) tellBare = behind.names;
     if (it) { if (unsavedList.indexOf(it) >= 0) unsavedList.splice(unsavedList.indexOf(it), 1); unsavedList.push(it); }
     var list = unsavedList;
     // asked for when the slip is written, since another line may have failed while the PIN was checked
@@ -1517,15 +1528,17 @@
   function settleRevokedWrites() { writeTickets.slice().forEach(settleRevokedTicket); }
   // look: { there } for the look after a lost answer (addWatch()), which writes nothing: it is held like a save, but let
   // go or revoked it never says the line was sent unless it was found
-  function recoverCommit(run, context, look) {
+  // ops: what it writes, for its name if it is refused behind a lock (workNames()). late: the error of a save that is
+  // answered already and only has to be told (W()'s checked saves)
+  function recoverCommit(run, context, look, ops, late) {
     context = context || writeContext();
     if (!context.uid || !context.pin || !context.by || context.by !== context.person) return Promise.reject({ code: 'permission-denied' });
     /* A save that starts after the lock (its context taken before it: a late timer, a blur, a retry) cannot reach the
        server, because the lock ended the session. Held as unsent work it waited for the same person's PIN, so Not me
        could not hand the screen over (1 Dec 2026). Refuse it now; the form keeps its words as a draft. The next part of
        a long list, released while still locked (releaseSaved()), is kept as unsent work as before. */
-    if (S.privacyLocked && !S.unlocking && !lockFollow) return Promise.reject({ code: 'cancelled', locked: true });
-    var ticket = { uid: context.uid, person: context.person, pin: context.pin, exp: context.exp || 0, issued: millis(context.issuedAt), admin: !!context.admin, platform: context.platform || '', canonicalSerial: context.canonicalSerial || 0, attempted: false, phase: 'waiting', look: look || null, run: run, at: now() }, resolve, reject;
+    if (!late && S.privacyLocked && !S.unlocking && !lockFollow) return Promise.reject({ code: 'cancelled', locked: true });
+    var ticket = { uid: context.uid, person: context.person, pin: context.pin, exp: context.exp || 0, issued: millis(context.issuedAt), admin: !!context.admin, platform: context.platform || '', canonicalSerial: context.canonicalSerial || 0, attempted: !!late, phase: late ? 'failed' : 'waiting', error: late || null, atomicRefusal: !!late && late.code === 'permission-denied', look: look || null, run: run, at: now(), epoch: accessEpoch, names: ops ? workNames(ops, context) : [] }, resolve, reject;
     var promise = new Promise(function (ok, no) { resolve = ok; reject = no; }); ticket.resolve = resolve; ticket.reject = reject; writeTickets.push(ticket);
     function release() {
       if (ticket.retired || settleRevokedTicket(ticket)) return;
@@ -1533,6 +1546,7 @@
       if (S.uid !== ticket.uid) { settleAnswered(ticket); return; }   // answered after the same person's PIN: a look on the server (addWatch())
       if (S.privacyLocked || ticket.person && !S.authed || ticket.admin && !ownerHere() && ticket.phase !== 'acked' && !ticket.atomicRefusal || S.who !== ticket.person || S.pin !== ticket.pin) return;
       if (ticket.phase !== 'acked' && ticket.phase !== 'failed') return;
+      if (ticket.phase === 'failed' && (late || ticket.epoch !== accessEpoch)) { tellNo(ticket); return; }
       writeTickets.splice(writeTickets.indexOf(ticket), 1); if (ticket.phase === 'acked') resolve(); else reject(ticket.error); notifySent();
     }
     ticket.release = release;
@@ -1553,29 +1567,62 @@
         ticket.phase = 'failed'; ticket.error = error; release();
       });
     };
-    ticket.start(); return promise;
+    if (late) { ticket.epoch = -1; release(); } else ticket.start();
+    return promise;
   }
   function recoverWrites(id) {
     writeTickets.slice().forEach(function (t) {
-      if (t.person !== id || t.pin !== S.pin || t.admin && !ownerHere()) return;
+      if (t.person !== id || t.pin !== S.pin) return;
+      if (t.tell) { setTimeout(t.tell, TELL_WAIT); return; }   // locked before it was told: now, after the welcome slip
+      if (t.admin && !ownerHere()) return;
       if (t.uid !== S.uid) settleAnswered(t); else if (t.phase === 'blocked') t.start(); else t.release();
     });
   }
   /* A save of the sign-in before (idMoved()) whose answer is in: nothing is left to send, so it gives its answer to the
      same person after their PIN (an admin's after their grant too), and Sign out works (25 Dec 2026). Before, it counted
-     as unsent until the tab was closed. One with no answer, or refused, stays held: this never sends. So does one of
-     somebody who may no longer read the book (privateAccess()). What a page does with the answer goes by slipOwner(), the
-     person and the kitchen, not by the device's sign-in. A save in several parts takes writeContext() once and gives it
-     to every part, so none goes out under another sign-in (Wall(), saveGuide()) */
+     as unsent until the tab was closed. One the server refused is told as Not saved (tellNo()). One with no answer stays
+     held: this never sends. So does one of somebody who may no longer read the book (privateAccess()). What a page does
+     with the answer goes by slipOwner(), the person and the kitchen, not by the device's sign-in. A save in several
+     parts takes writeContext() once and gives it to every part, so none goes out under another sign-in (Wall(), saveGuide()) */
   function settleAnswered(t) {
     if (t.retired || t.phase !== 'acked' && t.phase !== 'failed' && !(t.phase === 'blocked' && t.atomicRefusal) || S.who !== t.person || S.pin !== t.pin || !S.authed || !canW() || !privateAccess() || t.admin && !ownerHere()) return;
-    t.retired = true; writeTickets.splice(writeTickets.indexOf(t), 1); giveAnswer(t);
+    if (t.phase !== 'acked') { tellNo(t); return; }
+    t.retired = true; writeTickets.splice(writeTickets.indexOf(t), 1); t.resolve(); notifySent();
   }
-  // A refusal behind the lock is told as Not saved, not as a right the person lacks: it was refused while nobody was
-  // signed in, so failed() must not say Ask the head chef. Nothing is resent; the page gives the words back.
-  function giveAnswer(t) {
-    if (t.phase === 'acked') t.resolve(); else t.reject(t.atomicRefusal || t.error && t.error.code === 'permission-denied' ? Object.assign({}, t.error, { code: 'invalid-argument' }) : t.error);
-    notifySent();
+  /* A refused save is never let go without a word (25 Dec 2026). Many pages drop an answer that comes after a lock or a
+     new sign-in, because their form is gone, so nobody read that a tick, a team or a clean was not saved, and the band
+     said All sent. So a save that was out when the screen locked is told here, once its person is back. The page gets
+     its answer first, with its words and its form. If a moment later no slip and nothing on the screen says so, the
+     slip does, by name (workNames()). One at a time, so each knows its own words. It counts as unsent until it is told:
+     locked again in that moment, it waits for the next PIN. A tally nobody typed (no names) is let go quietly, but
+     All sent does not follow it. Nothing is sent again.
+     A refusal behind the lock, under a sign-in that is gone, is told as Not saved and not as a right the person lacks
+     (Ask the head chef): it was refused while nobody was signed in. e.told: a page asks it for plain words */
+  var telling = null, TELL_WAIT = 250;
+  function tellNo(t) {
+    if (t.retired || telling && t.names.length) return;   // its turn comes when the one before is told (tellNext())
+    var gone = t.uid !== S.uid && !!t.error && t.error.code === 'permission-denied', told = { names: t.names, said: false };
+    var e = Object.assign({}, t.error, { message: t.error && t.error.message, told: told }, gone ? { code: 'invalid-argument' } : {});
+    t.retired = true; sendMiss++; if (bandSt === 'ok') bandHide();
+    function over() { t.tell = null; if (telling === t) telling = null; var i = writeTickets.indexOf(t); if (i >= 0) writeTickets.splice(i, 1); }
+    if (!t.names.length) { over(); t.reject(e); notifySent(); return; }
+    var before = noWords(); telling = t;
+    t.tell = function () {
+      if (!t.tell || writeTickets.indexOf(t) < 0) return;   // told, or let go by the next person (dropHeld())
+      // locked again: recoverWrites() asks after the next PIN
+      if (slipShut() || S.who !== t.person || S.pin !== t.pin) { if (telling === t) telling = null; return; }
+      over();
+      if (!told.said && noWords() <= before) { failed(lostAnswer(e) ? Object.assign({}, e, { unsure: true }) : e); draw(); }
+      notifySent(); tellNext();
+    };
+    t.reject(e); setTimeout(t.tell, TELL_WAIT);
+  }
+  // the next refused one of this person. Never sends: release() and settleAnswered() only give answers
+  function tellNext() { writeTickets.slice().forEach(function (t) { if (t.uid !== S.uid) settleAnswered(t); else if (t.phase === 'failed') t.release(); }); }
+  // how often the screen says that something was not saved, in a slip or on the page. Not saved yet is a form's own word
+  function noWords() {
+    return (Array.prototype.map.call(document.body.children, function (el) { return el.id === 'lk-live' ? '' : el.innerText || ''; }).join(' ')
+      .match(/\bnot saved\b(?! yet)|\bnot be saved\b|\bnothing was saved\b|\bcould not (?:save|sign|confirm|undo|remove|archive)\b/gi) || []).length;
   }
   /* The server's staff list is in: a saved copy without this person may have been there just when the answer came, so it
      waited (25 Dec 2026). Only saves of an earlier sign-in are asked again. Never recoverWrites() here: that sends */
@@ -1585,7 +1632,7 @@
   function installWriteRecovery(fs, raw) {
     function loginOnly(ref) { var path = ref && ref.path || ''; if (Array.isArray(path)) path = path.join('/'); return /\/(sessions|tries|staffpins|pinset)\//.test(path); }
     ['setDoc', 'updateDoc', 'deleteDoc'].forEach(function (method) {
-      fs[method] = function () { var args = Array.prototype.slice.call(arguments).map(function (v, i) { return i ? copyWrite(v) : v; }); if (loginOnly(args[0])) return raw[method].apply(raw, args); return recoverCommit(function () { return raw[method].apply(raw, args); }); };
+      fs[method] = function () { var args = Array.prototype.slice.call(arguments).map(function (v, i) { return i ? copyWrite(v) : v; }); if (loginOnly(args[0])) return raw[method].apply(raw, args); return recoverCommit(function () { return raw[method].apply(raw, args); }, null, null, [[method === 'deleteDoc' ? 'del' : method === 'updateDoc' ? 'upd' : 'set', args[0], args[1]]]); };
     });
     fs.writeBatch = function (db) {
       var ops = [], batch = {};
@@ -1594,7 +1641,7 @@
       // the error log's quiet writes (11 Dec 2026) go straight to the server: no write ticket, so an error record never
       // holds up a Sign out or a reload, never shows as Not sent, and a refused one never locks the screen
       function errorsOnly() { return ops.every(function (op) { var path = op[1][0] && op[1][0].path || ''; if (Array.isArray(path)) path = path.join('/'); return /^kitchens\/[^/]+\/errors\/[^/]+$/.test(path); }); }
-      batch.commit = function (context) { if (context && context.quiet && errorsOnly()) return commit(); return ops.every(function (op) { return loginOnly(op[1][0]); }) && !S.authed ? commit() : recoverCommit(commit, context); }; return batch;
+      batch.commit = function (context) { if (context && context.quiet && errorsOnly()) return commit(); return ops.every(function (op) { return loginOnly(op[1][0]); }) && !S.authed ? commit() : recoverCommit(commit, context, null, ops.map(function (op) { return [op[0] === 'delete' ? 'del' : op[0] === 'update' ? 'upd' : 'set', op[1][0], op[1][1]]; })); }; return batch;
     };
   }
   function track(pr) {
@@ -1650,7 +1697,7 @@
       // the signal is back and the last change is on its way (the strip waits 3 seconds before it says Not sent yet)
       if (mine && !offline && sendingNow()) { bandShow('wait'); return; }
       if (mine && !offline && missWait) return;   // a save just failed: its own words come first (track())
-      if (mine && !offline && !sendMiss) { bandShow('ok'); return; }
+      if (mine && !offline && !sendMiss && !slipBad()) { bandShow('ok'); return; }
       bandHide();
     } else if (bandSt === 'ok' && !(here && privateAccess())) bandHide();
   }
@@ -1769,7 +1816,8 @@
     // A guarded write uses a server transaction and requires a fresh user retry after failure.
     if (check) {
       if (!context.by || typeof fb.fs.runTransaction !== 'function') return Promise.reject({ code: 'unavailable' });
-      return keep(fb.fs.runTransaction(fb.db, function (tx) { return check(tx).then(function () { stage(tx); }); }, context.transactionOptions));
+      var asked = accessEpoch;
+      return keep(fb.fs.runTransaction(fb.db, function (tx) { return check(tx).then(function () { stage(tx); }); }, context.transactionOptions).catch(function (e) { if (quiet) throw e; return lateNo(e, asked, context, ops); }));
     }
     var b = fb.fs.writeBatch(fb.db);
     stage(b);
@@ -1806,6 +1854,14 @@
       });
     }
     return save;
+  }
+  // the server's own no, or a check stopped by the lock. A page's other codes (somebody else was first) are its answer
+  var TX_NO = ['permission-denied', 'unauthenticated', 'cancelled', 'unavailable', 'deadline-exceeded', 'aborted', 'internal', 'unknown', 'context', 'permission'];
+  // a checked save refused behind a lock: no answer for the page there. Like any refused save it waits for the same
+  // person's PIN and is told then (tellNo()). ops may be empty: context.say or your last change names it
+  function lateNo(e, asked, context, ops) {
+    if (asked === accessEpoch || S.who !== context.person || S.pin !== context.pin || TX_NO.indexOf(e && e.code) < 0) throw e;
+    return recoverCommit(null, context, null, ops.length ? ops : [['set', { path: 'kitchens/x/none/x' }, {}]], e);
   }
   function writeParts(op) { var path = op && op[1] && op[1].path; return typeof path === 'string' ? path.split('/') : path || []; }
   /* The rules also refuse what another device has just done: the same trip confirmed, the same cancellation cleared, the
@@ -1906,6 +1962,37 @@
     var kinds = main.length ? main : side;
     kinds = kinds.filter(function (k) { return !kinds.some(function (lead) { return (KIND_WITH[lead] || []).indexOf(k) >= 0; }); });
     return kinds.length === 1 ? kinds[0] : kinds.length ? 'mixed' : 'other';
+  }
+  /* What the person who made a save calls it, for the slip of one refused behind a lock (tellNo()): the words of its
+     lines, else the kind of work. Taken when it is sent, while the list is still on the screen. None for a tally. Never
+     a person's name. A save whose record does not hold its words gives them in the context (say). */
+  var KIND_SAY = { booking: 'the function', 'function sent': 'the Sent tick', 'prep line': 'the prep line', 'prep tick': 'the prep tick', 'order line': 'the order line',
+    wastage: 'the wastage', transfer: 'the transfer', delivery: 'the delivery', 'batch label': 'the batch label', recipe: 'the recipe', drawing: 'the drawing', minutes: 'the minutes',
+    guide: 'the guide', ping: 'the shift ping', mail: 'the kitchen mail', 'to-do': 'the to-do job', team: 'the team', shift: 'the shift', 'close check': 'the close check',
+    cleaning: 'the clean', cooling: 'the cooling', 'prep standard': 'the prep standard', suggestion: 'the suggestion', drinks: 'the drinks', 'supplier order tick': 'the supplier order tick',
+    setting: 'the setting', 'cancellation clear': 'the cleared function' };
+  function workNames(ops, context) {
+    try {
+      var work = ops.filter(function (op) { return savesWork(op) && ['change mark', 'section tally'].indexOf(saveKind([op])) < 0; }), out = [];
+      if (!work.length) return [];
+      if (context && context.say) return [context.say];
+      var kind = saveKind(work), lead = work.filter(function (op) { return saveKind([op]) === kind; });
+      (lead.length ? lead : work).forEach(function (op) { var t = opWords(op); if (t && out.indexOf(t) < 0) out.push(t); });
+      if (out.length > 6) out = out.slice(0, 6).concat((out.length - 6) + ' more');
+      return out.length ? out : [KIND_SAY[kind] || 'your last change'];
+    } catch (e) { return ['your last change']; }
+  }
+  function opWords(op) {
+    var parts = writeParts(op), col = parts[2], data = op[2] || {}, id = parts[5] || parts[3], words = '';
+    if (col === 'minutes' && parts[4] === 'signs') return 'your signature on the minutes';
+    if (col === 'team') return 'the team for ' + tmPlanDate(parts[3]);
+    if (['days', 'orders', 'waste', 'transfers', 'todos', 'notes', 'directnotes', 'mail', 'cleaningTasks'].indexOf(col) >= 0) words = data.text;
+    else if (col === 'functions' && parts.length === 4) words = data.name;
+    else if (col === 'guides' && parts.length === 4) words = data.title;
+    if (words) return String(words).trim();
+    var x = (col === 'days' ? S.items : col === 'orders' ? (S.ordLines || []).concat(S.ordAll || []) : col === 'waste' ? S.wLines : col === 'transfers' ? (S.xLines || []).concat(S.xOpen || []) : col === 'todos' ? [tdFind(id)] : [])
+      .filter(function (y) { return y && y.id === id && (!y.date || !parts[5] || y.date === parts[3]); })[0];
+    return x && x.text ? String(x.text).trim() : '';
   }
   /* A long list of writes (a rollover, a big merge) goes in batches of 400, one after the other, so nothing past the
      first 400 is dropped (a Firestore batch holds 500 writes). */
@@ -3379,7 +3466,7 @@
   function dropHeld(done) {
     holdNote(6);
     writeTickets.slice().forEach(function (t) {
-      if (t.retired) return; t.retired = true; writeTickets.splice(writeTickets.indexOf(t), 1);
+      if (t.retired && !t.tell) return; t.retired = true; t.tell = null; if (telling === t) telling = null; writeTickets.splice(writeTickets.indexOf(t), 1);
       if (t.phase === 'acked' && !t.look) t.resolve(); else t.reject({ code: 'cancelled', definite: true, terminalWork: true, dropped: true });
     });
     putAway('Cooling', function () { if (coolingController && coolingController.drop) coolingController.drop(); });
@@ -3426,7 +3513,7 @@
      proof) and helpers as the prep pages, so the rules and the "Not sent" handling are the same. */
   function bookApi() {
     return {
-      identity: stableIdentity, workLock: workLock, writeContext: writeContext, draftMine: draftMine, draftStays: draftStays, draftSlot: draftSlot, handOver: handOver,
+      identity: stableIdentity, person: slipOwner, workLock: workLock, writeContext: writeContext, draftMine: draftMine, draftStays: draftStays, draftSlot: draftSlot, handOver: handOver,
       ready: function () { return sdk().then(function () { return fb; }); },
       W: W, docRef: docRef, colRef: colRef,
       fs: function () { return fb.fs; }, db: function () { return fb.db; },
@@ -3686,7 +3773,7 @@
       if (saved) return saved;
       validReply();
       var event = { day: day, task: task.id, occurrence: id, version: data.version, action: action, at: fb.fs.serverTimestamp(), by: context.by, snapshot: data };
-      return W([['set', docRef('cleaningDone', id), data], ['set', docRef('cleaningActions', id + '_v' + data.version), event]], context).then(function () {
+      return W([['set', docRef('cleaningDone', id), data], ['set', docRef('cleaningActions', id + '_v' + data.version), event]], Object.assign({ say: task.text }, context)).then(function () {
         delete cleaningActionAttempts[id]; return Object.assign({}, data, { id: id });
       }, function (error) {
         if (identity === stableIdentity() && error && ['permission-denied', 'cancelled', 'invalid-argument'].indexOf(error.code) < 0) cleaningActionAttempts[id] = { identity: identity, data: data, action: action, signature: signature };
@@ -3795,7 +3882,7 @@
   function cleaningArchive(task) {
     if (!cleaningChef() || !canW()) return Promise.reject(cleaningError('permission-denied'));
     if (!task || !/^[a-zA-Z0-9_-]{1,80}$/.test(task.id) || task.until !== CLEAN_OPEN || task.from > T.at(shift(dayNow(), 1))) return Promise.reject(cleaningError('stale'));
-    var context = writeContext(), until = T.at(shift(dayNow(), 1));
+    var context = Object.assign(writeContext(), { say: task.text }), until = T.at(shift(dayNow(), 1));
     return W([['upd', docRef('cleaningTasks', task.id), { until: until, next: '' }]], context).then(function () { return Object.assign({}, task, { until: until, next: '', by: context.by }); });
   }
   function cleaningTick(task, day, current, workerId) {
@@ -3803,7 +3890,7 @@
     var worker = ptPerson(workerId), recorder = me(), id = day + '_' + task.id;
     if (!worker || (!shared() && workerId !== S.who) || !recorder) return Promise.reject(cleaningError('permission-denied'));
     if (current && (current.id !== id || current.task !== task.id || current.day !== day || current.done || !Number.isInteger(current.version))) return Promise.reject(cleaningError('stale'));
-    var context = writeContext(), record = { day: day, task: task.id, version: current ? current.version + 1 : 1, done: true, doneAt: now(), doneById: context.by, doneBy: recorder.name, workerId: worker.id, worker: worker.name, by: context.by };
+    var context = Object.assign(writeContext(), { say: task.text }), record = { day: day, task: task.id, version: current ? current.version + 1 : 1, done: true, doneAt: now(), doneById: context.by, doneBy: recorder.name, workerId: worker.id, worker: worker.name, by: context.by };
     return W([['set', docRef('cleaningDone', id), record]], context).then(function () { return Object.assign({}, record, { id: id }); });
   }
   function cleaningCanUndo(record) { return !!(cleaningTickOK() && record && record.done && record.day === dayNow() && record.doneById === S.who && now() >= record.doneAt && now() - record.doneAt < 120000); }
@@ -3825,7 +3912,7 @@
     return sec ? { id: sec.id, name: sec.name, service: last.name } : null;
   }
   function cleaningApi() {
-    return { allowed: cleaningOK, chef: cleaningChef, permissionsReady: cleaningPermissionsReady, canTick: cleaningTickOK, identity: stableIdentity, context: cleaningContext,
+    return { allowed: cleaningOK, chef: cleaningChef, permissionsReady: cleaningPermissionsReady, canTick: cleaningTickOK, identity: slipOwner, context: cleaningContext,
       shared: shared, workers: function () { return ptPeople().map(function (p) { return { id: p.id, name: p.name }; }); }, recent: hereGet,
       checkers: function () { return ptPeople().filter(function (p) { return cleaningCanCheck(p.id); }).map(function (p) { return { id: p.id, name: p.name }; }); }, canCheck: cleaningCanCheck,
       sections: secList, section: mySecNow, screenSection: screenSection, dishy: cleaningDishy,
@@ -4175,6 +4262,7 @@
         return track(Promise.resolve(sessP).then(function () {
           check(); var by = wBy();
           if (!by) throw { code: 'permission' };
+          var context = Object.assign({ say: 'the supplier change' }, writeContext()), asked = accessEpoch;
           return fs.runTransaction(db, function (tx) {
             check();
             var guarded = { get: function (ref) { check(); return tx.get(ref); },
@@ -4182,7 +4270,7 @@
               update: function (ref, data) { check(); return tx.update(ref, preserve ? data : Object.assign({}, data, { by: by })); },
               delete: function (ref) { check(); return tx.delete(ref); } };
             return fn(guarded, by);
-          });
+          }).catch(function (e) { return lateNo(e, asked, context, []); });
         }));
       },
       changed: function (hint) {
@@ -12774,7 +12862,7 @@ if (list.length) sg('oreg', 's');
   function rvDraft(page, day) {
     day = day || rvDay(page);
     var r = page ? rvPages[day] : rvAdmin;
-    return r && r.identity === stableIdentity() && r.day === day ? r : null;
+    return r && r.identity === slipOwner() && r.day === day ? r : null;
   }
   function rvClear(page) {
     if (page) {
@@ -12793,7 +12881,7 @@ if (list.length) sg('oreg', 's');
     return Object.keys(rvPages).filter(function (day) { return day < today && rvKeep(rvDraft(true, day)); }).sort().reverse();
   }
   function rvPageDirty() {
-    var lock = workLock(), identity = lock ? lock.identity : stableIdentity();
+    var identity = slipOwner();   // a lock keeps the person
     return Object.keys(rvPages).some(function (day) { return rvPages[day].identity === identity && rvKeep(rvPages[day]); });
   }
   function rvShowDay(day) {
@@ -12814,7 +12902,7 @@ if (list.length) sg('oreg', 's');
     if (page && day !== dayNow() && !rvEarlier && !rvKeep(r)) { draw(); return; }
     if (!r) {
       if (page && (day !== dayNow() || S.wReviewFor !== day || !S.wReview)) { draw(); return; }
-      r = { day: day, identity: stableIdentity(), base: page ? S.wReview : rvOf(day) };
+      r = { day: day, identity: slipOwner(), base: page ? S.wReview : rvOf(day) };
       if (page) { svStop(rvKey(true, day)); rvPages[day] = r; }
       else { rvClear(false); rvAdmin = r; }
     }
@@ -12872,7 +12960,7 @@ if (list.length) sg('oreg', 's');
     var context = writeContext(), epoch = accessEpoch, ref = wDay(d), p = me(), role = p && p.role;
     var v = { avoidable: rvWord(r.avoidable == null ? expected.avoidable : r.avoidable),
       change: rvWord(r.change == null ? expected.change : r.change), reviewBy: p ? p.name : 'Head chef', reviewAt: now() };
-    function sameDraft() { return rvDraft(page, d) === r && stableIdentity() === context.identity; }
+    function sameDraft() { return rvDraft(page, d) === r; }
     function visible() { return sameDraft() && rvHere(page, d, rvSheetVersion) && rvAllowed(page); }
     function sameSession() {
       var person = me();
@@ -14670,7 +14758,9 @@ if (list.length) sg('oreg', 's');
     return '<div class="p-admin p-notes-page"><h2 class="p-h" id="rtitle" tabindex="-1">Shift pings</h2>' + notesEditorHTML() + '</div>';
   }
   function saveNote() {
-    var f = S.nf, epoch = accessEpoch;
+    var f = S.nf, author = slipOwner();
+    // the answer goes by the person, not the device's sign-in or a lock since, so Saving... always ends (25 Dec 2026)
+    function gone() { return author !== slipOwner() || !!workLock(); }
     // nothing changed: nothing saved, and the page drawn again, so a button left on goes off (29 Oct 2026)
     if (!f || S.nSaving || svHeld('n') || !fb) return; if (nfSame()) { draw(); return; }
     var text = f.text.replace(/\s+$/g, '').replace(/^\s+/g, ''), start = f.start, until = nfUntil(f), re = /^\d{4}-\d{2}-\d{2}$/;
@@ -14692,14 +14782,14 @@ if (list.length) sg('oreg', 's');
     // Saving... is on the button only (4 Nov 2026: it showed again under it)
     S.nSaving = true; S.nMsg = ''; svStart('n'); draw();
     sset(ref, data, !!f.id).then(function () {
-      if (epoch !== accessEpoch) return;
+      if (gone()) return;
       if (noteOn(data, t) || (was && noteOn(was, t))) { markPings(); noteJust((f.to ? 'direct/' : '') + ref.id, nk); }
       // Saved on the button for 1.2 s (saved as it stands, so leaving asks nothing), then the editor closes as before;
       // the list is read again straight away, as before. Words typed meanwhile keep it open as a change to this ping
       var saved = JSON.stringify(f), sid = f.id || (f.to ? 'direct/' : '') + ref.id;
       S.nSaving = false; if (S.nf === f) S.nfSnap = saved;
       svDone('n', S.nf === f && S.nOpen, function () {
-        if (epoch !== accessEpoch) return;
+        if (gone()) return;
         if (S.nf === f && nfDirty()) { var was = JSON.parse(saved); f.id = was.id = sid; S.nfSnap = JSON.stringify(was); }
         else if (S.nf === f) { S.nf = nfNew(); S.nOpen = false; }
         // the ping's own words, short (the consistency sweep, step 3, 20 Nov 2026); msgHTML() escapes them. Removed. stays unnamed
@@ -14707,7 +14797,7 @@ if (list.length) sg('oreg', 's');
       });
       loadNotes(true); draw();
     }, function (e) {
-      if (epoch !== accessEpoch) return;
+      if (gone()) return;
       S.nSaving = false; S.nMsg = errMsg(e && e.code === 'permission-denied' ? 'Not saved. Only the head chef and the sous chefs write pings. If you are one, sign in again with your PIN.' : 'Could not save. Check the connection and try again.');
       svFail('n', S.nf === f && S.nOpen, function () { S.nMsg = ''; }); draw();
     });
@@ -20655,7 +20745,7 @@ if (list.length) sg('oreg', 's');
     tmUi = v.ui || { shifts: 0, sections: 0, people: {}, batch: false, overview: false };
   }
   function tmPlanInit() {
-    var owner = stableIdentity();
+    var owner = slipOwner();   // the person's: a new device sign-in keeps their drafts. A hand-over clears them (leave())
     if (tmPlan.owner && tmPlan.owner !== owner) tmReset();
     if (!tmPlan.day) { tmPlan.day = dayNow(); tmPlan.owner = owner; }
     if (tmPlan.epoch !== accessEpoch) {
@@ -22260,7 +22350,7 @@ if (list.length) sg('oreg', 's');
   function tmRsSaveAll() {
     if (!tmRsOK() || !tmRs || tmRs.st !== 'done' || svOf('t') === 'busy' || svOf('rs') === 'busy' || tmLastBusy) return;
     tmPlanKeep();
-    var job = tmRs, mine = tmPlan, identity = stableIdentity(), t = now(), today = dayNow(), list = tmRsDrafts(), ops = [];
+    var job = tmRs, mine = tmPlan, author = slipOwner(), t = now(), today = dayNow(), list = tmRsDrafts(), ops = [];
     if (!list.length) return;
     // Dishy picked fairly (6 Dec 2026), day by day in date order, each counting the days before it; read first
     list = list.slice().sort();
@@ -22269,7 +22359,7 @@ if (list.length) sg('oreg', 's');
       job.dishyRead = 1; svStart('rs'); job.saveMsg = ''; draw();
       tmDishyLoad(list[0], list[list.length - 1]).then(function (h) { return h; }, function () { return null; }).then(function (h) {
         svStop('rs'); job.dishyRead = 0;
-        if (tmRs !== job || tmPlan !== mine || identity !== stableIdentity() || accessEpoch !== epoch) { draw(); return; }
+        if (tmRs !== job || tmPlan !== mine || author !== slipOwner() || accessEpoch !== epoch) { draw(); return; }
         job.dishyRead = 1; job.dishyH = h || false; tmRsSaveAll(); job.dishyRead = 0;
       });
       return;
@@ -22285,7 +22375,7 @@ if (list.length) sg('oreg', 's');
     var named = list.map(function (d) { return parseYmd(d).toLocaleDateString('en-AU', { weekday: 'short', day: 'numeric' }); }).join(', ');
     svStart('rs'); job.saveMsg = ''; draw();
     W(ops).then(function () {
-      if (tmPlan !== mine || identity !== stableIdentity()) return;
+      if (tmPlan !== mine || author !== slipOwner()) return;
       list.forEach(function (d, i) {
         var e = tmPlanEntry(d), data = ops[i][2], clean = teamClean(Object.assign({ by: tmMe() }, data), d);
         e.f.ok = tmOkStamp(e.f.ok, t); tmOffStamped(e.f, t);
@@ -22301,7 +22391,7 @@ if (list.length) sg('oreg', 's');
       }
       svDone('rs', true, function () {}); draw(); tmPaint();
     }, function (e) {
-      if (tmPlan !== mine || identity !== stableIdentity()) return;
+      if (tmPlan !== mine || author !== slipOwner()) return;
       svFail('rs', true);
       undo.forEach(function (u) { tmDishyUndo(u[0], u[1]); });
       var refused = e && e.code === 'permission-denied';
@@ -22371,12 +22461,12 @@ if (list.length) sg('oreg', 's');
     if (!tmDirty()) { draw(); return; }
     if (!tmDishyOpen(tmf).length) { teamSaveNow(okBefore, { said: '', picked: [] }); return; }
     // Dishy picked fairly (6 Dec 2026): who did dishes is read first; a failed read saves the team without it
-    var f = tmf, mine = tmPlan, identity = stableIdentity(), epoch = accessEpoch;
+    var f = tmf, mine = tmPlan, author = slipOwner(), epoch = accessEpoch;
     svStart('t'); tmMsg = ''; tmAssignMsg = ''; draw();
     tmDishyLoad(f.day, f.day).then(function (h) { return h; }, function () { return null; }).then(function (h) {
-      if (tmPlan !== mine || identity !== stableIdentity() || accessEpoch !== epoch || tmf !== f || !tmPlanEditable()) {
+      if (tmPlan !== mine || author !== slipOwner() || accessEpoch !== epoch || tmf !== f || !tmPlanEditable()) {
         svStop('t');
-        if (tmPlan === mine && identity === stableIdentity()) { tmPlanEntry(f.day).msg = errMsg('Team for ' + tmPlanDate(f.day) + ' not saved. Open it and tap Save again.'); if (tmf === f) tmMsg = tmPlanEntry(f.day).msg; }
+        if (tmPlan === mine && author === slipOwner()) { tmPlanEntry(f.day).msg = errMsg('Team for ' + tmPlanDate(f.day) + ' not saved. Open it and tap Save again.'); if (tmf === f) tmMsg = tmPlanEntry(f.day).msg; }
         draw(); return;
       }
       teamSaveNow(okBefore, h ? tmDishyFill(f, h) : { said: TM_DISHY_FAIL, picked: [] });
@@ -22384,7 +22474,7 @@ if (list.length) sg('oreg', 's');
   }
   function teamSaveNow(okBefore, dishy) {
     var dishySaid = dishy.said;
-    var keep = tmf, mine = tmPlan, entry = tmPlanEntry(keep.day), identity = stableIdentity(), t = now(), v = keep.base + 1;
+    var keep = tmf, mine = tmPlan, entry = tmPlanEntry(keep.day), author = slipOwner(), t = now(), v = keep.base + 1;
     // the accepted short times (16 Nov 2026), Dishy (5 Dec 2026) and Off today (8 Dec 2026), each only when there are
     // some: every save keeps them, so a Save of sections never drops the day's Dishy or who is off
     var d = tmRecord(keep, keep.day, t);
@@ -22402,7 +22492,7 @@ if (list.length) sg('oreg', 's');
     if (current) { ops.push(['set', cfgDoc(), { pastEdit: { t: t } }, true]); tmOwn = t; }
     svStart('t'); tmMsg = ''; tmAssignMsg = ''; draw();
     W(ops).then(function () {
-      if (tmPlan !== mine || identity !== stableIdentity()) return;
+      if (tmPlan !== mine || author !== slipOwner()) return;
       var clean = teamClean(Object.assign({ by: tmMe() }, d), d.day);
       entry.rec = clean; entry.st = 'ok'; entry.checkedAt = Date.now();
       keep.ok = tmOkStamp(keep.ok, t); tmOffStamped(keep, t);
@@ -22413,7 +22503,7 @@ if (list.length) sg('oreg', 's');
       }
       var n = Object.keys(people_).length;
       var finish = function (noticeFailed) {
-        if (tmPlan !== mine || identity !== stableIdentity()) return;
+        if (tmPlan !== mine || author !== slipOwner()) return;
         entry.msg = 'Team for ' + tmPlanDate(d.day) + ' saved at ' + clock(t) + ': ' + (n ? n + (n === 1 ? ' person' : ' people') + ' on.' : 'nobody on, so the day reads as Not set.') + (unset.length ? ' Still no section: ' + unset.slice(0, 6).join(', ') + (unset.length > 6 ? ' and ' + (unset.length - 6) + ' more' : '') + '.' : '') + (offRoster.length ? ' Not on the roster: ' + offRoster.slice(0, 6).join(', ') + (offRoster.length > 6 ? ' and ' + (offRoster.length - 6) + ' more' : '') + '.' : '') +
           (okNew.length ? ' Accepted for the chefs: ' + okNew.map(function (o) { return o.low + ' on, ' + o.n + ' needed, ' + tmHHMM(o.from) + ' to ' + tmHHMM(o.to); }).join('; ') + '.' : '') +
           (okGone.length ? ' Acceptance undone: ' + okGone.map(function (o) { return tmHHMM(o.from) + ' to ' + tmHHMM(o.to); }).join(', ') + '.' : '') +
@@ -22426,7 +22516,7 @@ if (list.length) sg('oreg', 's');
         // have read this newly current day as unset. A notification failure cannot undo the confirmed plan save.
         var stampAt = now(); tmOwn = stampAt;
         W([['set', cfgDoc(), { pastEdit: { t: stampAt } }, true]]).then(function () {
-          if (tmPlan !== mine || identity !== stableIdentity()) return;
+          if (tmPlan !== mine || author !== slipOwner()) return;
           if (tm.day === d.day) tm.stamp = stampAt;
           finish(false);
         }, function () { finish(true); });
@@ -22434,21 +22524,21 @@ if (list.length) sg('oreg', 's');
       }
       finish(false);
     }, function (e) {
-      if (tmPlan !== mine || identity !== stableIdentity()) return;
+      if (tmPlan !== mine || author !== slipOwner()) return;
       tmDishyUndo(keep, dishy);
       svFail('t', tmf === keep, true);
       if (e && e.code === 'permission-denied' && tmCanRead()) {
         // One named read only after a refused save distinguishes a newer version from a lost session.
         var epoch = accessEpoch;
         fb.fs.getDocFromServer(docRef('team', d.day)).then(function (sn) {
-          if (tmPlan !== mine || identity !== stableIdentity() || accessEpoch !== epoch) return;
+          if (tmPlan !== mine || author !== slipOwner() || accessEpoch !== epoch) return;
           var x = sn.exists() ? teamClean(sn.data(), d.day) : null;
           if (x && x.v >= v) entry.msg = errMsg('Not saved: ' + (x.by ? mnName(x.by) : 'another chef') + ' saved the team for ' + tmPlanDate(d.day) + ' at ' + clock(x.upd) + '. Your changes are still here. Tap Refresh to start from theirs.');
           else { entry.msg = errMsg('Not saved for ' + tmPlanDate(d.day) + '. Check your PIN and the signal, then try again.'); failed(e); }
           if (tmf === keep) tmMsg = entry.msg;
           draw();
         }, function () {
-          if (tmPlan !== mine || identity !== stableIdentity() || accessEpoch !== epoch) return;
+          if (tmPlan !== mine || author !== slipOwner() || accessEpoch !== epoch) return;
           entry.msg = errMsg('Not saved for ' + tmPlanDate(d.day) + '. Check the signal, then try again.'); if (tmf === keep) tmMsg = entry.msg; draw();
         });
         return;
