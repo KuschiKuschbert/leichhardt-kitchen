@@ -11,6 +11,42 @@ const extra = {
   [key('staffpins', 'head')]: { hash: L.sha('lk:head:4444') }
 };
 
+
+// The head chef's own admin save, answered behind the lock (25 Dec 2026): Google opens while it waits, PIN and grant still needed
+const run = async (p, ms) => { await p.clock.runFor(ms); await L.settle(p, 300); };
+const swap = (p, uid) => p.evaluate(async id => { const fb = await LK_PREP.book().ready(); await fb.au.updateCurrentUser(fb.auth, { uid: id, isAnonymous: true }); }, uid);
+const peek = p => p.evaluate(async () => ({ unsent: LK_PREP.unsent(), rec: LK_PREP.blockedRecorder(), inside: LK_PREP.privateAccess(), level: LK_PREP.state.level, google: !!(await LK_PREP.book().ready()).ownerAuth.currentUser,
+  slip: [...document.querySelectorAll('.p-toast')].map(e => e.innerText).join(' ').replace(/\s+/g, ' ') }));
+const answeredAdmin = async p => {
+  await L.waitFor(p, () => LK_PREP.privateAccess() && !LK_PREP.unsent());
+  await p.evaluate(async () => {
+    const book = LK_PREP.book(), fb = await book.ready(); __fake.mode = 'hold';
+    book.W([['set', fb.fs.doc(fb.db, 'kitchens', LK_PREP.state.pin, 'daily', 'head-answered-example'), { example: fb.fs.increment(1) }, true]]);
+  });
+  await L.waitFor(p, () => LK_PREP.unsent(), null, 4000);
+  await p.evaluate(() => LK_PREP.nightLock()); await run(p, 300);
+  await p.evaluate(() => { __fake.mode = 'ok'; __fake.release(); }); await run(p, 300);
+};
+const typePin = async (p, v) => { await p.evaluate(() => { location.hash = '#/prep'; }); await run(p, 400); if (!await p.$('#pf1')) return; await p.fill('#pf1', ''); await p.fill('#pf1', v); await run(p, 1500); };
+const googleTap = async p => { await p.evaluate(() => { location.hash = '#/admin'; }); await run(p, 400); const b = p.locator('[data-p="signin"]'); if (await b.count()) await b.click(); await run(p, 1200); };
+const headPart = async (b, name, fn) => {
+  const p = await L.open(b, '#/admin', { admin: true, who: 'head', deviceMode: 'shared', wait: 1400, extra });
+  try { await fn(p, name + ': '); ok(!p.errors.length, name + ': no page errors ' + p.errors.join(' | ')); }
+  catch (e) { ok(false, name + ': ' + String(e.message || e).split('\n')[0]); }
+  await p.context().close();
+};
+const settledAfterGoogle = async (p, at, pinFirst) => {
+  const s = await peek(p);
+  ok(s.google && !/Not sent yet/.test(s.slip), at + 'Google opens while the head chef\'s own old save waits ' + JSON.stringify(s));
+  ok(pinFirst ? !s.unsent : s.unsent, at + (pinFirst ? 'the PIN was typed, so Google and its grant finish it ' : 'Google alone settles nothing ') + JSON.stringify(s));
+  if (!pinFirst) await typePin(p, '4444');
+  const n = await p.evaluate(() => __fake.writes.filter(x => JSON.stringify(x).includes('head-answered-example')).length);
+  const t = await peek(p);
+  ok(!t.unsent && t.inside && t.level === 'owner', at + 'after the PIN and the grant nothing waits ' + JSON.stringify(t));
+  ok(n === 1, at + 'the save is not sent again (' + n + ' sends)');
+  ok(await p.evaluate(() => LK_PREP.signOut(true)) !== false, at + 'and Sign out works');
+};
+
 async function deniedUntilBoundary(p, admin) {
   await L.waitFor(p, () => LK_PREP.privateAccess() && !LK_PREP.unsent());
   await p.evaluate(async admin => {
@@ -84,6 +120,32 @@ async function deniedUntilBoundary(p, admin) {
     ok(saved && saved.by === 'ann' && saved.qty === '2 tubs', 'the staff payload can still recover through its own original PIN');
     ok(!p.errors.length, 'staff recovery guard has no browser errors ' + p.errors.join(' | '));
   } catch (error) { ok(false, 'staff recovery guard: ' + String(error.message || error).split('\n')[0]); }
+  if (p) await p.context().close();
+
+  await headPart(browser, 'old save, new sign-in, Google first', async (p, at) => {
+    await answeredAdmin(p); await swap(p, 'anon-new'); await run(p, 1200);
+    await googleTap(p); await settledAfterGoogle(p, at);
+  });
+  await headPart(browser, 'old save, new sign-in, PIN first', async (p, at) => {
+    await answeredAdmin(p); await swap(p, 'anon-new'); await run(p, 1200);
+    await typePin(p, '4444'); const k = await peek(p); ok(k.inside && k.unsent, at + 'the PIN is typed first and the old save still waits ' + JSON.stringify(k)); await googleTap(p); await settledAfterGoogle(p, at, true);
+  });
+  await headPart(browser, 'old save, same sign-in, PIN first', async (p, at) => {
+    await answeredAdmin(p);
+    await typePin(p, '4444'); const k = await peek(p); ok(k.inside && k.unsent, at + 'the PIN is typed first and the old save still waits ' + JSON.stringify(k)); await googleTap(p); await settledAfterGoogle(p, at, true);
+  });
+  // another person's held save: Google does not get past it
+  try {
+    p = await L.open(browser, '#/prep', { who: 'ann', deviceMode: 'shared', wait: 1400, extra });
+    await p.evaluate(() => { __fake.mode = 'hold'; }); await p.fill('#p-text', 'Pickled quokka'); await p.keyboard.press('Enter');
+    await L.waitFor(p, () => LK_PREP.unsent(), null, 4000);
+    await p.evaluate(() => LK_PREP.nightLock()); await run(p, 300);
+    await p.evaluate(() => { __fake.mode = 'ok'; __fake.release(); }); await run(p, 300);
+    await swap(p, 'anon-new'); await run(p, 1200);
+    await googleTap(p); const s = await peek(p);
+    ok(!s.google && s.unsent && s.rec === 'ann' && /Not sent yet/.test(s.slip), 'Ann\'s old save: Google does not open past it ' + JSON.stringify(s));
+    ok(!p.errors.length, 'Ann\'s old save: no page errors ' + p.errors.join(' | '));
+  } catch (error) { ok(false, 'Ann\'s old save: ' + String(error.message || error).split('\n')[0]); }
   if (p) await p.context().close();
   await browser.close(); L.report(R);
 })().catch(error => { console.error(error); process.exit(1); });
