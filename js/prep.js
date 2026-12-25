@@ -447,7 +447,7 @@
         if (!cached && !(snap.metadata && snap.metadata.hasPendingWrites) && Array.isArray(S.config.staffIds)) {
           S.canonicalSerial = (S.canonicalSerial || 0) + 1;
           S.canonicalAccess = { pin: S.pin, uid: S.uid, serial: S.canonicalSerial, staffIds: S.config.staffIds.slice(), headId: S.config.headId };
-          Promise.resolve().then(settleRevokedWrites);
+          Promise.resolve().then(settleRevokedWrites).then(settleEarlier);
         }
         S.configState = 'ok'; resume();
         if (S.shiftNext && S.picking) { var sn = S.shiftNext; setTimeout(function () { if (S.shiftNext === sn && S.picking) shiftGo(sn); }, 0); }
@@ -1571,6 +1571,9 @@
     if (t.retired || t.atomicRefusal || t.phase !== 'acked' && t.phase !== 'failed' || S.who !== t.person || S.pin !== t.pin || !S.authed || !canW() || !privateAccess() || t.admin && !ownerHere()) return;
     t.retired = true; writeTickets.splice(writeTickets.indexOf(t), 1); if (t.phase === 'acked') t.resolve(); else t.reject(t.error); notifySent();
   }
+  /* The server's staff list is in: a saved copy without this person may have been there just when the answer came, so it
+     waited (25 Dec 2026). Only saves of an earlier sign-in are asked again. Never recoverWrites() here: that sends */
+  function settleEarlier() { writeTickets.slice().forEach(function (t) { if (t.uid !== S.uid) settleAnswered(t); }); }
   // everything sent: the chef hat's Sign out (lk-sent), and the signal band's All sent (bandSync())
   function notifySent() { if (!pending && !writeTickets.length && !missWait) { try { window.dispatchEvent(new Event('lk-sent')); } catch (e) {} bandSync(); } }
   function installWriteRecovery(fs, raw) {

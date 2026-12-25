@@ -27,6 +27,13 @@ const answer = async (p, code) => { await p.evaluate(c => { __fake.mode = 'ok'; 
 // every part of a guide that went out, in order: its page number and version, then the guide's own record and its pages
 const parts = p => p.evaluate(() => __fake.writes.flat().map(w => { const m = /\/guides\/[^/]+(?:\/pages\/([^/]+))?$/.exec(w.path); return !m ? '' : m[1] ? 'page ' + m[1] + (w.kind === 'delete' ? ' off' : ' v' + w.data.v + (w.data.n === +m[1] ? '' : ' n' + w.data.n)) : 'guide v' + w.data.v + ' of ' + w.data.pages; }).filter(Boolean).join(', '));
 
+// the page's own staff list without Ann, whatever the server says, until listBack()
+const without = p => p.evaluate(() => {
+  const S = LK_PREP.state, less = v => v && v.staffIds ? Object.assign({}, v, { staffIds: v.staffIds.filter(x => x !== 'ann') }) : v; let c = less(S.config);
+  Object.defineProperty(S, 'config', { configurable: true, get: () => c, set: v => { c = less(v); } });
+});
+const listBack = p => p.evaluate(() => { const S = LK_PREP.state; Object.defineProperty(S, 'config', { configurable: true, writable: true, enumerable: true, value: S.config }); });
+
 (async () => {
   const b = await L.start();
   const only = process.env.ONLY;
@@ -137,10 +144,7 @@ const parts = p => p.evaluate(() => __fake.writes.flat().map(w => { const m = /\
       const n = await sent(p, 'Pickled kiwi');
       await swap(p, 'anon-new'); await run(p, 1200); await pin(p, '2222'); let s = await look(p); ok(s.inside && s.unsent, at + 'she is in again, and the look is still out ' + JSON.stringify(s));
       const off = () => p.evaluate(k => { const c = __fake.dump()[k]; __fake.write(k, Object.assign({}, c, { staffIds: c.staffIds.filter(x => x !== 'ann') })); }, key('config', 'main'));
-      if (first) await p.evaluate(() => {
-        const S = LK_PREP.state, less = v => v && v.staffIds ? Object.assign({}, v, { staffIds: v.staffIds.filter(x => x !== 'ann') }) : v; let c = less(S.config);
-        Object.defineProperty(S, 'config', { configurable: true, get: () => c, set: v => { c = less(v); } });
-      }); else await off();
+      if (first) await without(p); else await off();
       await run(p, 300);
       s = await look(p); ok(!s.inside && s.unsent, at + 'off the list: she reads nothing any more ' + JSON.stringify(s));
       await run(p, 9000); s = await look(p); const words = () => p.evaluate(() => document.body.innerText + [...document.querySelectorAll('input,textarea')].map(e => e.value).join(' '));
@@ -151,6 +155,18 @@ const parts = p => p.evaluate(() => __fake.writes.flat().map(w => { const m = /\
       s = await look(p); ok(!s.unsent && !s.rec && !s.inside, at + 'Not me lets it go ' + JSON.stringify(s));
       await p.locator('.p-name[data-id="bo"]').click(); await run(p, 300); await pin(p, '3333'); await goPrep(p); s = await look(p);
       ok(s.who === 'bo' && s.inside && !s.unsent && !/Pickled kiwi/.test(s.slip) && await sent(p, 'Pickled kiwi') === n, at + 'Bo gets in, and it is not sent again ' + JSON.stringify(s));
+    });
+    // an old copy of the list missed her just when the answer came. The server's own list then has her, or it has not
+    for (const gone of [false, true]) await part('old staff list, ' + (gone ? 'really gone' : 'back again'), {}, async (p, at) => {
+      await add(p, 'Pickled kiwi'); await p.evaluate(() => { __fake.stall = /\/items\//; }); await answer(p, 'unavailable'); const n = await sent(p, 'Pickled kiwi');
+      await swap(p, 'anon-new'); await run(p, 1200); await pin(p, '2222'); let s = await look(p); ok(s.inside && s.unsent, at + 'she is in again, and the look is still out ' + JSON.stringify(s));
+      await without(p); await run(p, 9000); s = await look(p); ok(!s.inside && s.unsent && !s.lock && !/kiwi/.test(s.slip), at + 'not on the list, so the answer waits ' + JSON.stringify(s));
+      if (!gone) await listBack(p);
+      const all = await p.evaluate(() => __fake.writes.length); await p.evaluate(k => { __fake.write(k, Object.assign({}, __fake.dump()[k], { touched: 1 })); }, key('config', 'main')); await run(p, 300); s = await look(p);
+      if (gone) ok(!s.inside && s.unsent && !/kiwi/.test(s.slip), at + 'the server\'s list has not got her: still held, and no words ' + JSON.stringify(s));
+      else ok(s.inside && !s.unsent && /Pickled kiwi may not be saved/.test(s.slip), at + 'the server\'s list has her: she reads how it went ' + JSON.stringify(s));
+      ok(await p.evaluate(() => __fake.writes.length) === all && await sent(p, 'Pickled kiwi') === n, at + 'nothing is sent for it');
+      if (!gone) ok(await out(p) !== false, at + 'and Sign out works');
     });
     // let go by Not me, and only then answered, while the next person's own save waits: theirs is left alone
     for (const code of ['unavailable', 'permission-denied']) await part('late answer after Not me, ' + code, {}, async (p, at) => {
@@ -250,14 +266,15 @@ const parts = p => p.evaluate(() => __fake.writes.flat().map(w => { const m = /\
       ok(JSON.stringify(v) === JSON.stringify(pick === 'date' ? ['', next, ''] : ['', '', 'head']), at + 'what was picked for the next job stays ' + JSON.stringify(v));
     });
     // the same for a job that was changed: the new words come back as a change to that job, or are named
-    for (const newer of [false, true]) await part('changed to-do' + (newer ? ', newer words' : ''), { who: 'sam', extra: Object.assign({}, extra, { [key('todos', 'tz')]: { text: 'Call the zebra', st: 'open', due: '', for: '', from: 'sam', at: L.NOW - 3600000, doneAt: 0, doneBy: '', upd: L.NOW - 3600000, by: 'sam' } }) }, async (p, at) => {
+    for (const newer of ['', 'words', 'date', 'chef']) await part('changed to-do' + (newer ? ', newer ' + newer : ''), { who: 'sam', width: 1280, extra: Object.assign({}, extra, { [key('todos', 'tz')]: { text: 'Call the zebra', st: 'open', due: '', for: '', from: 'sam', at: L.NOW - 3600000, doneAt: 0, doneBy: '', upd: L.NOW - 3600000, by: 'sam' } }) }, async (p, at) => {
       await p.evaluate(() => { location.hash = '#/todo'; }); await run(p, 800); const box = '[data-k="todo-text"]';
       await p.click('[data-p="todo-edit"][data-id="tz"]'); await run(p, 300); await p.fill(box, 'Call the okapi'); await p.evaluate(() => { __fake.mode = 'hold'; }); await p.click('[data-p="todo-save"]'); await L.waitFor(p, () => LK_PREP.unsent(), null, 4000);
-      if (newer) await p.fill(box, 'Order tongs');
+      const next = L.ymd(new Date(L.NOW + 3 * 86400000)), picked = newer === 'words' ? ['Order tongs', '', ''] : newer === 'date' ? ['', next, ''] : newer === 'chef' ? ['', '', 'head'] : ['Call the okapi', '', ''];
+      if (newer === 'words') await p.fill(box, 'Order tongs'); else if (newer === 'date') await p.fill('[data-k="todo-due"]', next); else if (newer) await L.tap(p, '[data-p="todo-for"][data-v="head"]');
       const n = await sent(p, 'okapi'); await lock(p); await answer(p, 'invalid-argument'); await swap(p, 'anon-new'); await run(p, 1500); await pin(p, '1111');
-      await p.evaluate(() => { location.hash = '#/todo'; }); await run(p, 800); const s = await look(p), v = await p.$eval(box, e => e.value).catch(() => null), b = await p.$eval('[data-p="todo-save"]', e => e.innerText).catch(() => '');
+      await p.evaluate(() => { location.hash = '#/todo'; }); await run(p, 800); const s = await look(p), v = await p.evaluate(() => [document.querySelector('[data-k="todo-text"]').value, document.querySelector('[data-k="todo-due"]').value, document.querySelector('[data-p="todo-for"][aria-pressed="true"]').dataset.v]), b = await p.$eval('[data-p="todo-save"]', e => e.innerText).catch(() => '');
       ok(s.inside && !s.unsent && (newer ? /Not saved: Call the okapi\./ : /Not saved\. Check/).test(s.slip), at + 'Sam reads that it was not saved' + (newer ? ', by name' : '') + ' ' + JSON.stringify(s));
-      ok(v === (newer ? 'Order tongs' : 'Call the okapi') && /Save changes/.test(b) !== newer, at + (newer ? 'the newer words stay a new job' : 'the change is back in the box, for that job') + ' (' + v + ', ' + b + ')');
+      ok(JSON.stringify(v) === JSON.stringify(picked) && /Save changes/.test(b) === !newer, at + (newer ? 'what is newer stays, for a new job' : 'the change is back in the box, for that job') + ' (' + v + ', ' + b + ')');
       ok(n === 1 && await sent(p, 'okapi') === n, at + 'it is not sent again');
     });
     // a loan marked returned, refused behind the lock
