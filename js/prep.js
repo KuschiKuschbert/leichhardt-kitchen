@@ -1530,7 +1530,8 @@
     function release() {
       if (ticket.retired || settleRevokedTicket(ticket)) return;
       if (S.authed && dayExpired()) privacyLock('daily');
-      if (S.privacyLocked || ticket.person && !S.authed || ticket.admin && !ownerHere() && ticket.phase !== 'acked' && !ticket.atomicRefusal || S.uid !== ticket.uid || S.who !== ticket.person || S.pin !== ticket.pin) return;
+      if (S.uid !== ticket.uid) { settleAnswered(ticket); return; }   // answered after the same person's PIN: a look on the server (addWatch())
+      if (S.privacyLocked || ticket.person && !S.authed || ticket.admin && !ownerHere() && ticket.phase !== 'acked' && !ticket.atomicRefusal || S.who !== ticket.person || S.pin !== ticket.pin) return;
       if (ticket.phase !== 'acked' && ticket.phase !== 'failed') return;
       writeTickets.splice(writeTickets.indexOf(ticket), 1); if (ticket.phase === 'acked') resolve(); else reject(ticket.error); notifySent();
     }
@@ -1560,11 +1561,13 @@
       if (t.uid !== S.uid) settleAnswered(t); else if (t.phase === 'blocked') t.start(); else t.release();
     });
   }
-  /* A save of the sign-in before (idMoved()) whose answer came behind the lock: nothing is left to send, so it gives its
-     answer to the same person after their PIN (an admin's after their grant too), and Sign out works (25 Dec 2026). Before,
-     it counted as unsent until the tab was closed. One with no answer, or refused, stays held: this never sends */
+  /* A save of the sign-in before (idMoved()) whose answer is in: nothing is left to send, so it gives its answer to the
+     same person after their PIN (an admin's after their grant too), and Sign out works (25 Dec 2026). Before, it counted
+     as unsent until the tab was closed. One with no answer, or refused, stays held: this never sends. What a page does
+     with the answer goes by slipOwner(), the person and the kitchen, not by the device's sign-in. A save in several parts
+     takes writeContext() once and gives it to every part, so none goes out under another sign-in (Wall(), saveGuide()) */
   function settleAnswered(t) {
-    if (t.retired || t.phase !== 'acked' && t.phase !== 'failed' || !S.authed || !canW() || S.who !== t.person) return;
+    if (t.retired || t.atomicRefusal || t.phase !== 'acked' && t.phase !== 'failed' || S.who !== t.person || S.pin !== t.pin || !S.authed || !canW() || t.admin && !ownerHere()) return;
     t.retired = true; writeTickets.splice(writeTickets.indexOf(t), 1); if (t.phase === 'acked') t.resolve(); else t.reject(t.error); notifySent();
   }
   // everything sent: the chef hat's Sign out (lk-sent), and the signal band's All sent (bandSync())
@@ -9276,13 +9279,13 @@
   }
   function psRolloutSet(on) {
     if (!psRolloutAllowed() || psRolloutBusy || S.busy) { draw(); return; }
-    var context = writeContext();
+    var context = writeContext(), author = slipOwner();
     psRolloutBusy = true; psRolloutTarget = !!on; psRolloutBad = false; psRolloutMessage = ''; draw();
     W([['set', cfgDoc(), { prepStandardsEnabled: !!on }, true]], context).then(function () {
-      if (stableIdentity() !== context.identity) return;
+      if (slipOwner() !== author) return;
       psRolloutBusy = false; psRolloutMessage = on ? 'Smart prep par levels are on for the team.' : 'Smart prep par levels are off. Standards and prep work are kept.'; draw();
     }, function () {
-      if (stableIdentity() !== context.identity) return;
+      if (slipOwner() !== author) return;
       psRolloutBusy = false; psRolloutBad = true; psRolloutMessage = 'Could not save smart prep par levels. Check the connection or your admin access and try again.'; draw();
     });
   }
@@ -11879,9 +11882,9 @@
     }
     // An earlier day's tick names that day as changed, like a remove, so other phones read it again.
     // Ordinary requests still answer immediately when queued. The booking receipt waits for the server check.
-    var identity = stableIdentity();
+    var author = slipOwner();
     setOrdered(date, id, on, booked).then(function () {
-      if (identity !== stableIdentity()) return;
+      if (author !== slipOwner()) return;
       ordPatch(date, id, { ordered: on }); markPast('o', date);
       if (booked && S.name === 'orders' && S.ordDate === date) acknowledge();
     }, failed);
@@ -13194,7 +13197,7 @@ if (list.length) sg('oreg', 's');
     var list = (rows || []).filter(function (x) { return x && !x.deleted && !!x.returned === !!undo && !xReturnPending(x.date, x.id); });
     if (list.length < 2 && !undo) return;
     if (!list.length) return;
-    var identity = stableIdentity(), attempts = {};
+    var identity = stableIdentity(), author = slipOwner(), attempts = {};
     S.xReturning = S.xReturning || {};
     list.forEach(function (x) { var k = x.date + '_' + x.id; attempts[k] = { row: Object.assign({}, x), undo: !!undo, identity: identity }; S.xReturning[k] = attempts[k]; });
     draw();
@@ -13209,7 +13212,7 @@ if (list.length) sg('oreg', 's');
     }
     function stillHere() {
       Object.keys(attempts).forEach(function (k) { if (S.xReturning[k] === attempts[k]) delete S.xReturning[k]; });
-      if (identity === stableIdentity() && !workLock()) return true;
+      if (author === slipOwner() && !workLock()) return true;
       draw();
       return false;
     }
@@ -13219,7 +13222,7 @@ if (list.length) sg('oreg', 's');
       if (S.xStats) { S.xStats.lines.forEach(function (x) { if (list.some(function (y) { return y.id === x.id && y.date === x.date; })) Object.assign(x, data); }); }
       var names = list.map(function (x) { return x.text; }).join(', ');
       toast(undo ? 'Returns undone. ' + list.length + ' items still outstanding.' : 'Returned all ' + list.length + ': ' + names, undo ? null : {
-        label: 'Undo', fn: function () { if (identity === stableIdentity()) returnXferAll(updated, true); }
+        label: 'Undo', fn: function () { if (author === slipOwner()) returnXferAll(updated, true); }
       });
     }, function (e) { if (stillHere()) { failed(e); draw(); } });
   }
@@ -13259,14 +13262,14 @@ if (list.length) sg('oreg', 's');
     var it = original || xFind(date, id), key = date + '_' + id;
     if (!it || it.deleted || xReturnPending(date, id)) return;
     if (!undo && it.returned) return;
-    var attempt = { row: Object.assign({}, it), undo: !!undo, identity: stableIdentity() };
+    var attempt = { row: Object.assign({}, it), undo: !!undo, identity: stableIdentity() }, author = slipOwner();
     S.xReturning = S.xReturning || {}; S.xReturning[key] = attempt;
     draw();
     var p = me(), data = { returned: !undo, returnedBy: undo ? '' : (p ? p.name : 'Head chef'),
       returnedById: undo ? '' : (p ? p.id : ''), returnedAt: undo ? 0 : now() };
     function stillHere() {
       if (S.xReturning[key] === attempt) delete S.xReturning[key];
-      if (attempt.identity === stableIdentity() && !workLock()) return true;
+      if (author === slipOwner() && !workLock()) return true;
       draw();
       return false;
     }
@@ -13275,7 +13278,7 @@ if (list.length) sg('oreg', 's');
       var updated = Object.assign({}, it, data);
       if (S.xStats) { S.xStats.lines.forEach(function (x) { if (x.id === id && x.date === date) Object.assign(x, data); }); }
       toast(undo ? 'Return undone. Still outstanding.' : 'Returned: ' + it.text, undo ? null : {
-        label: 'Undo', fn: function () { if (attempt.identity === stableIdentity()) returnXfer(date, id, true, updated); }
+        label: 'Undo', fn: function () { if (author === slipOwner()) returnXfer(date, id, true, updated); }
       });
     }, function (e) { if (stillHere()) { failed(e); draw(); } });
   }
@@ -16762,11 +16765,11 @@ if (list.length) sg('oreg', 's');
     // No progress is credited when a write merely enters Firestore's local queue.
     f.progress = { completed: 0, total: (pages ? pages.length : 0) + (pages && oldN > pages.length ? 1 : 0) + 1 };
     f.saving = true; f.busy = 'Saving the guide...'; f.msg = ''; svStart('g'); draw();
-    var chain = Promise.resolve();
+    var chain = Promise.resolve(), context = writeContext();   // one for every part: the rest never goes out under another sign-in
     if (pages) pages.forEach(function (p, n) {
-      chain = chain.then(function () { f.busy = 'Saving page ' + (n + 1) + ' of ' + pages.length + '...'; draw(); return W([['set', gPageRef(id, n), { img: p.img, w: p.w, h: p.h, v: v, n: n }]]).then(function () { f.progress.completed++; }); });
+      chain = chain.then(function () { f.busy = 'Saving page ' + (n + 1) + ' of ' + pages.length + '...'; draw(); return W([['set', gPageRef(id, n), { img: p.img, w: p.w, h: p.h, v: v, n: n }]], context).then(function () { f.progress.completed++; }); });
     });
-    if (pages && oldN > pages.length) chain = chain.then(function () { var ops = [], n; f.busy = 'Removing old guide pages...'; draw(); for (n = pages.length; n < oldN; n++) ops.push(['del', gPageRef(id, n)]); return W(ops).then(function () { f.progress.completed++; }); });
+    if (pages && oldN > pages.length) chain = chain.then(function () { var ops = [], n; f.busy = 'Removing old guide pages...'; draw(); for (n = pages.length; n < oldN; n++) ops.push(['del', gPageRef(id, n)]); return W(ops, context).then(function () { f.progress.completed++; }); });
     chain.then(function () {
       var data = { title: title, cat: f.cat, who: f.who === 'chefs' || f.who === 'fn' ? f.who : 'all', sum: gClean(f.sum, 200).replace(/\s+/g, ' '), steps: gClean(f.steps, 3000), kw: gClean(f.kw, 200).replace(/\s+/g, ' '), v: v, removed: false, upd: now() };
       if (pages || !old) {
@@ -16776,7 +16779,7 @@ if (list.length) sg('oreg', 's');
       }
       if (!old) data.at = now();
       f.busy = 'Saving the guide...'; draw();
-      return sset(gRef(id), data, !!old).then(function () { f.progress.completed++; return data; });
+      return W([['set', gRef(id), data, !!old]], context).then(function () { f.progress.completed++; return data; });
     }).then(function (data) {
       var mine = Object.assign({}, old || {}, data, { id: id });
       S.guides = (S.guides || []).filter(function (g) { return g.id !== id; }).concat([mine]); gKeep();
@@ -20167,6 +20170,8 @@ if (list.length) sg('oreg', 's');
       tdDone = l; tdDoneErr = false; tdOpen = tdDrop(l, tdOpen); draw();
     }, function (e) { tdDoneBusy = false; tdDoneErr = noSignal(e) ? 'signal' : 'other'; tdDoneAt = Date.now() - TD_STALE + TD_RETRY; draw(); });
   }
+  // a job not saved goes back in the box, never over newer words or another job opened there (25 Dec 2026)
+  function tdBack(keep, ex) { if (tdf.id || tdf.text.trim()) return false; tdf = keep; if (ex) tdEditX = ex; }
   function todoSave() {
     if (!todoOK()) return;
     var t = tdf.text.replace(/^\s+|\s+$/g, '').slice(0, TD_MAX), due = tdDue(tdf.due), fr = tdForOk(tdf.fr) ? tdf.fr : '', at = now(), keep = tdf;
@@ -20184,12 +20189,12 @@ if (list.length) sg('oreg', 's');
       // chef who wrote it: a save answered after a hand-over says nothing. Removed stays unnamed (todoRemove())
       var sBy = S.who;
       W([['upd', docRef('todos', x.id), { text: t, due: due, for: fr, upd: at }]]).then(function () { if (S.who === sBy) toast('Saved: ' + slipName(t)); }, function (e) {
-        x.text = was.text; x.due = was.due; x.for = was.for; x.upd = was.upd; failed(e, function () { tdf = keep; tdEditX = ex; }); draw();
+        x.text = was.text; x.due = was.due; x.for = was.for; x.upd = was.upd; failed(e, function () { return tdBack(keep, ex); }); draw();
       });
       return;
     }
     var ref = fb.fs.doc(colRef('todos')), d = { text: t, st: 'open', due: due, for: fr, from: tdMe(), at: at, doneAt: 0, doneBy: '', upd: at };
-    var y = Object.assign({ id: ref.id }, d), add = { row: y, state: 'waiting' }, author = stableIdentity();
+    var y = Object.assign({ id: ref.id }, d), add = { row: y, state: 'waiting' }, author = slipOwner();
     tdAdds.set(y.id, add);
     rowFlash(y.id);   // the new job flashes once where it landed (round 2, 1 Dec 2026)
     tdPlace(y); lvReveal('todo'); tdf = tdBlank(); tdMsg = ''; draw();
@@ -20197,13 +20202,13 @@ if (list.length) sg('oreg', 's');
       if (tdAdds.get(y.id) !== add) return;
       add.state = 'added';
       if (!tdBusy) tdAdds.delete(y.id);
-      if (stableIdentity() === author && todoOK() && !workLock()) toast('Added: ' + slipName(t)); else draw();
+      if (slipOwner() === author && todoOK() && !workLock()) toast('Added: ' + slipName(t)); else draw();
     }, function (e) {
       if (tdAdds.get(y.id) !== add) return;
       add.state = 'refused';
       if (!tdBusy) tdAdds.delete(y.id);
-      if (stableIdentity() !== author) return;
-      if (tdOpen) tdOpen = tdOpen.filter(function (m) { return m.id !== y.id; }); failed(e, function () { tdf = keep; }); draw();
+      if (slipOwner() !== author) return;
+      if (tdOpen) tdOpen = tdOpen.filter(function (m) { return m.id !== y.id; }); failed(e, function () { return tdBack(keep); }); draw();
     });
   }
   function todoTick(id) {
