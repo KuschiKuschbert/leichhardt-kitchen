@@ -9,9 +9,9 @@ fixed.
 
 | Kind | Where | Words in the log |
 | --- | --- | --- |
-| Error | `js/boot.js`, any error the page did not catch (`window` `error`) | the browser's message, the file and line |
-| Failed task | `js/boot.js`, a promise nobody caught (`unhandledrejection`) | its message, or `Rejected: <code>` |
-| Caught error | `LK_ERR.note(err, where)`, for a failure the book handles but wants on the log | `where: message` |
+| Error | `js/boot.js`, any error the page did not catch (`window` `error`) | fixed words (Fixed words below), the file and line |
+| Failed task | `js/boot.js`, a promise nobody caught (`unhandledrejection`) | fixed words, with its code |
+| Caught error | `LK_ERR.note(err, where)`, for a failure the book handles but wants on the log | the place, then fixed words |
 | Event | `LK_ERR.event(msg, detail)` from `js/prep.js` and `js/boot.js` | fixed words, with the detail of that time |
 
 The events (fixed words, so each groups by itself; the detail says who, why and when):
@@ -48,7 +48,49 @@ The events (fixed words, so each groups by itself; the detail says who, why and 
 - **Screen redrawn again and again**: more than 40 redraws (`draw()`) in 2 seconds, at most once a minute. This is
   the flicker the head chef saw.
 
-The general error handler ignores browser extension errors, `ResizeObserver loop` warnings and missing assets. The separate detector below covers local scripts and stylesheets.
+The general error handler ignores browser extension errors, the browser's `ResizeObserver loop` notice and missing assets. The separate detector below covers local scripts and stylesheets.
+
+## Fixed words
+
+An error is written in fixed words, not its own text. `fault()` in `js/boot.js` writes it as `<type>: <sentence>`, with ` (<code>)`
+when there is one. `tests/error-log-words.test.js` holds it to that.
+
+- **Type:** a browser's own type of error, or FirebaseError. Any other is `Error`.
+- **Sentence:** one of the list below, chosen by the words the browsers and Firestore use. No match is `text not kept`; an
+  error without a text is `no message`. A plain text that was thrown or rejected with is always `text not kept`,
+  whatever it says. An error that cannot be read at all is `Error: text not kept` too.
+- **Code:** one of Firestore's codes, one the book gives its own errors (`CODES`), or `auth/` and small letters. Any other
+  is left out.
+- **One name**, after `is not a function` and `is not defined` only (`is not a function: row.trim`): what the code
+  called it, from the browser's own sentence, for an error thrown in the book's own files. At most 40 letters, a plain
+  code name, no three digits in a row. The property looked for on null is not kept.
+- **Stack:** at most 10 lines of `function (file:line:column)`, without the message. Only the book's files and Firebase's
+  are named, the rest is `(another site)`. A function keeps a plain name only; one with a dot (`Object.x`) keeps its place.
+- **Page:** the first word of the address, when the router knows it (`pageWord()` in `js/app.js`): `#/fn`. The same in the
+  detail of an event. Any other address is `#/other`. It is empty for what happens before `js/app.js` has loaded.
+- **Group:** the fingerprint is made from these words and the place, never from the text.
+
+Sentences: Firestore internal assertion, Firestore invalid data, not allowed by the rules, document read while offline,
+missing index, IndexedDB connection closing, used before it is ready, not valid JSON, cannot read a property of null or
+undefined, cannot set a property of null or undefined, cannot use null or undefined as an object, is not a function, is
+not defined, is not iterable, too much recursion, not a valid selector, storage is full, could not load a script, could
+not reach the network, not a valid date, page element already gone, an error in another site's script. An error that keeps
+coming back as `text not kept` gets a sentence of its own (`SAID`).
+
+**A closed list:** the type, the sentence, the code (but `auth/`), the page, why a screen locked, why the book was opened
+again, and the words under Fixed causes. Anything else is `other`, or left out.
+
+**Checked by its form only:** the one name, a function's name, the name of a file in `js/`, an `auth/` code, the place
+given to `LK_ERR.note()`, and an event's words and detail. An event's words are the book's own, written in its code: plain
+letters, no four digits in a row. A detail is one of three forms: who and their role, with how they left or the device,
+the minutes and the page; a count of draws and the page; or plain words. Any other detail is left out. So this keeps any
+other text, names and addresses from getting in by accident. It does not stop code that puts them there: a new event never
+takes any other text or an error.
+
+Every record is put through this again just before it is sent (`tidy()`), whoever wrote it: an older book can have left
+some on the phone, and one open in another tab can still add its own. One that is not in the form gets it, with a new
+group and the counts it had, so one marked fixed can show as new once. When the phone cannot store that, nothing is sent
+and it tries again a minute later.
 
 ## Fixed causes
 
@@ -142,8 +184,8 @@ The separate owner-side watch reads bounded diagnostic fields and daily speed bu
 ## On the phone
 
 `js/boot.js` (`window.LK_ERR`, API 1) keeps every error in `localStorage` `lk.errlog`, so an error before sign-in, or
-offline, is not lost. One entry per error per day: the fingerprint is the kind, the message with its numbers taken out,
-the file and the function (or the line, without one). "Boom 12" and "Boom 13" in the same place are one error.
+offline, is not lost. One entry per error per day: the fingerprint is the kind, the fixed words,
+the file and the function (or the line, without one).
 Another kitchen PIN on this device clears the entries, unsent ones too: they belong to the kitchen it leaves. The day's
 limits stay. A second tab that has not gone to the new kitchen yet logs no events, since they name the person before.
 
@@ -209,7 +251,7 @@ written with nobody signed in, the grouped page, Mark fixed, Open again, a refus
 
 The records are admin only. An event's detail can name the person it happened to (their name and role), the page and
 the kind of device: what the book already knows. No PIN, no email, no typed text from a form, no address beyond the
-book's own page names. Messages from the browser can include a value from the page; that stays in the admin's view.
+book's own page names. An error is kept in fixed words (Fixed words).
 
 ## Council (quick check, 11 December 2026)
 
@@ -222,8 +264,7 @@ wants the full round 1 before it is published, it runs then.
   later if the log proves its worth).
 - **Chef first.** Fix where you see it: not relevant, staff never see the log and the fix is in the code; the head chef
   can only mark a group fixed, from the card itself. Plain words: the card's own words are plain ("Seen 5 times on 2
-  days", "Came back after it was marked fixed", "Lock screen: idle"); a browser's own message (for example
-  "TypeError: x is undefined") is shown as it came, because that is what gets it fixed; the stack is behind a fold
+  days", "Came back after it was marked fixed", "Lock screen: idle"); an error shows its type and a fixed sentence (Fixed words; until 25 Dec 2026 the browser's own message); the stack is behind a fold
   named Technical detail. Works with nothing set.
 - **Where it goes.** Its own page, because it is a list to work through over days, not something a service needs.
   Loudest thing: the state tag, Came back after it was marked fixed, in failure ink (a fix that did not work costs the
