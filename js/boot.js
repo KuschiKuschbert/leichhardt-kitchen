@@ -128,7 +128,7 @@ window.LK_ERR = (function () {
   // Firestore's codes, then the ones the book gives its own errors, last the supplier, sales, expiry and cleaning pages' (tests/error-log-words.test.js looks for a new one)
   var CODES = ('cancelled unknown invalid-argument deadline-exceeded not-found already-exists permission-denied resource-exhausted failed-precondition aborted ' +
     'out-of-range unimplemented internal unavailable data-loss unauthenticated ' +
-    'already-saved changed chart-data cleaning-copy conflict context cooling-active denied expiry-copy invalid missing name night-review-confirmed no no-plate no-session ' +
+    'already-saved changed chart-data cleaning-copy conflict context cooling-active denied expiry-copy invalid missing name night-review-confirmed no no-answer no-plate no-session ' +
     'nosw notok offline partial-order permission review-conflict slow stale standards-data standards-limit standards-save standards-unavailable too-big too-many-records ' +
     'too-many-words version wait who workspace-version ' +
     'adjustments aliases archive archive-unavailable archived browser cleaning-on columns concurrent csv cutoff-conflict duplicate empty factor field file history id ' +
