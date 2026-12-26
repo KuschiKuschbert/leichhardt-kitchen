@@ -1929,7 +1929,7 @@
       return;
     }
     root.innerHTML = mgNote('Delivery received', 'Opening delivery records...', ' ', 'orders');
-    if (!deliveryLoad) deliveryLoad = mgScript('js/deliveries.js?v=17').catch(function (e) { deliveryLoad = null; throw e; });
+    if (!deliveryLoad) deliveryLoad = mgScript('js/deliveries.js?v=18').catch(function (e) { deliveryLoad = null; throw e; });
     deliveryLoad.then(function () { if (parseRoute().name === 'deliveries') mountDeliveries(); }, function () {
       if (parseRoute().name === 'deliveries' && root.isConnected) root.innerHTML = mgNote('Could not open delivery records', 'Check the connection and try again.', '<button type="button" class="btn dark" data-delivery-retry>Try again</button>');
     });
@@ -1938,7 +1938,7 @@
   var cleaningLoad = null;
   function loadCleaning() {
     // the schedule and the shared reading of a day (js/cleaning-core.js) first, side by side, then the page, which needs both
-    if (!cleaningLoad) cleaningLoad = Promise.all([window.LK_CLEANING_SCHEDULE ? null : mgScript('js/cleaning-schedule.js?v=2'), window.LK_CLEANING_CORE ? null : mgScript('js/cleaning-core.js?v=1')]).then(function () { return mgScript('js/cleaning.js?v=18'); }).then(function () {
+    if (!cleaningLoad) cleaningLoad = Promise.all([window.LK_CLEANING_SCHEDULE ? null : mgScript('js/cleaning-schedule.js?v=2'), window.LK_CLEANING_CORE ? null : mgScript('js/cleaning-core.js?v=1')]).then(function () { return mgScript('js/cleaning.js?v=19'); }).then(function () {
       if (!window.LK_CLEANING) throw new Error('Cleaning did not load');
     }).catch(function (e) { cleaningLoad = null; throw e; });
     return cleaningLoad;
@@ -1988,7 +1988,7 @@
       return;
     }
     root.innerHTML = mgNote('Supplier order', 'Opening supplier tools...', ' ', 'orders');
-    if (!supLoad) supLoad = mgScript('js/suppliers.js?v=39').catch(function (e) { supLoad = null; throw e; });
+    if (!supLoad) supLoad = mgScript('js/suppliers.js?v=40').catch(function (e) { supLoad = null; throw e; });
     supLoad.then(function () { if (parseRoute().name === 'suppliers') mountSuppliers(parseRoute()); }, function () {
       if (parseRoute().name === 'suppliers') root.innerHTML = mgNote('Could not open supplier tools', 'Check the connection and try again. The other kitchen pages still work.', '<div class="btn-row"><button type="button" class="btn dark" data-sup-retry>Try again</button><a class="btn" href="#/orders">Order list</a></div>');
     });

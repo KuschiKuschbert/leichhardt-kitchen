@@ -24,7 +24,7 @@
   function canRead() { try { return !!B().read(); } catch (e) { return false; } }
   function canEdit() { try { return !!B().edit(); } catch (e) { return false; } }
   function ctx() { try { return String(B().context()); } catch (e) { return ''; } }
-  function identity() { try { return String(P.book().identity()); } catch (e) { return ''; } }
+  function identity() { try { var book = P.book(); return String(book.person ? book.person() : book.identity()); } catch (e) { return ''; } }
   function epoch() { return B().now(); }
   function day(ms) { return B().day(ms); }
   function clone(x) { return JSON.parse(JSON.stringify(x)); }
@@ -123,6 +123,8 @@
   var LINKED_ERR = 'Another order is recorded for this cut-off. Check history and choose Additional order if needed.';
   function errorText(e) {
     var code = e && e.code || '';
+    // refused while the screen was locked, told after the PIN (tellNo() in js/prep.js): never its code or a lost right
+    if (e && e.told && !e.unsure) return 'Not saved. Check the signal and try again. Your draft is kept.';
     if (code === 'recorded') return 'This order is already recorded. Its saved quantities are unchanged. Your current quantities are kept. Check history, or start a new draft for an additional order.';
     if (code === 'uncertain') return e.message || 'The save could not be confirmed. Keep this draft and retry the same recording to check it safely.';
     if (code === 'stale') return 'The catalogue changed on another device. Refresh it, check your changes and try again. Your draft is kept.';
@@ -137,7 +139,7 @@
     // the catalogue check (js/supplier-core.js) refused a saved record: a connection is not the problem, so say what is
     if (e && typeof e.field === 'string') return 'A saved supplier item has something the book cannot read. Nothing was changed. Tell the owner (code: ' + (e.field || code) + ').';
     // anything else: the reason it gave, so a screenshot says what went wrong (5 Nov 2026)
-    var why = code ? String(code) : e && (e.name || e.message) ? String((e.name || 'Error') + (e.message ? ': ' + e.message : '')) : '';
+    var why = e && e.told ? '' : code ? String(code) : e && (e.name || e.message) ? String((e.name || 'Error') + (e.message ? ': ' + e.message : '')) : '';
     return 'Could not finish. Check the signal and try again. Your draft is kept.' + (why ? ' (Code for the owner: ' + why.slice(0, 120) + ')' : '');
   }
   /* A failed read, one look on every page (the consistency sweep, step 2, 20 Nov 2026, docs/design-patterns.md, A
@@ -2583,9 +2585,10 @@
   }
   function retainLock() {
     var lock = P.workLock && P.workLock();
-    if (!lock || !identityKey || lock.identity !== identityKey) return false;
-    if (lockedIdentity === lock.identity) return true;
-    lockedIdentity = lock.identity; invalidateContext();
+    // by the person (identity()), so a new device sign-in keeps their draft (25 Dec 2026)
+    if (!lock || !identityKey || identity() !== identityKey) return false;
+    if (lockedIdentity === identityKey) return true;
+    lockedIdentity = identityKey; invalidateContext();
     return true;
   }
   function reset(force) {

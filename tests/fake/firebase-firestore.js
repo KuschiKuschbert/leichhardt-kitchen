@@ -94,8 +94,17 @@ const cacheKey = (k, appName) => !appName || appName === '[DEFAULT]' ? k : appNa
 function remember(k, appName) { seen.add(cacheKey(k, appName)); }
 window.__fake.release = function () { const h = held.splice(0); pendingKeys.clear(); h.forEach(f => f()); notify(); };
 // the held writes' answers come back as a failure instead (11 Dec 2026): 'unavailable' for one the server could not take,
-// 'permission-denied' for a refusal. The writes stay in the store (they were applied when made): read only the answer
-window.__fake.failHeld = function (code) { const h = held.splice(0); pendingKeys.clear(); h.forEach(f => f.rej({ code })); notify(); };
+// 'permission-denied' for a refusal. The writes stay in the store (they were applied when made): read only the answer.
+// Only a refusal takes them out again, as the SDK does (26 Dec 2026), so a look on the server after it finds what is
+// really there. What was written to those records since is put back on top (since()): a merge keeps its own fields and
+// loses the refused ones, a whole record another phone wrote stays whole
+window.__fake.failHeld = function (code) {
+  const h = held.splice(0); pendingKeys.clear();
+  if (code === 'permission-denied') { h.forEach(f => { f.no = true; }); h.slice().reverse().forEach(f => f.back()); }
+  h.forEach(f => f.rej({ code })); notify();
+};
+// a write to record k while writes are held, kept with each held write of that record. by: the held write it belongs to
+function since(k, by, again) { held.forEach(f => { if (f !== by && k in f.was) f.later.push({ by, again }); }); }
 // the server's confirm reaching the listeners first (28 Oct 2026): the snapshots lose hasPendingWrites while the writes'
 // promises still wait (release() ends them), so a page's own .then() after a write does not draw
 window.__fake.ack = function () { pendingKeys.clear(); notify(); };
@@ -118,7 +127,8 @@ window.__fake.warmOne = function (re) { subs.forEach(s => { if (re.test(key(s.re
 window.__fake.dump = function () { return store; };
 // a write from another phone: the document changes under this page and its listeners hear about it
 window.__fake.write = function (path, data) {
-  if (data == null) delete store[path]; else store[path] = clone(data);
+  const put = () => { if (data == null) delete store[path]; else store[path] = clone(data); };
+  put(); since(path, null, put);
   if (/\/config\/main$/.test(path)) {
     const c=store[path], roster={}; ['people','staffIds','sousIds','headId','fnIds','fnOnlyIds'].forEach(k=>{if(c[k] !== undefined) roster[k]=c[k];});
     store[path.replace(/config\/main$/, 'login/roster')] = roster;
@@ -550,10 +560,18 @@ function finishOps(ops) {
   if (window.__fake.mode === 'deny' || window.__fake.deny && ops.some(o => window.__fake.deny.test(key(o.ref.path)))) return Promise.reject({ code: 'permission-denied', message: 'Missing or insufficient permissions.' });   // the real refusal carries Firebase's own words, which a page must never show
   if (window.__fake.mode === 'fail') return Promise.reject({ code: 'unavailable' });
   if (ops.length) ruleBill('write', ops[0].ref);   // one request, however many records it writes
-  const stamp = requestNow(), run = () => { ops.forEach(o => applyOp(o, stamp)); save(); notify(); };
+  const stamp = requestNow(), run = by => { ops.forEach(o => { applyOp(o, stamp); since(key(o.ref.path), by, () => applyOp(o, stamp)); }); save(); notify(); };
   if (window.__fake.mode === 'hold') {
-    ops.forEach(o => pendingKeys.add(key(o.ref.path))); run();
-    return new Promise((res, rej) => { res.rej = rej; held.push(res); });
+    const was = {}; ops.forEach(o => { const k = key(o.ref.path); pendingKeys.add(k); if (!(k in was)) was[k] = store[k] && clone(store[k]); });
+    return new Promise((res, rej) => {
+      const back = () => {
+        Object.keys(was).forEach(k => { if (was[k] === undefined) delete store[k]; else store[k] = was[k]; });
+        // one refused with it is not put back. An update of a record that is gone again would be refused too
+        res.later.forEach(w => { if (!(w.by && w.by.no)) try { w.again(); } catch (e) { if (!e || e.code !== 'not-found') throw e; } });
+        save();
+      };
+      Object.assign(res, { rej, back, was, later: [] }); run(res); held.push(res);
+    });
   }
   // __fake.lose: the write lands on the server but its answer is lost (a dropped connection after the send)
   if (window.__fake.lose && ops.some(o => window.__fake.lose.test(key(o.ref.path)))) {
