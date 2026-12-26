@@ -6,6 +6,10 @@ Dated entries come first. At the start of a month, move the month before last in
 
 `docs/device-sessions.md`, Another kitchen PIN on this device: `js/prep.js` (`forgetPin()`, `forgetWaits()`, `forgetGo()`, `pinFollow()`), `js/app.js` (the button in Settings), `js/device.js` (`LK_DEVICE.discard()`). Tests: `tests/kitchen-pin-change.test.js`, `tests/lock-held-escape.test.js`. Pictures: `tests/proofs/kitchen-pin-change.proof.js`.
 
+## Your season is asked for again when the signal was weak, 26 December 2026
+
+One lost read hid Your season until the page loaded again: 2 of 13 had opened theirs after a day. `js/app.js` (`seasonMiss`, `seasonNone`, `seasonHas()`, `seasonFailed()`) asks again, and the chef hat row stays unless the server said there is none. `js/prep.js` (`seasonGet()`) gives up after 8 seconds. The **Season recap** workflow has a check mode (`scripts/season-recap.mjs --check`, about 30 reads, no names): how many recaps are saved, open and opened, and whether the head chef has one. Tests: `tests/season.test.js`, `scripts/season-recap-check.mjs`. Proof: `tests/proofs/season-asks-again.proof.js`.
+
 ## Your season shows after a late save, 25 December 2026
 
 A phone that opened Home before the recaps were saved kept "none" until midnight. "None" is no longer kept: `js/app.js` (`seasonRec()`, `seasonSync()`) asks again on the next page load. The story says "deliveries checked in" (`js/season.js`): it counts Delivery received records. Tests: `tests/season.test.js`. Proof: `tests/proofs/season-late-save.proof.js`. Reads: `docs/firestore-usage.md`.

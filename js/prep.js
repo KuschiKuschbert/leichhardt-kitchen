@@ -2790,7 +2790,8 @@
      Home on this device at once and on the person's other devices from their next read (the next kitchen day); the rules refuse a second stamp, so a refusal needs nothing shown. */
   var SEASON = { id: '2026', from: '2026-12-25', to: '2027-01-07', keep: '2027-05-07' };
   function seasonGet(rid) {
-    return sdk().then(function () { return fb.fs.getDocFromServer(docRef('recap', rid)); })
+    // no answer in 8 seconds (a half-dropped connection) counts as could not tell, so it is asked again
+    return sdk().then(function () { return fromServer(docRef('recap', rid), 8000); })
       .then(function (sn) { return sn.exists() ? sn.data() : false; }, function () { return null; });
   }
   function seasonRead(id) {
