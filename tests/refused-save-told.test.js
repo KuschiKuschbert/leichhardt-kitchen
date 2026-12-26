@@ -15,10 +15,10 @@ const listen = p => p.evaluate(() => { window.__heard = []; const say = () => do
 const heard = p => p.evaluate(() => __heard.join(' | '));
 const hold = async (p, tap) => { await p.evaluate(() => { __fake.mode = 'hold'; }); await tap(); await L.waitFor(p, () => LK_PREP.unsent(), null, 4000); };
 const go = async (p, hash) => { await p.evaluate(h => { location.hash = h; }, hash); await run(p, 800); };
-// locked, answered behind the lock (code), a new device sign-in unless same, then the same person's PIN
+// locked, answered behind the lock (code; '' no answer), a new device sign-in unless same, then the same person's PIN
 const lock = async (p, code, same) => {
   await run(p, 300); await p.evaluate(() => LK_PREP.nightLock()); await run(p, 300);
-  await p.evaluate(c => { __fake.mode = 'ok'; __fake.failHeld(c); }, code); await run(p, 300);
+  await p.evaluate(c => { __fake.mode = 'ok'; if (c) __fake.failHeld(c); }, code); await run(p, 300);
   if (!same) await p.evaluate(async () => { const fb = await LK_PREP.book().ready(); await fb.au.updateCurrentUser(fb.auth, { uid: 'anon-new', isAnonymous: true }); });
   await run(p, 1500);
 };
@@ -233,6 +233,50 @@ const inside = p => p.evaluate(() => LK_PREP.privateAccess() && !LK_PREP.unsent(
       ok(await p.evaluate(() => __fake.writes.flat().filter(w => /\/items\//.test(w.path)).length) === 2, a + 'the line and its Undo are both out');
       await lock(p, code); await pin(p, '2222'); await go(p, '#/prep'); const h = await heard(p);
       ok((code === 'unavailable' || !/ot saved|not be saved/.test(h)) && !/Not saved: Pickled yak/.test(h) && await inside(p), a + 'it is not told as Not saved (' + h + ')');
+    });
+
+    // 8. a new sign-in and an answer that never comes (Firebase gives none for the sign-in before): the page is not left on
+    // Saving. What was typed stays, it may be saved, and Save works (review of 26 Dec 2026)
+    const chefs = Object.assign({}, main, { kitSecs: [{ id: 'grill', name: 'Grill' }, { id: 'larder', name: 'Larder' }], kitShifts: [{ id: 'lunch', name: 'Lunch', from: 600, to: 900 }], staffSee: Object.assign({}, main.staffSee, { cleaning: true }) });
+    const team = { day: today, on: [{ id: 'sam', sh: 'lunch', sec: 'larder' }, { id: 'ann', sh: 'lunch', sec: 'grill' }], br: [], v: 1, at: L.NOW - 3600000, upd: L.NOW - 3600000, by: 'sam' };
+    const save = (p, sel) => p.evaluate(q => { const e = document.querySelector(q); return e ? { t: e.innerText.replace(/\s+/g, ' ').trim(), off: e.disabled, busy: e.getAttribute('aria-busy') } : null; }, sel), free = b => !!b && !b.off && b.busy !== 'true' && !/Saving/.test(b.t);
+    // there: the save got there after all, so Save says so and never goes over it. Not there: Save puts it in
+    for (const there of [false, true]) await part('no answer, team' + (there ? ', there after all' : ''), { who: 'sam', width: 1280, extra: { [key('config', 'main')]: chefs, [key('team', today)]: team } }, async (p, a) => {
+      await go(p, '#/team'); await L.waitFor(p, () => !!document.querySelector('[data-p="tm-save"]'), null, 6000); await L.pick(p, 'select[data-k="tm-sec:sam:lunch"]', 'grill'); await run(p, 300);
+      await hold(p, () => p.locator('[data-p="tm-save"]').first().click()); await lock(p, ''); if (!there) await p.evaluate(([k, d]) => __fake.write(k, d), [key('team', today), team]); await pin(p, '1111'); await go(p, '#/team');
+      const b = await save(p, '[data-p="tm-save"]'), t = await p.evaluate(() => document.body.innerText), pick = await p.evaluate(() => document.querySelector('select[data-k="tm-sec:sam:lunch"]')?.value);
+      ok(free(b) && pick === 'grill', a + 'the pick is kept and Save works again ' + JSON.stringify([b, pick])); ok(/may not be saved/.test(t) && !/Not saved/.test(t), a + 'it says it may not be saved ' + JSON.stringify([await heard(p), t.match(/[^\n]*(not saved|not be saved|saving)[^\n]*/gi)]));
+      const n = await p.evaluate(() => __fake.writes.flat().filter(w => /\/team\//.test(w.path)).length); await p.locator('[data-p="tm-save"]').first().click({ timeout: 2000 }).catch(() => {}); await run(p, 1500);
+      ok(n === 1 && await p.evaluate(k => __fake.dump()[k].on.find(o => o.id === 'sam').sec, key('team', today)) === 'grill', a + 'nothing went out by itself (' + n + '), and Save puts it in');
+      const v = await p.evaluate(k => __fake.dump()[k].v, key('team', today)), u = await p.evaluate(() => document.body.innerText); ok(v === 2 && (there ? /saved the team for .* Your changes are still here/ : /Team for .* saved at/).test(u), a + (there ? 'it says the team is there already' : 'and it says saved') + ' (v' + v + ', ' + (u.match(/[^\n]*saved[^\n]*/gi) || []).join(' | ') + ')');
+    });
+    await part('no answer, delivery', {}, async (p, a) => {
+      await go(p, '#/deliveries'); await L.waitFor(p, () => !!document.querySelector('#dl-supplier'), null, 6000); await p.fill('#dl-supplier', 'Zebra Foods'); await p.fill('#dl-chilled', '3');
+      await p.evaluate(() => { const fs = LK_PREP.book().fs(), make = fs.writeBatch; fs.writeBatch = function () { const b = make.apply(fs, arguments), go = b.commit; b.commit = function () { __fake.mode = 'hold'; fs.writeBatch = make; return go.apply(b, arguments); }; return b; }; });
+      await p.locator('[data-dl="save"]').click(); await L.waitFor(p, () => LK_PREP.unsent() && __fake.mode === 'hold', null, 4000); await lock(p, ''); await pin(p, '2222'); await go(p, '#/deliveries');
+      const early = await save(p, '[data-dl="save"]'); await run(p, 10000); const b = await save(p, '[data-dl="save"]'), sup = await p.evaluate(() => document.querySelector('#dl-supplier')?.value); ok(free(b) && sup === 'Zebra Foods', a + 'the details are kept and Save works again ' + JSON.stringify([early, b, sup]));
+      await p.locator('[data-dl="save"]').click({ timeout: 2000 }).catch(() => {}); await run(p, 1500); const d = await p.evaluate(() => Object.keys(__fake.dump()).filter(k => /\/deliveries\//.test(k) && __fake.dump()[k].supplier === 'Zebra Foods')); ok(d.length === 1, a + 'Save again leaves one delivery (' + d.length + ')');
+    });
+    await part('no answer, clean', { extra: { [key('cleaningTasks', 'cz')]: task, [key('config', 'main')]: chefs } }, async (p, a) => {
+      const open = async () => { await go(p, '#/cleaning'); const g = p.locator('[data-cln="group"][aria-expanded="false"]'); if (await g.count()) await g.first().click(); await run(p, 300); };
+      await open(); await hold(p, async () => { await p.locator('[data-cln="tick"]').first().click(); await run(p, 300); const who = p.locator('#cln-worker-sheet [data-id="ann"]'); if (await who.count()) await who.first().click(); });
+      await lock(p, ''); await p.evaluate(() => Object.keys(__fake.dump()).filter(k => /\/cleaningDone\//.test(k)).forEach(k => __fake.write(k, null))); await pin(p, '2222'); await open(); const b = await save(p, '[data-cln="tick"]'), r = await save(p, '[data-cln="refresh"]'), t = await p.evaluate(() => document.body.innerText);
+      ok(b && !b.off && b.busy !== 'true' && free(r) && /0 of 1/.test(t) && !/Not saved[.:]/.test(t), a + 'the list is read again, so the job is to do, and the tick and Refresh work ' + JSON.stringify([b, r]));
+      await p.locator('[data-cln="tick"]').first().click({ timeout: 2000 }).catch(() => {}); await run(p, 300); const who = p.locator('#cln-worker-sheet [data-id="ann"]'); if (await who.count()) await who.first().click(); await run(p, 1200);
+      ok(await p.evaluate(() => Object.keys(__fake.dump()).filter(k => /\/cleaningDone\//.test(k) && __fake.dump()[k].done).length) === 1, a + 'she ticks it again');
+    });
+    await part('no answer, cleaning job', { who: 'sam', width: 1280, extra: { [key('cleaningTasks', 'cz')]: task, [key('config', 'main')]: chefs } }, async (p, a) => {
+      await go(p, '#/cleaning'); await p.locator('[data-cln="setup"]').first().click(); await run(p, 500); await p.locator('[data-cln="edit"][data-id="cz"]').first().click(); await run(p, 500); await p.fill('#cln-text', 'Wipe the zebra twice');
+      await hold(p, () => p.locator('[data-cln="save"]').first().click()); await lock(p, ''); await pin(p, '1111'); await go(p, '#/cleaning'); if (!await p.$('#cln-text')) { await p.locator('[data-cln="setup"]').first().click().catch(() => {}); await run(p, 500); }
+      const b = await save(p, '[data-cln="save"]'), v = await p.evaluate(() => document.querySelector('#cln-text')?.value), t = await p.evaluate(() => document.body.innerText);
+      ok(free(b) && v === 'Wipe the zebra twice', a + 'the words are kept and Save works again ' + JSON.stringify([b, v])); ok(/may not be saved/.test(t) && !/Not saved[.:]/.test(t), a + 'it says it may not be saved ' + JSON.stringify([await heard(p), t.match(/[^\n]*(not saved|not be saved|could not)[^\n]*/gi)]));
+    });
+    // 9. a refused transfer she logs again is no longer on the slip, also with the amount changed in the form it came back in
+    for (const amt of ['2', '3']) await part('transfer logged again, ' + amt, {}, async (p, a) => {
+      await go(p, '#/transfers'); await L.xLog(p); await p.fill('#tr-text', 'Zebra butter'); await p.fill('#tr-amt', '2'); await p.fill('#tr-venue', 'Strand').catch(() => {}); await p.fill('#tr-person', 'Jo').catch(() => {}); await run(p, 200);
+      await hold(p, () => p.locator('.tr-add .nb-addbtn').first().click()); await lock(p, 'permission-denied', true); await p.evaluate(() => { __fake.deny = /transfer/; }); await pin(p, '2222'); await p.evaluate(() => { __fake.deny = null; });
+      ok(/Not saved: Zebra butter/.test(await slip(p)), a + 'it is told (' + await slip(p) + ')'); await go(p, '#/transfers'); await L.xLog(p); if (amt !== '2') await p.fill('#tr-amt', amt); await p.locator('.tr-add .nb-addbtn').first().click(); await run(p, 800);
+      const n = await p.evaluate(() => Object.keys(__fake.dump()).filter(k => /\/transfers\//.test(k) && __fake.dump()[k].text === 'Zebra butter').length); ok(n === 1 && !/Not saved/.test(await slip(p)), a + 'logged once, and no longer Not saved (' + n + ', ' + await slip(p) + ')');
     });
 
     // the stand-in: a refused write leaves nothing behind, also when the record was changed again meanwhile

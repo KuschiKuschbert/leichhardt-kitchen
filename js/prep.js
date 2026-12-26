@@ -1304,7 +1304,7 @@
   // venue is a line of its own, unless the refused one went back in the form and was changed there
   function missAgain(pg, key, t) {
     var hit = null;
-    if (toldAgain(pg, key)) return;
+    if (toldAgain(pg, key, t)) return;
     unsavedList.forEach(function (m) { if (m.pg === pg) m.no.concat(m.maybe).forEach(function (x) { if (!hit && (x.key === key || x.back && x.t === t)) hit = x; }); });
     if (!hit) return;
     // one line for each time it is added: two the same are two
@@ -1566,9 +1566,18 @@
   }
   function recoverWrites(id) {
     writeTickets.slice().forEach(function (t) {
-      if (t.person !== id || t.pin !== S.pin || t.admin && !ownerHere()) return;
+      if (t.person !== id || t.pin !== S.pin) return;
+      if (t.uid !== S.uid) pageFree(t);
+      if (t.admin && !ownerHere()) return;
       if (t.uid !== S.uid) settleAnswered(t); else if (t.phase === 'blocked') t.start(); else t.release();
     });
+  }
+  /* Today's team and Cleaning keep their form under a new sign-in, and Firebase gives a save of the one before no answer, so
+     the form stood on Saving (26 Dec 2026). Its page alone is told that nobody knows (no-answer): what was typed stays and
+     its buttons work. The save stays held as before and is never sent. Deliveries has its own 10 seconds for this */
+  function pageFree(t) {
+    if (t.phase === 'acked' || t.phase === 'failed' || t.atomicRefusal || !t.ops.some(function (op) { return /^(team|cleaning)/.test(writeParts(op)[2]); })) return;
+    var no = t.reject; t.resolve = t.reject = function () {}; no({ code: 'no-answer', unsure: true });
   }
   /* A save of the sign-in before (idMoved()) whose answer is in: nothing is left to send, so it gives its answer to the
      same person after their PIN (an admin's after their grant too), and Sign out works (25 Dec 2026). Before, it counted
@@ -1627,8 +1636,8 @@
     if (telling.indexOf(x) < 0) toldPut(x);
   }
   // the cook adds that line again: the slip no longer names it
-  function toldAgain(pg, key) {
-    var x = told.filter(function (y) { return y.pg === pg && (y.key || y.names[0]) === key; })[0];
+  function toldAgain(pg, key, t) {
+    var x = told.filter(function (y) { return y.pg === pg && ((y.key || y.names[0]) === key || y.back && y.names[0] === t); })[0];
     if (x) { told.splice(told.indexOf(x), 1); toldDraw(); }
     return !!x;
   }
@@ -13605,7 +13614,8 @@ if (list.length) sg('oreg', 's');
     var slips = items.map(function (it) { return { t: it.t, key: JSON.stringify([dir, venue, person, it.t, it.amt, it.unit, note]), back: false }; });
     slips.forEach(function (y) { missAgain('x', y.key, y.t); });
     saved.forEach(function (x, k) {
-      addWatch(xWrite(date, x.id, x.record), 'x', xRef(date, x.id), function () { return out; }, function (e) {
+      var logged = xWrite(date, x.id, x.record); logged.key = slips[k].key;
+      addWatch(logged, 'x', xRef(date, x.id), function () { return out; }, function (e) {
         var form = S.xf, unsure = !!(e && e.unsure), t = slips[k];
         // the form they came back in has been logged since: the slip is about this item only, never one saved meanwhile
         if (back && form !== back) { out.no = unsure ? [] : [t]; out.maybe = unsure ? [t] : []; out.kept = []; back = null; }
@@ -22435,6 +22445,7 @@ if (list.length) sg('oreg', 's');
       if (tmPlan !== mine || author !== slipOwner()) return;
       svFail('rs', true);
       undo.forEach(function (u) { tmDishyUndo(u[0], u[1]); });
+      if (e && e.code === 'no-answer') { svStop('rs'); job.saveMsg = errMsg('The days may not be saved, and the drafts are kept. Tap Save to check.'); draw(); return; }   // pageFree()
       var refused = e && e.code === 'permission-denied';
       job.saveMsg = errMsg('Not saved: none of the days were saved, and the drafts are kept. ' + (refused ? 'Another chef may have saved one of them since. Refresh that day in the week list, then try again.' : 'Check the signal, then try again.'));
       if (!refused) failed(e);
@@ -22567,6 +22578,9 @@ if (list.length) sg('oreg', 's');
     }, function (e) {
       if (tmPlan !== mine || author !== slipOwner()) return;
       tmDishyUndo(keep, dishy);
+      if (e && e.code === 'no-answer') {   // pageFree()
+        svStop('t'); entry.msg = errMsg('The team for ' + tmPlanDate(d.day) + ' may not be saved. Your changes are still here. Tap Save to check.'); if (tmf === keep) tmMsg = entry.msg; draw(); return;
+      }
       svFail('t', tmf === keep, true);
       if (e && e.code === 'permission-denied' && tmCanRead()) {
         // One named read only after a refused save distinguishes a newer version from a lost session.

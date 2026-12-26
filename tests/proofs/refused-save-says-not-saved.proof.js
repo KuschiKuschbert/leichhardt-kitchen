@@ -4,7 +4,7 @@
 // cd tests && npm run prove -- refused-save-says-not-saved
 module.exports = {
   title: 'A refused save says Not saved and gives the words back',
-  asked: 'After the same person\'s PIN, say Not saved and give the words back. Nothing is resent by itself.',
+  asked: 'After the same person\'s PIN, say Not saved and give the words back. Under a new sign-in nothing is resent by itself.',
   async run(P) {
     const { L, b } = P;
     const run = async (p, ms) => { await p.clock.runFor(ms); await L.settle(p, 300); };
@@ -46,5 +46,16 @@ module.exports = {
     await P.check('All sent never follows it', async () => !/All sent/.test(await q.evaluate(() => __heard)));
     await P.check('the slip is still there until OK', async () => { const up = () => q.evaluate(() => /Peel yams, Slice zebra/.test([...document.querySelectorAll('.p-toast')].map(e => e.innerText).join(' '))); if (!await up()) return false; await q.locator('.p-toast-bad .p-toast-btn').first().click(); await run(q, 300); return !(await up()); });
     await q.context().close();
+    // no answer at all under the new sign-in: the team page is not left on Saving, and the pick is not lost
+    const K = 'kitchens/' + L.PIN + '/', main = L.seed()[K + 'config/main'], team = { day, on: [{ id: 'sam', sh: 'lunch', sec: 'larder' }], br: [], v: 1, at: L.NOW - 3600000, upd: L.NOW - 3600000, by: 'sam' };
+    const t = await L.open(b, '#/team', { who: 'sam', deviceMode: 'shared', wait: 1400, width: 1280, height: 900, extra: { [K + 'config/main']: Object.assign({}, main, { kitSecs: [{ id: 'grill', name: 'Grill' }, { id: 'larder', name: 'Larder' }], kitShifts: [{ id: 'lunch', name: 'Lunch', from: 600, to: 900 }] }), [K + 'team/' + day]: team } });
+    await L.waitFor(t, () => !!document.querySelector('[data-p="tm-save"]'), null, 6000); await L.pick(t, 'select[data-k="tm-sec:sam:lunch"]', 'grill'); await run(t, 300);
+    await t.evaluate(() => { __fake.mode = 'hold'; }); await t.locator('[data-p="tm-save"]').first().click(); await run(t, 500); await t.evaluate(() => LK_PREP.nightLock()); await run(t, 300);
+    await t.evaluate(([k, d]) => { __fake.mode = 'ok'; __fake.write(k, d); }, [K + 'team/' + day, team]);   // it never got there
+    await t.evaluate(async () => { const fb = await LK_PREP.book().ready(); await fb.au.updateCurrentUser(fb.auth, { uid: 'anon-new', isAnonymous: true }); }); await run(t, 1500);
+    if (await t.$('#pf1')) { await t.fill('#pf1', '1111'); await run(t, 1500); } await t.evaluate(() => { location.hash = '#/team'; }); await run(t, 1000);
+    await P.step('a team save that never got an answer: Sam is back, his pick is there, and Save works', t);
+    await P.check('the team page says it may not be saved, with the pick kept and Save ready', async () => t.evaluate(() => /may not be saved\. Your changes are still here/.test(document.body.innerText) && document.querySelector('select[data-k="tm-sec:sam:lunch"]').value === 'grill' && !document.querySelector('[data-p="tm-save"]').disabled));
+    await t.context().close();
   }
 };

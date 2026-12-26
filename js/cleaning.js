@@ -891,7 +891,7 @@
     if (!canDays() || M.dBusy || M.plan.state !== 'ok' || !C.planSave) return;
     var d = dayLevels().slice(), model = M; M.dBusy = true; M.dError = ''; patchDays();
     C.planSave(null, null, d).then(function () { if (M !== model) return; M.plan.d = d; M.dDraft = null; M.dBusy = false; M.dSaved = T.now(); patchDays(); },
-      function (error) { if (M !== model) return; M.dBusy = false; M.dError = error && error.code === 'unauthenticated' ? 'Not saved: unlock with your PIN, then press Save the days. Your change is kept here.' : error && error.code === 'permission-denied' ? 'Refused: only the head chef and the sous chefs set the days. Nothing was saved.' : 'Not saved. ' + (navigator.onLine === false ? 'No signal. ' : '') + 'Press Save the days again.'; patchDays(); });
+      function (error) { if (M !== model) return; M.dBusy = false; M.dError = error && error.code === 'no-answer' ? MAYBE : error && error.code === 'unauthenticated' ? 'Not saved: unlock with your PIN, then press Save the days. Your change is kept here.' : error && error.code === 'permission-denied' ? 'Refused: only the head chef and the sous chefs set the days. Nothing was saved.' : 'Not saved. ' + (navigator.onLine === false ? 'No signal. ' : '') + 'Press Save the days again.'; patchDays(); });
   }
   // a weight or a kind changes this page's work without drawing it again, so nothing moves under the thumb
   function patchWeigh() { var dock = M.root && M.root.querySelector('.cln-weigh-dock'); if (dock) dock.outerHTML = weighDock(); patchSug(); }
@@ -912,7 +912,7 @@
       M.wDraft = {}; M.kDraft = {}; M.wBusy = false; M.wSaved = T.now(); draw();
     }, function (error) {
       if (M !== model) return;
-      M.wBusy = false; M.wError = error && error.code === 'unauthenticated' ? 'Not saved: unlock with your PIN, then press Save. Your changes are kept here.' : error && error.code === 'permission-denied' ? 'Refused: only the head chef and the sous chefs change the weights. Nothing was saved.' : 'Not saved. ' + (navigator.onLine === false ? 'No signal. ' : '') + 'Your changes are kept here: press Save again.'; draw();
+      M.wBusy = false; M.wError = error && error.code === 'no-answer' ? MAYBE : error && error.code === 'unauthenticated' ? 'Not saved: unlock with your PIN, then press Save. Your changes are kept here.' : error && error.code === 'permission-denied' ? 'Refused: only the head chef and the sous chefs change the weights. Nothing was saved.' : 'Not saved. ' + (navigator.onLine === false ? 'No signal. ' : '') + 'Your changes are kept here: press Save again.'; draw();
     });
   }
   /* Suggest the days (head chef, 26 Nov 2026, results by section, step 4b; docs/cleaning-schedule.md, Suggest the days).
@@ -1149,8 +1149,10 @@
   /* A failed save in plain words, never the database's own (the reviewer, 15 Dec 2026: a tick another screen had
      already made showed "Missing or insufficient permissions."). A refusal most often means the job changed on another
      screen, so the words send the cook to Refresh, which reads it again. refused: the words for a refusal here. */
+  var MAYBE = 'It may not be saved. Tap Refresh to check before you try again. Your changes are kept.';   // pageFree() in js/prep.js
   function why(error, fallback, refused) {
     var code = error && error.code;
+    if (code === 'no-answer') return MAYBE;
     // refused while the screen was locked, and told after the PIN (tellNo() in js/prep.js): not the job's words or days
     // One whose answer was lost keeps the page's own words: it may be saved
     if (error && error.told && !error.unsure) return 'Not saved. Tap Refresh, then try again.';
@@ -1181,7 +1183,7 @@
         if (M !== model) return; if (result.closed) putTask(result.closed); putTask(result.task); r.saved = true; if (old) changed++; else added++; next();
       }, function (error) {
         if (M !== model) return;
-        r.failed = error && error.code === 'stale' ? 'Someone else changed this job. Download your list again.' : error && error.code === 'invalid-argument' && !error.told ? 'The book could not save this row as it is. Check its words and days.' : 'Not saved. Check the signal and save again.';
+        r.failed = error && error.code === 'no-answer' ? MAYBE : error && error.code === 'stale' ? 'Someone else changed this job. Download your list again.' : error && error.code === 'invalid-argument' && !error.told ? 'The book could not save this row as it is. Check its words and days.' : 'Not saved. Check the signal and save again.';
         next();
       });
     }
