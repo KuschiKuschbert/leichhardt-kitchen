@@ -64,7 +64,13 @@ export function signInWithPopup(auth = getAuth()) {
   const user = window.__fakeGoogleUser || { uid: 'owner', email: 'headchef@test.local', emailVerified: true, isAnonymous: false, authTime: Math.floor(Date.now() / 1000) };
   changed(auth, user); return Promise.resolve({ user: auth.currentUser });
 }
-export function signInWithRedirect(auth = getAuth()) { return signInWithPopup(auth); }
+// The whole page goes to Google and comes back signed in, so what was only in its memory is gone. Counted for the checks.
+export function signInWithRedirect(auth = getAuth()) {
+  const user = window.__fakeGoogleUser || { uid: 'owner', email: 'headchef@test.local', emailVerified: true, isAnonymous: false, authTime: Math.floor(Date.now() / 1000) };
+  sessionStorage.setItem('fake.redirects', String(+(sessionStorage.getItem('fake.redirects') || 0) + 1));
+  (auth._persistence === 'session' ? sessionStorage : localStorage).setItem(storageKey(auth.app.name), JSON.stringify(user));
+  location.reload(); return new Promise(() => {});
+}
 export function signOut(auth = getAuth()) { changed(auth, null); return Promise.resolve(); }
 export function updateCurrentUser(auth, user) { changed(auth, user); return Promise.resolve(); }
 export function setPersistence(auth, mode) {
