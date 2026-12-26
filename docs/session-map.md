@@ -2,6 +2,10 @@
 
 Dated entries come first. At the start of a month, move the month before last into `docs/session-map-<yyyy-mm>.md`, word for word, as `docs/head-chef-decisions.md` does. The two sections at the end, Which note to read before you change it and Every file, stay here.
 
+## A blocked Google window never drops unsent work, 27 December 2026
+
+`docs/device-sessions.md`, A blocked Google window never drops unsent work: `js/prep.js` (`signIn()`, `canRecoverGoogle()`). Tests: `tests/device-head-recovery.test.js`; `signInWithRedirect()` in `tests/fake/firebase-auth.js` now leaves the page and comes back, as Google does. Proof: `tests/proofs/google-redirect-keeps-work.proof.js`.
+
 ## Another kitchen PIN signs the person out first, 25 December 2026
 
 `docs/device-sessions.md`, Another kitchen PIN on this device: `js/prep.js` (`forgetPin()`, `forgetWaits()`, `forgetGo()`, `pinFollow()`), `js/app.js` (the button in Settings), `js/device.js` (`LK_DEVICE.discard()`). Tests: `tests/kitchen-pin-change.test.js`, `tests/lock-held-escape.test.js`. Pictures: `tests/proofs/kitchen-pin-change.proof.js`.

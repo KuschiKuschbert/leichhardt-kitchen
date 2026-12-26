@@ -6486,18 +6486,26 @@
   function canRecoverGoogle() {
     var head = (S.config || {}).headId;
     // the head chef's own old save, answered or not, under any earlier sign-in (25 Dec 2026): Google opens, the PIN and the grant still settle it
-    return !!head && blockedRecorder() === head && writeTickets.some(function (t) { return t.admin; }) && writeTickets.every(function (t) { return t.person === head && t.pin === S.pin; }) && (S.privacyLocked && S.lockRecorder === head || S.authed && S.who === head && canW());
+    // workLock(): the first try leaves the lock for the sign-in (S.unlocking), and a second one after a blocked window is let in too
+    return !!head && blockedRecorder() === head && writeTickets.some(function (t) { return t.admin; }) && writeTickets.every(function (t) { return t.person === head && t.pin === S.pin; }) && (workLock() && S.lockRecorder === head || S.authed && S.who === head && canW());
   }
+  var GOOGLE_STAYS = 'Google did not open because its window was blocked, and a change is not sent yet. Wait until it is sent, or allow pop-ups for the book, then try again.';
   function signIn() {
     if (sendingNow() && !canRecoverGoogle()) { toast('Not sent yet. Sign in once it is sent.'); return; }
     if (!deviceReady()) { if (window.LK_DEVICE) window.LK_DEVICE.request(); return; }
     if (S.privacyLocked && shared()) { S.unlocking = true; S.privacyLocked = false; S.sessFor = ''; S.sessUid = ''; S.sessExp = 0; S.sessIssuedAt = null; lsSet('lk.prep.sess', ''); }
+    if (S.saveMsg === GOOGLE_STAYS) S.saveMsg = '';   // a new try
     sdk().then(function () {
       var provider = new fb.au.GoogleAuthProvider();
       return ownerPersistence().then(function () { return fb.au.signInWithPopup(fb.ownerAuth, provider); });
     }).catch(function (e) {
       var c = e && e.code;
-      if (c === 'auth/popup-blocked' || c === 'auth/operation-not-supported-in-this-environment') { return fb.au.signInWithRedirect(fb.ownerAuth, new fb.au.GoogleAuthProvider()); }
+      if (c === 'auth/popup-blocked' || c === 'auth/operation-not-supported-in-this-environment') {
+        // the whole page goes to Google, and unsent work is only in its memory (27 Dec 2026). Asked here, not at the tap:
+        // the head chef's own old save lets Google open (canRecoverGoogle()), and a save can start while the window is tried
+        if (sendingNow()) { S.saveMsg = errMsg(GOOGLE_STAYS); draw(); return; }
+        return fb.au.signInWithRedirect(fb.ownerAuth, new fb.au.GoogleAuthProvider());
+      }
       S.saveMsg = (c === 'auth/popup-closed-by-user') ? '' : errMsg('Sign-in did not work (' + (c || 'unknown') + '). Try again.'); draw();
     });
   }
