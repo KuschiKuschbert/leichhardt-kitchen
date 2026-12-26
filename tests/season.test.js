@@ -16,6 +16,8 @@ const mine = (x = {}) => ({ season: '2026', from: '2026-11-05', to: '2026-12-24'
 const kitchen = (x = {}) => ({ season: '2026', from: '2026-10-06', to: '2026-12-24', until: { __fakeTimestamp: UNTIL }, at: DEC27 - 86400000, by: 'season-script',
   lines: 9412, busiest: { day: '2026-12-13', lines: 412 }, deliveries: 214, functions: 38, dish: { name: 'Pulled pork', n: 186 }, fn: { name: 'Wedding reception', guests: 140, day: '2026-12-20' }, ...x });
 const seedOf = (a, k) => Object.assign(a ? { [key(['recap', '2026_ann'])]: a } : {}, k ? { [key(['recap', '2026_kitchen'])]: k } : {});
+const person = (id, name, role) => ({ id, name, role, active: true, add: true, tick: true, del: true });
+const HEAD = { people: [person('sam', 'Sam', 'sous'), person('ann', 'Ann', 'head')], headId: 'ann', staffIds: ['sam', 'ann'], sousIds: ['sam', 'ann'], fnIds: ['sam', 'ann'] };
 const realErrors = p => p.errors.filter(e => !/Failed to load resource/.test(e));
 const served = (p, k) => p.evaluate(k => (JSON.parse(localStorage.getItem('fake.fs') || '{}'))[k] || null, k);
 const offerUp = p => p.evaluate(() => !!document.querySelector('#hm-season .ys-offer'));
@@ -32,7 +34,8 @@ async function menuItems(p) {
 (async () => {
   const b = await L.start(); let p = null;
   async function open(o = {}) {
-    p = await L.open(b, o.hash || '#/', { who: 'ann', width: 390, height: 844, clock: DEC27, season: true, extra: seedOf(mine(), kitchen()), wait: 1200, ...o });
+    p = await L.open(b, o.hash || '#/', { who: 'ann', width: 390, height: 844, clock: DEC27, season: true, extra: seedOf(mine(), kitchen()), wait: 1200,
+      ...(o.failFirst === 'stall' ? { init: () => { window.__fake = { mode: 'ok', writes: [], reads: [], stall: /recap\// }; } } : o.failFirst ? { init: () => { window.__fake = { mode: 'ok', writes: [], reads: [], failReads: /recap\// }; } } : {}), ...o });
     return p;
   }
   async function step(label, task) {
@@ -146,6 +149,38 @@ async function menuItems(p) {
     await offered().catch(() => {});
     ok(await offerUp(p), 'the book opened again the same day: the offer is there');
     ok((await menuItems(p)).includes('season'), 'and the chef hat has Your season');
+  });
+
+  // 26 Dec 2026: one read lost to a weak signal as the phone woke, and the book gave up until the page loaded again
+  for (const who of ['a cook', 'the head chef with Google']) await step('The first read is lost, ' + who, async () => {
+    await open({ ...(who === 'a cook' ? {} : { admin: true, extra: { ...seedOf(mine(), kitchen()), [key(['config', 'main'])]: HEAD } }), failFirst: 'failReads' });
+    await L.settle(p, 800);
+    ok(!(await offerUp(p)) && await reads(p, /recap\/2026_ann$/) === 1, who + ', the first read is lost: no offer yet, one read');
+    ok((await menuItems(p)).includes('season'), who + ', the first read is lost: the chef hat has Your season all the same');
+    await p.evaluate(() => { window.__fake.failReads = null; });
+    await p.clock.runFor(6000); await offered().catch(() => {});
+    ok(await offerUp(p), who + ', a few seconds later: the offer is there by itself');
+    ok(await reads(p, /recap\/2026_ann$/) === 2, who + ': one more read, and no more');
+  });
+  await step('Never answered, then the row', async () => {
+    await open({ failFirst: 'stall' });
+    await p.clock.runFor(8500); await L.settle(p, 300);
+    ok(!(await offerUp(p)), 'no answer: no offer yet');
+    await p.evaluate(() => { window.__fake.stall = null; });
+    await p.click('.wtop-who'); await L.settle(p, 200); await p.click('.wm [data-v="season"]');
+    await opened(); ok(await storyUp(p), 'the chef hat row asks again and opens the story');
+  });
+  await step('Reads that keep failing are few', async () => {
+    await open({ failFirst: 'failReads' });
+    for (let i = 0; i < 12; i++) { await p.clock.runFor(60000); await p.evaluate(() => window.dispatchEvent(new Event('lk-cfg'))); await L.settle(p, 100); }
+    const n = await reads(p, /recap\/2026_ann$/);
+    ok(n >= 4 && n <= 6, 'twelve minutes without an answer: 4 to 6 tries (' + n + ')');
+  });
+  await step('The storage is full', async () => {
+    await open({ init: () => { const set = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { if (/^lk\.season\.ann/.test(k)) throw new Error('QuotaExceededError'); return set.call(this, k, v); }; } });
+    await L.settle(p, 1500);
+    ok(await offerUp(p), 'a phone with full storage shows the offer');
+    ok(await reads(p, /recap\/2026_ann$/) === 1, 'and reads once, not over and over (' + await reads(p, /recap\/2026_ann$/) + ')');
   });
 
   await step('A read that could not tell', async () => {

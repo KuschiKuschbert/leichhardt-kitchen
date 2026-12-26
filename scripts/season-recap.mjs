@@ -118,6 +118,24 @@ export async function writeSeason(kitchen, result, Timestamp) {
   return 1 + Object.keys(result.people).length;
 }
 
+// --check: is everyone's recap there and open to them? Reads the settings and the saved recaps only (about 30 reads),
+// writes nothing, and says it in counts and for the head chef's role: no names, no ids (the log is public).
+export async function checkSaved(kitchen, nowMs = Date.now()) {
+  const cfgSnap = await kitchen.collection('config').doc('main').get(), cfg = cfgSnap.exists ? cfgSnap.data() : {};
+  const fnOnly = cfg.fnOnlyIds || [], listed = id => !cfg.staffIds || cfg.staffIds.includes(id);
+  const should = (cfg.people || []).filter(p => p && p.id && p.active !== false && !fnOnly.includes(p.id) && listed(p.id)).map(p => p.id);
+  const ids = [...new Set([...should, cfg.headId, 'kitchen'].filter(Boolean))];
+  const recs = new Map();
+  for (const id of ids) { const s = await kitchen.collection('recap').doc(SEASON + '_' + id).get(); if (s.exists) recs.set(id, s.data()); }
+  const open = id => { const r = recs.get(id); return !!(r && r.until && typeof r.until.toMillis === 'function' && r.until.toMillis() > nowMs); };
+  const yn = v => (v ? 'yes' : 'no'), h = cfg.headId || '';
+  return [
+    'On the list: ' + should.length + '. With an open recap: ' + should.filter(open).length + '. Opened by the person: ' + should.filter(id => recs.has(id) && recs.get(id).seenAt).length + '.',
+    'Head chef: set ' + yn(h) + ', in the count ' + yn(should.includes(h)) + ', recap saved ' + yn(recs.has(h)) + ', open to them ' + yn(open(h)) + '.',
+    'Kitchen\'s recap: saved ' + yn(recs.has('kitchen')) + ', open ' + yn(open('kitchen')) + '.'
+  ].join('\n');
+}
+
 // Totals only: no names, ids, dishes or bookings in the log.
 export function summary(result, reads) {
   const p = Object.values(result.people);
@@ -142,6 +160,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     initializeApp({ credential: cert(sa), projectId: sa.project_id });
   }
   const kitchen = getFirestore().collection('kitchens').doc(pin);
+  if (process.argv.includes('--check')) { console.log(await checkSaved(kitchen)); process.exit(0); }
   const data = await readSeason(kitchen);
   const result = countSeason(data);
   console.log(summary(result, data.reads));

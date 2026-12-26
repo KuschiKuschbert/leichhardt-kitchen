@@ -14,11 +14,11 @@ on:
         default: leichhardt
         options: [leichhardt, strand]
       mode:
-        description: Preview the totals, or save the recaps
+        description: Preview the totals, save the recaps, or check the saved ones (reads only)
         type: choice
         required: true
         default: preview
-        options: [preview, save]
+        options: [preview, save, check]
 
 permissions:
   contents: read
@@ -56,4 +56,4 @@ jobs:
         env:
           FIREBASE_SA: ${{ secrets.FIREBASE_SA }}
           KITCHEN_PIN: ${{ secrets.KITCHEN_PIN }}
-        run: node season-recap.mjs ${{ inputs.mode == 'save' && '--write' || '' }}
+        run: node season-recap.mjs ${{ inputs.mode == 'save' && '--write' || inputs.mode == 'check' && '--check' || '' }}
