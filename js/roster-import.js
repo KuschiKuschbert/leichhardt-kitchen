@@ -52,7 +52,7 @@
   var HOURS = /^\d{1,4}(\.\d{1,2})?$/;
   var TIME = /^([01]\d|2[0-3]):([0-5]\d)-([01]\d|2[0-3]):([0-5]\d)$/;
   var MONEY = /^\s*\(?-?\s*\$/;
-  var NOT_WORKED = /\bnot worked\b/i;
+  var NOT_WORKED = /^\s*public holiday not worked\s*$/i, ROLE = 3;   // the role is the last of a day's four cells
   var NEXT_MORNING = 360;   // a late close may finish up to 06:00 the next morning (minutes after midnight)
 
   function no(why) { return { ok: false, why: why }; }
@@ -137,7 +137,7 @@
       var more = !!prev && prev.key === name.toLowerCase() && row.length === prev.width && row[C.name + 1] === prev.hours;
       if (seen[name.toLowerCase()] && !more) return no(line + ' repeats a person already in the file.');
       seen[name.toLowerCase()] = true;
-      var shifts = more ? prev.person.shifts : [], on = [], last = -1;
+      var shifts = more ? prev.person.shifts : [], on = [], entries = more ? prev.entries : {}, last = -1;
       for (var g = FIXED.length; g < row.length; g += 4) {
         var four = row.slice(g, g + 4), di = -1;
         if (more) {
@@ -159,9 +159,12 @@
         // morning, so 00:30 is 1470 minutes after the shift day's midnight. Anything later is refused, as a typo.
         if (b < a && b <= NEXT_MORNING) b += 1440;
         if (b <= a) return no(line + ' has a shift that ends before it starts.');
+        // the same entry twice would count its hours twice and hide a day that is short
+        if (entries[di + ' ' + t[0]]) return no(line + ' repeats a day and time already there for that person.');
+        entries[di + ' ' + t[0]] = true;
         worked[di] += b - a;
         // "Public Holiday Not Worked" (28 Dec 2026) is pay, not a shift: it counts in the day's hours, and nobody is put on
-        if (four.some(function (v) { return NOT_WORKED.test(v); })) continue;
+        if (NOT_WORKED.test(four[ROLE])) continue;
         if (shifts.some(function (s) { return s.day === days[di]; })) return no(line + ' has a second shift on a day that person already has one.');
         shifts.push({ day: days[di], from: a, to: b });
       }
@@ -169,7 +172,7 @@
       var parts = name.split(' ');
       var person = { name: name, given: parts[0], family: parts.length > 1 ? parts[parts.length - 1] : '', shifts: shifts };
       people.push(person);
-      prev = { key: name.toLowerCase(), width: row.length, hours: row[C.name + 1], on: on, person: person };
+      prev = { key: name.toLowerCase(), width: row.length, hours: row[C.name + 1], on: on, entries: entries, person: person };
     }
     if (off !== hdr.length) return no('Line 1 does not match the roster lines under it.');
     people.forEach(function (p) { p.shifts.sort(function (a, b) { return a.day < b.day ? -1 : a.day > b.day ? 1 : 0; }); });
@@ -223,7 +226,8 @@
     roster.week.days.forEach(function (d) { days[d] = []; });
     roster.people.forEach(function (p, i) {
       var m = who[i];
-      if (!m.id) { unmatched.push({ name: p.name, looksFor: m.looksFor, why: m.why, shifts: p.shifts.slice() }); return; }
+      // holiday pay only (no shifts): nothing to fill, so nobody is asked who they are (a link would take that person)
+      if (!m.id) { if (p.shifts.length) unmatched.push({ name: p.name, looksFor: m.looksFor, why: m.why, shifts: p.shifts.slice() }); return; }
       p.shifts.forEach(function (s) {
         var sh = services(s, kit);
         if (!sh.length) idle.push({ id: m.id, day: s.day, from: s.from, to: s.to });
