@@ -52,6 +52,7 @@
   var HOURS = /^\d{1,4}(\.\d{1,2})?$/;
   var TIME = /^([01]\d|2[0-3]):([0-5]\d)-([01]\d|2[0-3]):([0-5]\d)$/;
   var MONEY = /^\s*\(?-?\s*\$/;
+  var NOT_WORKED = /^\s*public holiday not worked\s*$/i, ROLE = 3;   // the role is the last of a day's four cells
   var NEXT_MORNING = 360;   // a late close may finish up to 06:00 the next morning (minutes after midnight)
 
   function no(why) { return { ok: false, why: why }; }
@@ -122,7 +123,7 @@
       if (!HOURS.test(first[C.total0 + h] || '')) return no('The file does not show each day\'s total hours.');
       totals.push(Math.round(parseFloat(first[C.total0 + h]) * 60));
     }
-    var off = FIXED.length, people = [], seen = {};
+    var off = FIXED.length, people = [], seen = {}, prev = null, worked = [0, 0, 0, 0, 0, 0, 0];
     for (var r = 1; r < rows.length; r++) {
       var row = rows[r], line = 'Line ' + (r + 1);
       if (row.length < FIXED.length || (row.length - FIXED.length) % 4) return no(line + ' is not laid out like the roster report.');
@@ -130,17 +131,27 @@
       if (row[C.hoursLabel] !== 'Hours:' || row[C.costsLabel] !== 'Costs:') return no(line + ' is not laid out like the roster report.');
       var name = String(row[C.name] || '').replace(/\s+/g, ' ').trim();
       if (!name || name.length > MAX_NAME || /[\u0000-\u001f\u007f<>]/.test(name)) return no(line + ' has no name the book can use.');
-      if (seen[name.toLowerCase()]) return no(line + ' repeats a person already in the file.');
+      // A second line for the same person (28 Dec 2026: a real roster put the shift worked on a public holiday there):
+      // directly under their first, the same hours and width. Line 1 names no days for it: its groups sit under the
+      // first line's days, in the same places, and the ones with nothing on them are blank.
+      var more = !!prev && prev.key === name.toLowerCase() && row.length === prev.width && row[C.name + 1] === prev.hours;
+      if (seen[name.toLowerCase()] && !more) return no(line + ' repeats a person already in the file.');
       seen[name.toLowerCase()] = true;
-      var shifts = [], last = -1;
+      var shifts = more ? prev.person.shifts : [], on = [], entries = more ? prev.entries : {}, last = -1;
       for (var g = FIXED.length; g < row.length; g += 4) {
-        if (off + 4 > hdr.length) return no(line + ' does not match the column names on line 1.');
-        var names = hdr.slice(off, off + 4), di = -1;
-        off += 4;
-        for (var x = 0; x < 7; x++) if (same(names, DAYS[x].names)) di = x;
-        if (di < 0 || di <= last) return no(line + ' has a shift on a day the report does not name, or out of day order.');
-        last = di;
-        var four = row.slice(g, g + 4), t = TIME.exec(four[DAYS[di].time]);
+        var four = row.slice(g, g + 4), di = -1;
+        if (more) {
+          di = prev.on[(g - FIXED.length) / 4];
+          if (!four.join('')) continue;
+        } else {
+          if (off + 4 > hdr.length) return no(line + ' does not match the column names on line 1.');
+          var names = hdr.slice(off, off + 4);
+          off += 4;
+          for (var x = 0; x < 7; x++) if (same(names, DAYS[x].names)) di = x;
+          if (di < 0 || di <= last) return no(line + ' has a shift on a day the report does not name, or out of day order.');
+          last = di; on.push(di);
+        }
+        var t = TIME.exec(four[DAYS[di].time]);
         if (!t) return no(line + ' has a shift without a start and finish time.');
         for (var y = 0; y < 4; y++) if (y !== DAYS[di].time && TIME.test(four[y])) return no(line + ' has more than one time on a day.');
         var a = +t[1] * 60 + +t[2], b = +t[3] * 60 + +t[4];
@@ -148,16 +159,26 @@
         // morning, so 00:30 is 1470 minutes after the shift day's midnight. Anything later is refused, as a typo.
         if (b < a && b <= NEXT_MORNING) b += 1440;
         if (b <= a) return no(line + ' has a shift that ends before it starts.');
+        // the same entry twice would count its hours twice and hide a day that is short
+        var entry = di + ' ' + t[0] + ' ' + four[ROLE];
+        if (entries[entry]) return no(line + ' repeats a day and time already there for that person.');
+        entries[entry] = true;
+        worked[di] += b - a;
+        // "Public Holiday Not Worked" (28 Dec 2026) is pay, not a shift: it counts in the day's hours, and nobody is put on
+        if (NOT_WORKED.test(four[ROLE])) continue;
+        if (shifts.some(function (s) { return s.day === days[di]; })) return no(line + ' has a second shift on a day that person already has one.');
         shifts.push({ day: days[di], from: a, to: b });
       }
+      if (more) continue;
       var parts = name.split(' ');
-      people.push({ name: name, given: parts[0], family: parts.length > 1 ? parts[parts.length - 1] : '', shifts: shifts });
+      var person = { name: name, given: parts[0], family: parts.length > 1 ? parts[parts.length - 1] : '', shifts: shifts };
+      people.push(person);
+      prev = { key: name.toLowerCase(), width: row.length, hours: row[C.name + 1], on: on, entries: entries, person: person };
     }
     if (off !== hdr.length) return no('Line 1 does not match the roster lines under it.');
+    people.forEach(function (p) { p.shifts.sort(function (a, b) { return a.day < b.day ? -1 : a.day > b.day ? 1 : 0; }); });
     for (var t2 = 0; t2 < 7; t2++) {
-      var gross = 0;
-      people.forEach(function (p) { p.shifts.forEach(function (s) { if (s.day === days[t2]) gross += s.to - s.from; }); });
-      if (gross < totals[t2]) return no('The shifts on ' + WD[t2] + ' do not add up to that day\'s hours in the report. The days may have slipped.');
+      if (worked[t2] < totals[t2]) return no('The shifts on ' + WD[t2] + ' do not add up to that day\'s hours in the report. The days may have slipped.');
     }
     return { ok: true, week: { from: days[0], to: days[6], days: days }, location: loc, department: dep, people: people };
   }
@@ -206,7 +227,8 @@
     roster.week.days.forEach(function (d) { days[d] = []; });
     roster.people.forEach(function (p, i) {
       var m = who[i];
-      if (!m.id) { unmatched.push({ name: p.name, looksFor: m.looksFor, why: m.why, shifts: p.shifts.slice() }); return; }
+      // holiday pay only (no shifts): nothing to fill, so nobody is asked who they are (a link would take that person)
+      if (!m.id) { if (p.shifts.length) unmatched.push({ name: p.name, looksFor: m.looksFor, why: m.why, shifts: p.shifts.slice() }); return; }
       p.shifts.forEach(function (s) {
         var sh = services(s, kit);
         if (!sh.length) idle.push({ id: m.id, day: s.day, from: s.from, to: s.to });
@@ -221,7 +243,7 @@
 
   // api: 2 since name links (14 Nov 2026); the admin panel refuses any other copy. Each service's own part of a roster
   // time (16 Nov 2026) keeps the same shape, with day added, and a late close (6 Dec 2026) only lets a whole time run
-  // past midnight, so the api stays 2 (the file is loaded as ?v=5).
+  // past midnight, so the api stays 2. A second line and a not-worked entry (28 Dec 2026) keep the shape too (loaded as ?v=6).
   var R = { api: 2, read: read, services: services, match: match, plan: plan, cells: cells, key: key };
   if (typeof module === 'object' && module.exports) { module.exports = R; return; }
   window.LK_ROSTER = R;

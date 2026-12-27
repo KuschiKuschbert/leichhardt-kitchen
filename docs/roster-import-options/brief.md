@@ -377,3 +377,6 @@ The head chef's roster for the week of 7 December was refused whole: "Line 4 has
 - **On screen:** a time past midnight reads as the next morning's clock (`tmHHMM()`): "Rostered hours 10:00 to 00:30", never "24:30". Home builds a person's day from the service parts, so it shows the end of their last service, as it already did for any finish after the last service.
 - **Evidence:** `tests/roster-import.test.js` (a late close reads, its totals count, Dinner stops at its own end; typos still refused; fails on the old reader), `tests/roster-import-ui.test.js` (the draft, Save the filled days and another phone all show 00:30 and keep 1470; 4 checks fail on the old team code).
 
+## A second line, and holiday pay (28 Dec 2026)
+
+A real public holiday week was refused: one person was on two lines, the second holding the shift worked on the holiday. A line directly under the same person, with the same hours and width, is now read as part of theirs. Line 1 names no days for it, so its groups sit under the first line's days, and the day totals still check it. An entry marked "Not Worked" counts in the day's hours and puts nobody on. Two worked shifts for one person on one day are still refused.

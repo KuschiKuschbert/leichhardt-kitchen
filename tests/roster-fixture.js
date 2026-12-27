@@ -31,10 +31,16 @@ function build(o) {
     const r = head.concat([full, '38.00', '$1,234.50', 'Hours:', 'Costs:']);
     Object.keys(sh).map(Number).sort((a, b) => a - b).forEach(d => {
       const [cols, order] = DAYS[d]; names.push(...(o.rename && o.rename[n + ':' + d] || cols));
-      const cell = { c: '$111.11', b: '', t: sh[d], r: role };
+      const cell = { c: '$111.11', b: '', t: sh[d], r: (o.notWorked || {})[n + ':' + d] ? 'Public Holiday Not Worked' : role };
       r.push(...order.split('').map(k => cell[k]));
     });
     rows.push(o.edit ? o.edit(r, n) : r);
+    // a second line for the same person, as the report prints it: the same width, no names on line 1, blank where nothing
+    const more = (o.second || {})[n];
+    if (more) rows.push(head.concat([full, '38.00', '$1,234.50', 'Hours:', 'Costs:'], ...Object.keys(sh).map(Number).sort((a, b) => a - b).map(d => {
+      const cell = more[d] ? { c: '$111.11', b: '', t: more[d], r: role } : { c: '', b: '', t: '', r: '' };
+      return DAYS[d][1].split('').map(k => cell[k]);
+    })));
   });
   if (o.extraNames) names.push(...o.extraNames);
   return [names].concat(rows).map(r => r.map(q).join(',')).join(o.lf ? '\n' : '\r\n') + (o.tail === false ? '' : '\r\n');
