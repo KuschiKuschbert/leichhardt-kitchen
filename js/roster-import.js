@@ -160,8 +160,9 @@
         if (b < a && b <= NEXT_MORNING) b += 1440;
         if (b <= a) return no(line + ' has a shift that ends before it starts.');
         // the same entry twice would count its hours twice and hide a day that is short
-        if (entries[di + ' ' + t[0]]) return no(line + ' repeats a day and time already there for that person.');
-        entries[di + ' ' + t[0]] = true;
+        var entry = di + ' ' + t[0] + ' ' + four[ROLE];
+        if (entries[entry]) return no(line + ' repeats a day and time already there for that person.');
+        entries[entry] = true;
         worked[di] += b - a;
         // "Public Holiday Not Worked" (28 Dec 2026) is pay, not a shift: it counts in the day's hours, and nobody is put on
         if (NOT_WORKED.test(four[ROLE])) continue;

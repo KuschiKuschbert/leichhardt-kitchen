@@ -73,7 +73,10 @@ ok(h.ok && h.people.length === 2 && shiftsOf(h, 'Jo Pike').map(s => s.day.slice(
 refused(Object.assign({ totals: Array(7).fill('0.00') }, hol, { notWorked: {} }), /second shift on a day/, 'two worked shifts for one person on one day');
 refused(Object.assign({ totals: ['0.00', '0.00', '0.00', '0.00', '30.00', '0.00', '0.00'] }, hol), /do not add up/, 'a second line that still leaves the day short');
 const pay = { people: [['Jo Pike', 'Demi Chef L5', { 4: '10:00-15:00' }]], notWorked: { '0:0': 1, '0:4': 1 }, totals: ['0.00', '0.00', '0.00', '0.00', '10.00', '0.00', '0.00'] };
-refused(Object.assign({ second: { 0: { 4: '10:00-15:00' } } }, pay), /repeats a day and time/, 'holiday pay printed twice, which would hide a short day');
+const twice = build(Object.assign({ second: { 0: { 4: '10:00-15:00' } } }, pay, { notWorked: { '0:4': 1 } }));
+refused(twice.replace(/Demi Chef L5/g, 'Public Holiday Not Worked'), /repeats a day and time/, 'holiday pay printed twice, which would hide a short day');
+const same = X.read(twice);
+ok(same.ok && shiftsOf(same, 'Jo Pike').length === 1, 'holiday pay and a worked shift at the same times: the worked one fills (' + (same.why || '') + ')');
 const br = X.read(build({ people: [['Jo Pike', 'Cook', { 4: '10:00-15:00' }]], edit: r => { r[r.length - 3] = 'Break not worked'; return r; } }));
 ok(br.ok && shiftsOf(br, 'Jo Pike').length === 1, 'words outside the role cell never drop a shift');
 const only = X.read(build({ people: [['Bo Tran', 'Demi Chef L5', { 4: '09:00-16:36' }]], notWorked: { '0:4': 1 } }));
