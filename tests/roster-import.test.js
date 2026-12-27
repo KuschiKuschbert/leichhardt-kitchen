@@ -61,7 +61,16 @@ refused({ people: [['Jo Pike', 'Demi Chef L5', { 2: '17:00-06:15' }]] }, /ends b
 refused({ people: [['Jo Pike', 'Demi Chef L5', { 2: '10:00-10:00' }]] }, /ends before it starts/, 'a shift that ends when it starts');
 refused({ people: [['Jo Pike', 'Demi Chef L5', { 2: '10:00 to 15:00' }]], totals: Array(7).fill('0.00') }, /without a start and finish/, 'a time written another way');
 refused({ people: [['Jo Pike', 'Demi Chef L5', { 2: '25:00-26:00' }]], totals: Array(7).fill('0.00') }, /without a start and finish/, 'an hour that does not exist');
-refused({ people: [['Jo Pike', 'Demi Chef L5', { 1: '10:00-15:00' }], ['jo  pike', 'Demi Chef L5', { 2: '10:00-15:00' }]] }, /repeats a person/, 'the same person twice');
+refused({ people: [['Jo Pike', 'Demi Chef L5', { 1: '10:00-15:00' }], ['Ann Moss', 'Demi Chef L5', { 2: '10:00-15:00' }], ['jo  pike', 'Demi Chef L5', { 2: '10:00-15:00' }]] }, /repeats a person/, 'the same person twice, lines apart');
+
+// ---- a public holiday week (28 Dec 2026): a second line for a person, and holiday pay that is not a shift ----
+const hol = { people: [['Jo Pike', 'Chef de Partie L6', { 0: '09:00-16:36', 1: '16:30-21:30', 4: '09:00-16:36' }], ['Ann Moss', 'Demi Chef L5', { 4: '10:00-15:00' }]],
+  notWorked: { '0:0': 1, '0:4': 1 }, second: { 0: { 4: '10:30-22:15' } } };
+const h = X.read(build(Object.assign({ totals: ['6.60', '4.00', '0.00', '0.00', '20.00', '0.00', '0.00'] }, hol)));
+ok(h.ok, 'reads a person on two lines (' + (h.why || '') + ')');
+ok(h.ok && h.people.length === 2 && shiftsOf(h, 'Jo Pike').map(s => s.day.slice(8) + ' ' + s.from + '-' + s.to).join(', ') === '17 990-1290, 20 630-1335', 'the second line\'s shift is on that Friday, and holiday pay that was not worked puts nobody on');
+refused(Object.assign({ totals: Array(7).fill('0.00') }, hol, { notWorked: {} }), /second shift on a day/, 'two worked shifts for one person on one day');
+refused(Object.assign({ totals: ['0.00', '0.00', '0.00', '0.00', '30.00', '0.00', '0.00'] }, hol), /do not add up/, 'a second line that still leaves the day short');
 refused({ people: [['<b>Jo</b>', 'Demi Chef L5', { 1: '10:00-15:00' }]] }, /no name/, 'a name with markup in it');
 refused({ edit: (r, n) => { if (n === 2) r[3] = 'Dates: 23/11/2026 - 29/11/2026'; return r; } }, /Line 4 is for a different week/, 'a line for another week');
 refused('titleTextBox,"unfinished\r\n', /not a CSV file/, 'a quote that never closes');
