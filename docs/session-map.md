@@ -2,6 +2,12 @@
 
 Dated entries come first. At the start of a month, move the month before last into `docs/session-map-<yyyy-mm>.md`, word for word, as `docs/head-chef-decisions.md` does. The two sections at the end, Which note to read before you change it and Every file, stay here.
 
+## Today's team reads the roster app's CSV, 28 December 2026
+
+Choose roster file takes the Humanforce report or the Leichhardt roster app's CSV. Line 1 decides which. Both fill the same people, services and hours, on empty days only, as drafts. A roster app file without dates is refused with what to do. No new reads, rules or saved fields. [Brief](roster-import-options/brief.md#the-roster-apps-own-csv-28-dec-2026).
+
+Files: `js/roster-import.js` (`readApp()`), `js/prep.js` (words, the reader loads as `?v=7`), `docs/roster-import-options/brief.md`. Tests: `tests/roster-import.test.js`, `tests/roster-import-ui.test.js`, `tests/roster-fixture.js`, `tests/proofs/roster-app-csv.proof.js`.
+
 ## A blocked Google window never drops unsent work, 27 December 2026
 
 `docs/device-sessions.md`, A blocked Google window never drops unsent work: `js/prep.js` (`signIn()`, `canRecoverGoogle()`). Tests: `tests/device-head-recovery.test.js`; `signInWithRedirect()` in `tests/fake/firebase-auth.js` now leaves the page and comes back, as Google does. Proof: `tests/proofs/google-redirect-keeps-work.proof.js`.
@@ -1737,7 +1743,7 @@ Section prep standards, chosen 8 November 2026: `docs/prep-standards.md` records
 | `js/errlog-admin.js` | The admin's Error log (`LK_ERRLOG`): one card a group, Mark fixed, Open again. Lazy, from `js/prep.js`, admin only. The catching is `LK_ERR` at the end of `js/boot.js`. `docs/error-log.md`. `tests/error-log.test.js`, `tests/rules/errlog.test.mjs` |
 | `js/prep-standards.js` | Lazy, from `js/prep.js`. Section prep standards: minimums and Before service; private records and drafts stay in this person's tab. `docs/prep-standards.md`. `tests/prep-standards*.test.js` |
 | `js/qld-holidays.js` | Lazy, for the head chef only: the holiday question on Home and the Holiday orders box. Queensland public holidays by rule (`LK_QLD`), also run by node. `docs/holiday-orders-options/brief.md`. `tests/qld-holidays.test.js` |
-| `js/roster-import.js` | Lazy, on Choose roster file in Today's team. Reads the Humanforce weekly roster CSV into who works which day and when. `docs/roster-import-options/brief.md`. `tests/roster-import*.test.js` |
+| `js/roster-import.js` | Lazy, on Choose roster file in Today's team. Reads the Humanforce weekly roster CSV or the roster app's CSV into who works which day and when. `docs/roster-import-options/brief.md`. `tests/roster-import*.test.js` |
 | `js/mascot.js` | Lazy, from `js/app.js` when a named person opens Home. The kitchen mascot; never in the saved shell. `docs/kitchen-mascot.md`. `tests/mascot*.test.js` |
 | `js/fools.js`, `css/fools.css` | Lazy, from `js/app.js` (`foolsSync()`) on 1 April or for the admin panel's preview. April Fools on Home. `docs/april-fools.md`. `tests/april-fools.test.js` |
 | `js/season.js`, `css/season.css` | Lazy, from `js/app.js` (`seasonOpen()`) when a person opens Your season (Home's offer, 25 December to 7 January, or the chef hat menu until 7 May). The story. `docs/staff-recap-options/brief.md`. `tests/season.test.js` |

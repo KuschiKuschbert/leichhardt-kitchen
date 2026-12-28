@@ -45,4 +45,17 @@ function build(o) {
   if (o.extraNames) names.push(...o.extraNames);
   return [names].concat(rows).map(r => r.map(q).join(',')).join(o.lf ? '\n' : '\r\n') + (o.tail === false ? '' : '\r\n');
 }
-module.exports = { build, DAYS, PEOPLE, dayTotals, mins, weekDays };
+// The same made-up week as the roster app downloads it (28 Dec 2026): one line for each shift. edit(row, n) changes a
+// line, given as { column: value }; head replaces the column names.
+const APP = ['employee_id', 'employee', 'day_idx', 'start', 'meal_start', 'meal_end', 'rest_start', 'rest_end', 'finish', 'paid_hours', 'role', 'rest2_start', 'rest2_end', 'week_start', 'date', 'day', 'location', 'department'];
+function buildApp(o) {
+  o = o || {};
+  const monday = o.monday || '2026-11-16', days = weekDays(monday), head = o.head || APP, rows = [];
+  (o.people || PEOPLE).forEach(([full, role, sh], n) => Object.keys(sh).map(Number).sort((a, b) => a - b).forEach(d => {
+    const start = sh[d].slice(0, 5), finish = sh[d].slice(6);
+    const r = { employee_id: String(n), employee: full, day_idx: d, start, meal_start: '15:00', meal_end: '15:30', rest_start: start, rest_end: start, finish, paid_hours: (len(sh[d]) / 60 - 0.5).toFixed(2), role, rest2_start: start, rest2_end: start, week_start: monday, date: days[d], day: WD[d], location: 'Leichhardt Hotel', department: 'Food' };
+    rows.push(o.edit ? o.edit(r, rows.length) : r);
+  }));
+  return [head].concat(rows.map(r => head.map(k => String(r[k])))).map(r => r.map(q).join(',')).join('\r\n') + '\r\n';
+}
+module.exports = { APP, buildApp, build, DAYS, PEOPLE, dayTotals, mins, weekDays };

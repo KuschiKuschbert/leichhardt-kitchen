@@ -1,7 +1,7 @@
 // Fill from roster file in the admin panel's Today's team (14 Nov 2026, docs/roster-import-options/brief.md, the chosen
 // combined design). Made-up people, a made-up roster (tests/roster-fixture.js) and the Firebase stand-in only.
 const L = require('./lib');
-const { build, DAYS, PEOPLE } = require('./roster-fixture.js');
+const { build, buildApp, APP, DAYS, PEOPLE } = require('./roster-fixture.js');
 const { R, ok } = L.results();
 const key = (...p) => ['kitchens', L.PIN, ...p].join('/');
 const CFG = key('config', 'main');
@@ -29,6 +29,7 @@ const fixture = () => ({
 const roster = PEOPLE.map(person => person[0] === 'Bo Tran'
   ? [person[0], person[1], { ...person[2], 0: '09:30-00:30' }] : person);
 const csv = o => ({ name: 'WeeklyDepartmentRosterReport.csv', mimeType: 'text/csv', buffer: Buffer.from(build(Object.assign({ monday, people: roster }, o || {}))) });
+const appCsv = o => ({ name: 'leichhardt-roster-draft.csv', mimeType: 'text/csv', buffer: Buffer.from(buildApp(Object.assign({ monday, people: roster }, o || {}))) });
 const dump = (p, k) => p.evaluate(x => __fake.dump()[x], k);
 const reads = p => p.evaluate(() => __fake.reads.filter(k => /\/team(\/|$)/.test(k)).length);
 const text = (p, sel) => p.evaluate(s => { const e = document.querySelector(s); return e ? e.textContent.replace(/\s+/g, ' ').trim() : ''; }, sel);
@@ -105,6 +106,22 @@ async function choose(p, file, done) {
   ok(!p.errors.length, 'refused file: no browser errors ' + p.errors.join(' | '));
   await p.context().close();
 
+  // the roster app's own CSV (28 Dec 2026): the same week fills the same days, and an old file without dates says what to do
+  p = await L.open(b, '#/admin', { admin: true, adminPage: 'plan', extra: fixture(), wait: 1800 });
+  await planner(p);
+  ok(/Humanforce Weekly Department Roster Report or the roster app.s CSV/.test(await text(p, '.tm-roster')), 'the roster block names both files it reads');
+  await choose(p, appCsv({ head: APP.slice(0, 13) }), false);
+  const old = await text(p, '.tm-roster [role="alert"]');
+  ok(/does not say which week it is for\. Save the week in the roster app and download it again/.test(old) && /or the roster app, then choose it here/.test(old) && !await p.locator('.tm-roster-days').count(), 'a roster app file without dates fills nothing and says what to do');
+  await choose(p, appCsv(), true);
+  ok(/6 days filled as drafts, not saved yet/.test(await text(p, '.tm-roster')) && !/\$|Chef de Partie|Commi Chef|Demi Chef/.test(await text(p, '.a-pane')), 'the roster app\'s CSV fills the same six days, with no role shown');
+  await p.locator('[data-p="tm-roster-saveall"]').click();
+  await L.waitFor(p, ks => ks.every(k => !!__fake.dump()[k]), [0, 1, 3, 4, 5, 6].map(i => key('team', days[i])), 8000); await L.settle(p, 300);
+  const fromApp = await Promise.all(days.map(d => dump(p, key('team', d)))), appKey = r => JSON.stringify(r.on.map(o => [o.id, o.sh, o.from, o.to, o.roster]));
+  ok(JSON.stringify(fromApp[2]) === JSON.stringify(wed), 'roster app: Wednesday, already saved, stays as it was');
+  ok(!p.errors.length, 'roster app file: no browser errors ' + p.errors.join(' | '));
+  await p.context().close();
+
   // usual break times (9 Dec 2026): with the nightly count's usual breaks (every weekday here), the filled days get each
   // person's usual break once their roster hours are in, the card says how many, and Save keeps them
   const brk = {}; for (let d = 0; d < 7; d++) Object.assign(brk, { [d + '|lunch']: { s: [870, 4, 8], m: [780, 4, 8] }, [d + '|adl']: { m: [930, 4, 8] }, [d + '|dinner']: { m: [1110, 4, 8] } });
@@ -136,6 +153,7 @@ async function choose(p, file, done) {
   const saved = await Promise.all(days.map(d => dump(p, key('team', d))));
   ok([0, 1, 3, 4, 5, 6].every(i => saved[i] && saved[i].v === 1 && saved[i].on.length && saved[i].br.length === 0 && saved[i].day === days[i]), 'one tap saves the six filled days, each its own dated plan without breaks');
   ok(JSON.stringify(saved[2]) === JSON.stringify(wed), 'Wednesday, already saved, stays as it was');
+  ok([0, 1, 3, 4, 5, 6].every(i => appKey(saved[i]) === appKey(fromApp[i])), 'the Humanforce file and the roster app\'s CSV save the same people, services and hours');
   ok([0, 1, 3, 4, 5, 6].every(i => saved[i].on.every(o => Number.isInteger(o.from) && Number.isInteger(o.to) && o.from < o.to)), 'one tap saves every filled day with each person\'s roster hours');
   ok(JSON.stringify(saved[0].on.map(o => o.id + ':' + o.sh)) === JSON.stringify(['ann:adl', 'ann:dinner', 'bo:adl', 'bo:dinner', 'bo:lunch']), 'Monday holds every service each roster shift touches (' + saved[0].on.map(o => o.id + ':' + o.sh).join(' ') + ')');
   ok(saved[0].on.filter(o => o.id === 'bo').every(o => JSON.stringify(o.roster) === '[570,1470]' && o.to <= 1320), 'a late close is saved with its real finish, 00:30 as 1470, and each service part stops at its service\'s end');
