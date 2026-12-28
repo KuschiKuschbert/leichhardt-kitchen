@@ -3004,7 +3004,7 @@
     var list = [], edit = supplierEdit(), sales = window.LK_SUPPLIER_SALES_ENABLED === true && supplierRead();
     function add(id, name, words, where) { list.push({ k: 'upload', v: id, name: name, words: words, where: where }); }
     if (sales) add('sales', edit ? 'Weekly sales report' : 'Weekly sales handoff', 'upload import POS CSV XLSX weekly sales report handoff', 'Supplier order');
-    if (S.name === 'admin' && teamOK()) add('roster', 'Weekly roster', 'upload import Humanforce CSV team department roster report', 'Today’s team');
+    if (S.name === 'admin' && teamOK()) add('roster', 'Weekly roster', 'upload import Humanforce roster app CSV team department roster report', 'Today’s team');
     if (edit) add('catalogue', 'Supplier catalogue', 'upload import supplier catalog JSON template sequence', 'Manage catalogue');
     if (sales && salesReminderState().key) add('reminder', 'My sales reminder', 'upload schedule personal time settings weekly sales reminder', S.name === 'admin' ? adminWhere('kitchen-home').replace('Admin, ', '') + ', File uploads' : 'Kitchen, File uploads');
     if (list.length) list.unshift({ k: 'upload', v: 'fold', name: 'File uploads', words: 'file upload uploads import imports', where: S.name === 'admin' ? adminWhere('kitchen-home').replace('Admin, ', '') : 'Kitchen' });
@@ -3074,7 +3074,7 @@
     if (!u.open) return top + '<section id="up-jobs" hidden></section>';
     var date = s ? uploadRange(s) : '', state = s && ({ due: 'Due', received: 'Received', unknown: 'Status unavailable' }[s.period]);
     var descriptions = { sales: (date ? date + ' · ' : '') + (supplierEdit() ? 'Import the POS export (CSV or XLSX).' : 'Give the POS export to the head chef or admin.'),
-      roster: 'Fill Today’s team from a Humanforce CSV.', catalogue: 'Review a catalogue or template sequence (JSON).' };
+      roster: 'Fill Today’s team from a Humanforce or roster app CSV.', catalogue: 'Review a catalogue or template sequence (JSON).' };
     return top + '<section class="up-jobs" id="up-jobs" aria-labelledby="up-toggle">' + jobs.slice(1).map(function (x) {
       if (x.v === 'reminder') return uploadReminderHTML(s);
       return '<button type="button" class="up-row" data-p="uploads-job" data-v="' + x.v + '"><span><strong>' + esc(x.name) +
@@ -22225,7 +22225,7 @@ if (list.length) sg('oreg', 's');
   }
   /* Fill from the roster file (14 Nov 2026, head chef; docs/roster-import-options/brief.md, the chosen combined design).
      Only on the head chef's admin session, in the admin panel's Today's team. The device reads the Humanforce Weekly
-     Department Roster Report (CSV) itself with js/roster-import.js, loaded on the tap: every money cell is wiped as the
+     Department Roster Report or the roster app's CSV itself with js/roster-import.js, loaded on the tap: every money cell is wiped as the
      file is split, and the file is never sent or kept. The file's week is read once from the server (tmPlanLoad(true):
      one bounded query, up to 7 reads) and only days that came back read, with no saved plan, no draft and not past are
      filled, as drafts, through tmAddShift() (usual sections, never a guessed one). Each day is then checked and saved as
@@ -22267,7 +22267,7 @@ if (list.length) sg('oreg', 's');
     draw();
     if (file.size > 1000000) { refuse('The file is too big for one week of roster.'); return; }
     // the reader loads on this tap only (fetched fresh like the other lazy files, never in the saved shell)
-    window.LK_APP.load('js/roster-import.js?v=6').then(function () {
+    window.LK_APP.load('js/roster-import.js?v=7').then(function () {
       // api 2 knows name links; an older copy left on the device must never import without them
       if (!window.LK_ROSTER || window.LK_ROSTER.api !== 2) throw { code: 'missing' };
       return file.text();
@@ -22470,12 +22470,12 @@ if (list.length) sg('oreg', 's');
     var job = tmRs, busy = tmRsBusy(), off = busy || svOf('t') === 'busy' || svOf('rs') === 'busy' || tmLastBusy;
     var short = function (d) { return parseYmd(d).toLocaleDateString('en-AU', { weekday: 'short', day: 'numeric' }); };
     var range = function (w) { return parseYmd(w.from).toLocaleDateString('en-AU', { day: 'numeric', month: 'long' }) + ' to ' + parseYmd(w.to).toLocaleDateString('en-AU', { day: 'numeric', month: 'long' }); };
-    var tool = '<div class="tm-same"><span><b>Fill from roster file</b><small>Fills empty days with the Humanforce Weekly Department Roster Report (CSV). Money columns are wiped as it is read. Check, then Save each day.</small></span>' +
+    var tool = '<div class="tm-same"><span><b>Fill from roster file</b><small>Fills empty days from the Humanforce Weekly Department Roster Report or the roster app’s CSV. Money columns are wiped as it is read. Check, then Save each day.</small></span>' +
       '<button type="button" class="btn" data-p="tm-roster-choose"' + (off ? ' disabled' : '') + (busy ? ' aria-busy="true">' + (job.st === 'reading' ? 'Reading the file...' : 'Checking the week...') : '>Choose roster file') + '</button>' +
       '<input type="file" class="visually-hidden" accept=".csv,text/csv" data-k="tm-roster-file" tabindex="-1" aria-hidden="true"></div>';
     var out = '<section class="tm-roster" aria-label="Fill from roster file">' + tool;
     if (!job || busy) return out + '</section>';
-    if (job.st === 'bad') return out + '<div role="alert"><p class="p-err"><b>This file cannot be used. Nothing was filled.</b> ' + esc(job.why) + '</p><p class="hint">Export the Weekly Department Roster Report from Humanforce again as CSV, then choose it here.</p></div></section>';
+    if (job.st === 'bad') return out + '<div role="alert"><p class="p-err"><b>This file cannot be used. Nothing was filled.</b> ' + esc(job.why) + '</p><p class="hint">Export the week again as CSV, from Humanforce (Weekly Department Roster Report) or the roster app, then choose it here.</p></div></section>';
     var drafts = job.filled.filter(function (d) { return tmDayStatus(d) === 'Draft'; }).length, saved = job.filled.filter(function (d) { return tmDayStatus(d) === 'Saved'; }).length;
     var why = { saved: 'already had a saved plan. Not changed.', draft: 'already had a draft. Not changed.', past: 'is past. Not changed.', unread: 'could not be checked. Not changed.' };
     var name = function (id) { var p = tmPeople().filter(function (x) { return x.id === id; })[0]; return p ? p.name : id; };

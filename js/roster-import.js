@@ -26,6 +26,11 @@
   Name links (head chef, 14 Nov 2026: "sometimes we're given nicknames"): the head chef can link a name on the roster
   to a person in the book ("Daniel Kuschmierz" is "Kuschi"). A linked name goes to that person first; a person in the
   book who has a link is found only through it, never by a given name.
+
+  The roster app's own CSV (28 Dec 2026, head chef) is read too, with the same answer: one line for each shift, the
+  column names on line 1. Only the week, the place, the name, the day, the start and the finish are used. Its hours,
+  roles, ids and meal times are left behind. It has no day totals, so each line says its date three ways (the week and
+  day number, the date, the day's name) and all three must agree.
 */
 (function () {
   'use strict';
@@ -54,6 +59,13 @@
   var MONEY = /^\s*\(?-?\s*\$/;
   var NOT_WORKED = /^\s*public holiday not worked\s*$/i, ROLE = 3;   // the role is the last of a day's four cells
   var NEXT_MORNING = 360;   // a late close may finish up to 06:00 the next morning (minutes after midnight)
+
+  // the roster app's columns, all of them in this order; its files before 28 Dec 2026 stop at rest2_end and have no dates
+  var APP_OLD = ['employee_id', 'employee', 'day_idx', 'start', 'meal_start', 'meal_end', 'rest_start', 'rest_end', 'finish',
+    'paid_hours', 'role', 'rest2_start', 'rest2_end'];
+  var APP = APP_OLD.concat(['week_start', 'date', 'day', 'location', 'department']);
+  var A = { id: 0, name: 1, idx: 2, start: 3, finish: 8, week: 13, date: 14, day: 15, loc: 16, dep: 17 };
+  var CLOCK = /^([01]\d|2[0-3]):([0-5]\d)$/;
 
   function no(why) { return { ok: false, why: why }; }
   function pad(n) { return (n < 10 ? '0' : '') + n; }
@@ -89,6 +101,53 @@
     return rows;
   }
 
+  function nameOf(cell) { // the name on a line, or '' when the book cannot use it
+    var name = String(cell || '').replace(/\s+/g, ' ').trim();
+    return name.length > MAX_NAME || /[\u0000-\u001f\u007f<>]/.test(name) ? '' : name;
+  }
+  function personOf(name, shifts) {
+    var parts = name.split(' ');
+    return { name: name, given: parts[0], family: parts.length > 1 ? parts[parts.length - 1] : '', shifts: shifts };
+  }
+  function byDay(people) {
+    people.forEach(function (p) { p.shifts.sort(function (a, b) { return a.day < b.day ? -1 : a.day > b.day ? 1 : 0; }); });
+  }
+
+  /* The roster app's CSV, already split into cells: the same answer as the Humanforce report, or { ok: false, why }. */
+  function readApp(rows, loc, dep) {
+    if (!same(rows[0], APP)) {
+      return no(rows[0].indexOf('week_start') < 0 ? 'This roster app file does not say which week it is for. Save the week in the roster app and download it again.'
+        : 'This is not the roster app\'s CSV as the book knows it. Its columns have changed.');
+    }
+    var week = rows[1][A.week], from = /^\d{4}-\d{2}-\d{2}$/.test(week || '') ? new Date(week + 'T00:00:00Z') : null;
+    if (!from || isNaN(from) || ymd(from) !== week) return no('The file does not say which week it is for.');
+    if (from.getUTCDay() !== 1) return no('The file is not one week from Monday to Sunday.');
+    var days = WD.map(function (x, n) { return ymd(new Date(from.getTime() + n * 86400000)); });
+    var people = [], byId = {}, byName = {};
+    for (var r = 1; r < rows.length; r++) {
+      var row = rows[r], line = 'Line ' + (r + 1);
+      if (row.length !== APP.length) return no(line + ' is not laid out like the roster app\'s file.');
+      if (row[A.loc] !== loc) return no(line + ' is not for ' + loc + '.');
+      if (row[A.dep] !== dep) return no(line + ' is not for the ' + dep + ' department.');
+      var d = /^[0-6]$/.test(row[A.idx]) ? +row[A.idx] : -1;
+      if (d < 0 || row[A.week] !== week || row[A.date] !== days[d] || row[A.day] !== WD[d]) return no(line + ' has a day that does not line up with the week.');
+      var name = nameOf(row[A.name]), id = '#' + row[A.id], low = '#' + name.toLowerCase();
+      if (!name || id === '#') return no(line + ' has no name the book can use.');
+      var a = CLOCK.exec(row[A.start]), b = CLOCK.exec(row[A.finish]);
+      if (!a || !b) return no(line + ' has a shift without a start and finish time.');
+      var s = +a[1] * 60 + +a[2], f = +b[1] * 60 + +b[2];
+      if (f < s && f <= NEXT_MORNING) f += 1440;   // a late close, as in the report
+      if (f <= s) return no(line + ' has a shift that ends before it starts.');
+      if (byId[id] !== byName[low]) return no(line + ' has two people with the same name, or one person with two names.');
+      var person = byId[id];
+      if (!person) { person = byId[id] = byName[low] = personOf(name, []); people.push(person); }
+      if (person.shifts.some(function (x) { return x.day === days[d]; })) return no(line + ' has a second shift on a day that person already has one.');
+      person.shifts.push({ day: days[d], from: s, to: f });
+    }
+    byDay(people);
+    return { ok: true, week: { from: days[0], to: days[6], days: days }, location: loc, department: dep, people: people };
+  }
+
   /* read(text, want): the roster, or { ok: false, why }. want: { location, department } the file must be for
      (by default Leichhardt Hotel, Food). */
   function read(text, want) {
@@ -102,7 +161,8 @@
     if (rows.length < 2) return no('The file has no people in it.');
     if (rows.length > MAX_ROWS + 1) return no('The file has more rows than one week of roster.');
     var hdr = rows[0];
-    if (!same(hdr.slice(0, FIXED.length), FIXED)) return no('This is not the Weekly Department Roster Report, or Humanforce has changed its layout.');
+    if (hdr[0] === APP[0]) return readApp(rows, loc, dep);
+    if (!same(hdr.slice(0, FIXED.length), FIXED)) return no('This is not the Weekly Department Roster Report or the roster app\'s CSV, or Humanforce has changed its layout.');
     var first = rows[1];
     if (first.length < FIXED.length || first[C.title] !== TITLE) return no('Line 2 is not a roster line.');
     var span = /^Dates: (\S+) - (\S+)$/.exec(first[C.dates] || '');
@@ -129,8 +189,8 @@
       if (row.length < FIXED.length || (row.length - FIXED.length) % 4) return no(line + ' is not laid out like the roster report.');
       for (var k = 0; k < C.total0 + 7; k++) if (row[k] !== first[k]) return no(line + ' is for a different week, place or report.');
       if (row[C.hoursLabel] !== 'Hours:' || row[C.costsLabel] !== 'Costs:') return no(line + ' is not laid out like the roster report.');
-      var name = String(row[C.name] || '').replace(/\s+/g, ' ').trim();
-      if (!name || name.length > MAX_NAME || /[\u0000-\u001f\u007f<>]/.test(name)) return no(line + ' has no name the book can use.');
+      var name = nameOf(row[C.name]);
+      if (!name) return no(line + ' has no name the book can use.');
       // A second line for the same person (28 Dec 2026: a real roster put the shift worked on a public holiday there):
       // directly under their first, the same hours and width. Line 1 names no days for it: its groups sit under the
       // first line's days, in the same places, and the ones with nothing on them are blank.
@@ -170,13 +230,12 @@
         shifts.push({ day: days[di], from: a, to: b });
       }
       if (more) continue;
-      var parts = name.split(' ');
-      var person = { name: name, given: parts[0], family: parts.length > 1 ? parts[parts.length - 1] : '', shifts: shifts };
+      var person = personOf(name, shifts);
       people.push(person);
       prev = { key: name.toLowerCase(), width: row.length, hours: row[C.name + 1], on: on, entries: entries, person: person };
     }
     if (off !== hdr.length) return no('Line 1 does not match the roster lines under it.');
-    people.forEach(function (p) { p.shifts.sort(function (a, b) { return a.day < b.day ? -1 : a.day > b.day ? 1 : 0; }); });
+    byDay(people);
     for (var t2 = 0; t2 < 7; t2++) {
       if (worked[t2] < totals[t2]) return no('The shifts on ' + WD[t2] + ' do not add up to that day\'s hours in the report. The days may have slipped.');
     }
@@ -243,7 +302,8 @@
 
   // api: 2 since name links (14 Nov 2026); the admin panel refuses any other copy. Each service's own part of a roster
   // time (16 Nov 2026) keeps the same shape, with day added, and a late close (6 Dec 2026) only lets a whole time run
-  // past midnight, so the api stays 2. A second line and a not-worked entry (28 Dec 2026) keep the shape too (loaded as ?v=6).
+  // past midnight, so the api stays 2. A second line and a not-worked entry (28 Dec 2026) keep the shape too, and so
+  // does the roster app's CSV (28 Dec 2026, loaded as ?v=7).
   var R = { api: 2, read: read, services: services, match: match, plan: plan, cells: cells, key: key };
   if (typeof module === 'object' && module.exports) { module.exports = R; return; }
   window.LK_ROSTER = R;

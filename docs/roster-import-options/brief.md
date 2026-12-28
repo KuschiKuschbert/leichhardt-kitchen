@@ -380,3 +380,12 @@ The head chef's roster for the week of 7 December was refused whole: "Line 4 has
 ## A second line, and holiday pay (28 Dec 2026)
 
 A real public holiday week was refused: one person was on two lines, the second holding the shift worked on the holiday. A line directly under the same person, with the same hours and width, is now read as part of theirs. Line 1 names no days for it, so its groups sit under the first line's days, and the day totals still check it. An entry marked "Not Worked" counts in the day's hours and puts nobody on. Two worked shifts for one person on one day are still refused.
+
+## The roster app's own CSV (28 Dec 2026)
+
+The owner: "I would like the teams today from the Leichhardt kitchenbook to be able to also read and import that CSV ... it should either be the humanforce CSV or the Leichhardt roster app CSV." A second file for the same button, so the council's quick check: no new button, page, tap, read or rule.
+
+- **Which file:** line 1 decides. The roster app's columns go to `readApp()` in `js/roster-import.js`; anything else is read as the Humanforce report, as before. Both give the same answer, so name links, empty days only, drafts and Save are unchanged.
+- **Used:** the week, place, department, name, day, start and finish. Its hours, roles, ids and meal times are left behind. Breaks are filled from the kitchen's usual breaks, as with Humanforce.
+- **Fails closed:** the file has no day totals, so each line's week and day number, date and day name must all agree. Changed columns, another venue or department, a week not from Monday, two shifts for a person on one day, or a name shared by two ids fill nothing. A file from before the app wrote dates is refused with what to do.
+- **Evidence:** `tests/roster-import.test.js` (the same made-up week gives the same answer from both files; the refusals), `tests/roster-import-ui.test.js` (both files save the same people, services and hours), `tests/proofs/roster-app-csv.proof.js` (both checks fail on the old book).

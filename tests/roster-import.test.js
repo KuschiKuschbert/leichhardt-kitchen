@@ -4,7 +4,7 @@ const X = require('../js/roster-import.js');
 const R = [], ok = (c, m) => R.push((c ? 'PASS ' : 'FAIL ') + m);
 
 // ---- a synthetic Weekly Department Roster Report (tests/roster-fixture.js), week of Monday 16 November 2026 ----
-const { build, DAYS, PEOPLE, dayTotals, mins } = require('./roster-fixture.js');
+const { APP, buildApp, build, DAYS, PEOPLE, dayTotals, mins } = require('./roster-fixture.js');
 const good = X.read(build());
 const shiftsOf = (r, name) => (r.people.find(p => p.name === name) || { shifts: [] }).shifts;
 
@@ -158,6 +158,34 @@ ok(X.services({ from: 1320, to: 1800 }, KIT).length === 0, 'services: 22:00 to 0
 const lp = late.ok ? X.plan(late, BOOK, KIT) : { days: { '2026-11-20': [], '2026-11-21': [] } }, fri = lp.days['2026-11-20'].filter(x => x.id === 'ann');
 ok(fri.length === 3 && fri.map(x => x.sh + ':' + x.from + '-' + x.to).join(' ') === 'lunch:600-900 adl:900-1020 dinner:1020-1320' && fri.every(x => x.day[0] === 600 && x.day[1] === 1470), 'plan: the late close is cut to each service, Dinner stops at its own end, and day keeps 10:00 to 00:30');
 ok(!lp.days['2026-11-21'].some(x => x.id === 'ann' && x.day[0] !== 660) && !Object.values(lp.days).some(l => l.some(x => x.to > 1320)), 'plan: no service part runs past its service, and nothing lands on the day after');
+
+// ---- the roster app's own CSV (28 Dec 2026): the same week gives the same answer as the Humanforce report ----
+const app = X.read(buildApp());
+ok(app.ok && JSON.stringify(app) === JSON.stringify(good), 'roster app: the same week reads exactly as the Humanforce report does (' + (app.why || 'same') + ')');
+ok(app.ok && JSON.stringify(X.plan(app, BOOK, KIT)) === JSON.stringify(X.plan(good, BOOK, KIT)), 'roster app: it fills the same people, services and days');
+ok(app.ok && !/Chef|Commi|Demi|15:30|employee|paid/.test(JSON.stringify(app)), 'roster app: no role, hours, meal time or id comes out');
+ok(X.read('\uFEFF' + buildApp().replace(/\r\n/g, '\n')).ok && X.read(buildApp({ monday: '2026-12-28' })).week.to === '2027-01-03', 'roster app: a byte order mark, LF line ends and a week over New Year read');
+ok(JSON.stringify(X.read(buildApp({ people: LATE }))) === JSON.stringify(late), 'roster app: a late close reads as the report\'s does');
+const bad1 = (n, o) => ({ edit: (r, i) => i === n ? Object.assign({}, r, o) : r });
+refused(buildApp({ head: APP.slice(0, 13) }), /does not say which week.*Save the week/, 'roster app: a file from before it had dates');
+refused(buildApp({ head: APP.slice(0, 13).concat(['week_start', 'day', 'date', 'location', 'department']) }), /columns have changed/, 'roster app: columns in another order');
+refused(buildApp({ head: APP.concat(['extra']) }), /columns have changed/, 'roster app: a new column');
+refused(APP.join(',') + '\r\n', /no people/, 'roster app: no shifts');
+refused(buildApp({ monday: '2026-11-17' }), /Monday to Sunday/, 'roster app: a week that does not start on Monday');
+refused(buildApp().replace(/2026-11-16/g, '16/11/2026'), /which week/, 'roster app: dates rewritten by a spreadsheet');
+refused(buildApp().replace(/2026-11-16/g, '2026-02-30'), /which week/, 'roster app: a date that does not exist');
+refused(buildApp(bad1(2, { date: '2026-11-20' })), /Line 4 has a day that does not line up/, 'roster app: a date that is not its day number');
+refused(buildApp(bad1(2, { day: 'Mon' })), /Line 4 has a day/, 'roster app: a day name that is not its date');
+refused(buildApp(bad1(2, { week_start: '2026-11-23' })), /Line 4 has a day/, 'roster app: a line from another week');
+refused(buildApp(bad1(1, { location: 'Another Venue' })), /Line 3 is not for Leichhardt Hotel/, 'roster app: another venue');
+refused(buildApp(bad1(1, { department: 'Bar' })), /Line 3 is not for the Food department/, 'roster app: another department');
+refused(buildApp(bad1(1, { start: '25:00' })), /without a start and finish/, 'roster app: an hour that does not exist');
+refused(buildApp(bad1(1, { finish: '09:00' })), /ends before it starts/, 'roster app: a finish before the start');
+refused(buildApp(bad1(1, { employee: '<b>Jo</b>' })), /no name the book can use/, 'roster app: a name with markup');
+refused(buildApp(bad1(1, { day_idx: 3, date: '2026-11-19', day: 'Thu' })), /second shift/, 'roster app: two shifts for one person on one day');
+refused(buildApp(bad1(4, { employee: 'Sam Kerr' })), /two people with the same name/, 'roster app: two ids with one name');
+refused(buildApp(bad1(1, { employee: 'Someone Else' })), /two people with the same name, or one person with two names/, 'roster app: one id with two names');
+refused(buildApp().replace(/,Food\r\n$/, '\r\n'), /not laid out/, 'roster app: a line cut short');
 
 R.forEach(r => console.log(r));
 const bad = R.filter(r => r.startsWith('FAIL')).length;
