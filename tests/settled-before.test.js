@@ -496,6 +496,15 @@ const listBack = p => p.evaluate(() => { const S = LK_PREP.state; Object.defineP
       let f = await form(p); ok(f.t === 'Only Ann: zebra follow-up', at + 'the unsent words for Ann stay ' + JSON.stringify(f));
       await save(p); ok(await docs(p, 'notes') === '' && await docs(p, 'directnotes') === 'Only Ann: zebra follow-up>ann', at + 'Save sends one ping, to Ann (' + await docs(p, 'directnotes') + ')');
     });
+    await part('ping removed with a correction not sent yet', { who: 'sam' }, async (p, at) => {
+      await write(p, 'Zebra crossing at 10:00'); await p.fill('[data-k="n-text"]', 'Zebra crossing at 12:00'); await behind(p);
+      // the list is read again, as at its next normal read
+      await p.evaluate(() => { LK_PREP.state.notesAt = 0; }); await L.chef(p, 'pings'); await run(p, 600);
+      await p.click('.nt-got', { timeout: 2000 }).catch(() => {}); await run(p, 300);   // the ping's own pop-up
+      const del = p.locator('[data-p="n-del"]').first(); await del.click(); await run(p, 300); await del.click(); await run(p, 3000);
+      let f = await form(p); ok(f.t === 'Zebra crossing at 12:00' && f.off === false && f.b.trim() === 'Save ping', at + 'the correction stays, as a new ping ' + JSON.stringify(f));
+      await save(p); ok(await docs(p, 'notes') === 'Zebra crossing at 12:00>', at + 'and Save sends it once, leaving the removed one removed (' + await docs(p, 'notes') + ')');
+    });
     await part('ping words typed while Saved shows, then Edit', { who: 'sam' }, async (p, at) => {
       await write(p, 'Zebra crossing at 10:00'); await send(p); await shows(p); await p.fill('[data-k="n-text"]', 'Zebra crossing at 13:00'); await run(p, 3000);
       await p.locator('[data-p="n-edit"]').first().click(); await run(p, 300); const f = await form(p); ok(f.t === 'Zebra crossing at 13:00' && f.off === false, at + 'the words are still there ' + JSON.stringify(f));

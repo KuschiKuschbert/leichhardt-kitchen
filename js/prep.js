@@ -14878,8 +14878,9 @@ if (list.length) sg('oreg', 's');
     var was = (S.notes || []).filter(function (x) { return x.id === id; })[0], today = !!was && noteOn(was, dayNow()), nk = noteSeenKey();
     sset(noteRef(id), { removed: true, upd: now() }, true).then(function () {
       if (today) { markPings(); noteJust(id, nk); }
-      // the form goes only while Save would change this ping: words for someone else stay. Gone, it is remembered no more
-      var mine = nfId(S.nf) === id;
+      // the form goes only while Save would change this ping: words for someone else stay, and so do words not sent yet, as a
+      // new ping. Gone, it is remembered no more
+      var mine = nfId(S.nf) === id && !(S.nf && !S.nf.id && nfDirty());
       if (S.nfLast && S.nfLast.id === id) S.nfLast = null;
       if (mine) { S.nf = nfNew(); S.nOpen = false; }
       S.nMsg = 'Removed.'; loadNotes(true); draw();
