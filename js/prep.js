@@ -14838,8 +14838,9 @@ if (list.length) sg('oreg', 's');
     // ping's writer. An older ping with no author keeps its writer.
     if (!canW() && was && !was.author && was.by) data.author = was.by;
     var sent = JSON.stringify(f), sid = f.id || (f.to ? 'direct/' : '') + ref.id;
-    // saved, but nobody was there to read it: the same person's form becomes a change to that ping, so Save never adds it twice
-    function keepId() { if (S.nf !== f || author !== slipOwner()) return; var was = JSON.parse(sent); f.id = was.id = sid; S.nfSnap = JSON.stringify(was); }
+    /* Saved, but nobody was there to read it. A form still as it was sent becomes a change to that ping, so Save never adds
+       it twice. A new ping changed meanwhile gets no id: a follow-up for one person must never replace a ping for everyone */
+    function keepId() { if (S.nf !== f || author !== slipOwner()) return; var was = JSON.parse(sent); if (f.id || JSON.stringify(f) === sent) f.id = was.id = sid; S.nfSnap = JSON.stringify(was); }
     // Saving... is on the button only (4 Nov 2026: it showed again under it)
     S.nSaving = true; S.nMsg = ''; svStart('n'); var turn = svRec.n; draw();
     /* An answer that comes behind the lock (one Not me tap lets it in, releaseSaved()) is told to nobody, but it ends its
