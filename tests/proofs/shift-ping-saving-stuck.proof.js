@@ -25,5 +25,19 @@ module.exports = {
     await P.check('The change is saved, and the ping is there once', async () => await pings(p) === 'Barramundi is back on');
     await P.check('No sideways scroll and no page errors', async () => !(await L.overflow(p)) && p.errors.length === 0);
     await p.context().close();
+
+    const q = await L.open(b, '#/prep', { who: 'sam', width: 390, height: 844, wait: 1400 });
+    const docs = col => q.evaluate(c => Object.entries(__fake.dump()).filter(([k, v]) => k.split('/').at(-2) === c && v && !v.removed).map(([k, v]) => v.text).join(' | '), col);
+    await P.step('Sam saves a ping for everyone. While it says Saved, Sam picks Ann and types a follow-up', q, async () => {
+      await L.chef(q, 'pings'); await L.settle(q, 400); await L.tap(q, '[data-p="n-new"]'); await L.settle(q, 200);
+      await q.fill(text, 'Barramundi is off tonight'); await L.tap(q, save);
+      await L.waitFor(q, () => /Saved/.test((document.querySelector('[data-p="n-save"]') || {}).innerText || ''), null, 4000);
+      await L.pick(q, '#n-to', 'ann'); await q.fill(text, 'Ann, can you tell the floor?'); await run(q, 3000);
+    });
+    await P.step('Sam saves the follow-up', q, async () => { if (await q.$(save) && !(await button(q)).off) await L.tap(q, save); await run(q, 3000); });
+    await P.check('The ping for everyone is unchanged', async () => await docs('notes') === 'Barramundi is off tonight');
+    await P.check('Ann gets the follow-up as a ping of its own', async () => await docs('directnotes') === 'Ann, can you tell the floor?');
+    await P.check('No page errors after the follow-up', () => q.errors.length === 0);
+    await q.context().close();
   }
 };

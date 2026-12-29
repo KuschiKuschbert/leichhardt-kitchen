@@ -455,6 +455,17 @@ const listBack = p => p.evaluate(() => { const S = LK_PREP.state; Object.defineP
       await lock(p); await lockedNow(p); await run(p, 1500); await pin(p, '1111'); await run(p, 1500);
       await kept(p, at);
     });
+    // the same with no lock at all: the recipient changed while Saved shows, or while the save is still out
+    const shows = p => L.waitFor(p, () => /Saved/.test((document.querySelector('[data-p="n-save"]') || {}).innerText || ''), null, 4000);
+    const send = p => p.evaluate(() => { __fake.mode = 'ok'; __fake.release(); });
+    await part('ping recipient changed while Saved shows', { who: 'sam' }, async (p, at) => {
+      await write(p, 'Zebra crossing at 10:00'); await send(p); await shows(p); await recipient(p); await run(p, 3000);
+      await kept(p, at);
+    });
+    await part('ping recipient changed while pending', { who: 'sam' }, async (p, at) => {
+      await write(p, 'Zebra crossing at 10:00'); await recipient(p); await send(p); await run(p, 3000);
+      await kept(p, at);
+    });
     await part('ping edit, more typed meanwhile', { who: 'sam' }, async (p, at) => {
       await write(p, 'Zebra crossing at 10:00'); await answer(p); await run(p, 3000);
       await p.locator('[data-p="n-edit"]').first().click(); await run(p, 300); await p.fill('[data-k="n-text"]', 'Zebra crossing at 11:00');

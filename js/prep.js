@@ -14838,6 +14838,9 @@ if (list.length) sg('oreg', 's');
     // ping's writer. An older ping with no author keeps its writer.
     if (!canW() && was && !was.author && was.by) data.author = was.by;
     var sent = JSON.stringify(f), sid = f.id || (f.to ? 'direct/' : '') + ref.id;
+    // a new ping now set for someone else than it was sent to: it never takes that ping's id, or Save would replace a ping
+    // for everyone with the words for one person (29 Dec 2026)
+    function moved() { var was = JSON.parse(sent); return !was.id && f.to !== was.to; }
     /* Saved, but nobody was there to read it. A form still as it was sent becomes a change to that ping, so Save never adds
        it twice. A new ping changed meanwhile gets no id: a follow-up for one person must never replace a ping for everyone */
     function keepId() { if (S.nf !== f || author !== slipOwner()) return; var was = JSON.parse(sent); if (f.id || JSON.stringify(f) === sent) f.id = was.id = sid; S.nfSnap = JSON.stringify(was); }
@@ -14852,14 +14855,15 @@ if (list.length) sg('oreg', 's');
     }
     sset(ref, data, !!f.id).then(function () {
       if (dropped(true)) return;
-      if (noteOn(data, t) || (was && noteOn(was, t))) { markPings(); noteJust((f.to ? 'direct/' : '') + ref.id, nk); }
+      if (noteOn(data, t) || (was && noteOn(was, t))) { markPings(); noteJust(sid, nk); }
       // Saved on the button for 1.2 s (saved as it stands, so leaving asks nothing), then the editor closes as before;
       // the list is read again straight away, as before. Words typed meanwhile keep it open as a change to this ping
-      var saved = JSON.stringify(f);
+      var saved = moved() ? sent : JSON.stringify(f);
       S.nSaving = false; if (S.nf === f) S.nfSnap = saved;
       svDone('n', S.nf === f && S.nOpen, function () {
         if (gone()) { keepId(); return; }   // locked while Saved showed
-        if (S.nf === f && nfDirty()) { var was = JSON.parse(saved); f.id = was.id = sid; S.nfSnap = JSON.stringify(was); }
+        if (S.nf === f && moved()) S.nfSnap = sent;   // open, as a new ping
+        else if (S.nf === f && nfDirty()) { var was = JSON.parse(saved); f.id = was.id = sid; S.nfSnap = JSON.stringify(was); }
         else if (S.nf === f) { S.nf = nfNew(); S.nOpen = false; }
         // the ping's own words, short (the consistency sweep, step 3, 20 Nov 2026); msgHTML() escapes them. Removed. stays unnamed
         if (!S.nOpen || S.nf === f) S.nMsg = 'Saved: ' + slipName(text) + '. Shows: ' + when + '.';
