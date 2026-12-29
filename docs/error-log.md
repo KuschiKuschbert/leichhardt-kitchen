@@ -220,10 +220,10 @@ write it back just after. So the log has a mark (29 Dec 2026, `leave()` in `js/b
 - Every saved log carries the mark its tab opened with. Whoever reads a log with another mark drops its entries, from
   the phone too, before anything is shown or sent.
 - A tab whose mark is not the device's current one keeps and sends nothing until it opens again.
-- No mark on the log and none on the device is a match, so what waited from before the mark still goes. A tab still on
-  a book from before the mark can write its old log back without the new one, and that is dropped too: an ordinary note can be lost
-  that way, never one kept too long. A device where the older book itself does the change has no mark yet, so it clears
-  the list only, as before.
+- No mark on the log and none on the device is a match, so what waited from before the mark still goes. An old copy
+  written back by a tab still on a book from before the mark has none, so it is dropped once the device has one. An
+  ordinary note can be lost that way. Until such a tab opens again on the newer book a very small gap stays, and a
+  change of kitchen made in it only clears the list, as before.
 - A kitchen that moves to a new PIN (`movePin()`) is the same kitchen: its entries stay and no mark is made.
   The same goes for a kitchen PIN the server refuses.
 
