@@ -505,6 +505,16 @@ const listBack = p => p.evaluate(() => { const S = LK_PREP.state; Object.defineP
       let f = await form(p); ok(f.t === 'Zebra crossing at 12:00' && f.off === false && f.b.trim() === 'Save ping', at + 'the correction stays, as a new ping ' + JSON.stringify(f));
       await save(p); ok(await docs(p, 'notes') === 'Zebra crossing at 12:00>', at + 'and Save sends it once, leaving the removed one removed (' + await docs(p, 'notes') + ')');
     });
+    // another device removes the ping this form remembers: Save sends a new one and never brings the removed one back
+    for (const how of ['removed', 'gone']) await part('ping ' + how + ' on another device, then a correction', { who: 'sam' }, async (p, at) => {
+      await write(p, 'Zebra crossing at 10:00'); await send(p); await shows(p); await lock(p); await lockedNow(p); await run(p, 1500); await pin(p, '1111'); await run(p, 1500);
+      await p.fill('[data-k="n-text"]', 'Zebra crossing at 12:00');
+      await p.evaluate(h => { const s = __fake.dump(), k = Object.keys(s).find(x => /\/notes\/[^/]+$/.test(x)); if (h === 'gone') delete s[k]; else s[k].removed = true; LK_PREP.state.notesAt = 0; }, how);
+      await L.chef(p, 'pings'); await run(p, 600); await p.click('.nt-got', { timeout: 2000 }).catch(() => {}); await run(p, 300);
+      const f = await form(p); ok(f.t === 'Zebra crossing at 12:00' && f.off === false && f.b.trim() === 'Save ping', at + 'the words stay, for a new ping ' + JSON.stringify(f));
+      await save(p); const all = await p.evaluate(() => Object.entries(__fake.dump()).filter(([k]) => /\/notes\/[^/]+$/.test(k)).map(([, v]) => v.text + (v.removed ? ' (removed)' : '')).sort().join(' | '));
+      ok(all === (how === 'gone' ? 'Zebra crossing at 12:00' : 'Zebra crossing at 10:00 (removed) | Zebra crossing at 12:00'), at + 'the removed ping stays removed (' + all + ')');
+    });
     await part('ping words typed while Saved shows, then Edit', { who: 'sam' }, async (p, at) => {
       await write(p, 'Zebra crossing at 10:00'); await send(p); await shows(p); await p.fill('[data-k="n-text"]', 'Zebra crossing at 13:00'); await run(p, 3000);
       await p.locator('[data-p="n-edit"]').first().click(); await run(p, 300); const f = await form(p); ok(f.t === 'Zebra crossing at 13:00' && f.off === false, at + 'the words are still there ' + JSON.stringify(f));
