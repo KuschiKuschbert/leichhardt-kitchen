@@ -2,6 +2,10 @@
 
 Dated entries come first. At the start of a month, move the month before last into `docs/session-map-<yyyy-mm>.md`, word for word, as `docs/head-chef-decisions.md` does. The two sections at the end, Which note to read before you change it and Every file, stay here.
 
+## The last kitchen's notes stay out of the next one's Error log, 29 December 2026
+
+`docs/error-log.md`, Another kitchen: `js/boot.js` (`leave()`, `left()`, `load()`, `save()`, `flush()`, `setSender()` in `LK_ERR`), `js/prep.js` (`forgetGo()`, `submitKitchenPin()`, `refusedPin()`, `errSend()`). Tests: `tests/kitchen-pin-change.test.js`. Proof: `tests/proofs/two-tabs-old-log.proof.js`.
+
 ## Today's team reads the roster app's CSV, 28 December 2026
 
 Choose roster file takes the Humanforce report or the Leichhardt roster app's CSV. Line 1 decides which. Both fill the same people, services and hours, on empty days only, as drafts. A roster app file without dates is refused with what to do. No new reads, rules or saved fields. [Brief](roster-import-options/brief.md#the-roster-apps-own-csv-28-dec-2026).
