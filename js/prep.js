@@ -14817,7 +14817,7 @@ if (list.length) sg('oreg', 's');
   }
   function saveNote() {
     var f = S.nf, author = slipOwner();
-    // the answer goes by the person, not the device's sign-in or a lock since, so Saving... always ends (25 Dec 2026)
+    // the answer goes by the person, not the device's sign-in or a lock since, so Saving... always ends (25 Dec 2026, dropped())
     function gone() { return author !== slipOwner() || !!workLock(); }
     // nothing changed: nothing saved, and the page drawn again, so a button left on goes off (29 Oct 2026)
     if (!f || S.nSaving || svHeld('n') || !fb) return; if (nfSame()) { draw(); return; }
@@ -14837,17 +14837,27 @@ if (list.length) sg('oreg', 's');
     // the head chef's Google device with nobody signed in: saved by nobody (W() sends by empty there), not by the
     // ping's writer. An older ping with no author keeps its writer.
     if (!canW() && was && !was.author && was.by) data.author = was.by;
+    var sent = JSON.stringify(f), sid = f.id || (f.to ? 'direct/' : '') + ref.id;
+    // saved, but nobody was there to read it: the same person's form becomes a change to that ping, so Save never adds it twice
+    function keepId() { if (S.nf !== f || author !== slipOwner()) return; var was = JSON.parse(sent); f.id = was.id = sid; S.nfSnap = JSON.stringify(was); }
     // Saving... is on the button only (4 Nov 2026: it showed again under it)
-    S.nSaving = true; S.nMsg = ''; svStart('n'); draw();
+    S.nSaving = true; S.nMsg = ''; svStart('n'); var turn = svRec.n; draw();
+    /* An answer that comes behind the lock (one Not me tap lets it in, releaseSaved()) is told to nobody, but it ends its
+       own Saving..., or the button stayed on it after the PIN (29 Dec 2026). Only its own: a hand-over or a newer save has another turn */
+    function dropped(ok) {
+      if (!gone() && svRec.n === turn) return false;
+      if (svRec.n === turn) { svStop('n'); S.nSaving = false; if (ok) keepId(); }
+      return true;
+    }
     sset(ref, data, !!f.id).then(function () {
-      if (gone()) return;
+      if (dropped(true)) return;
       if (noteOn(data, t) || (was && noteOn(was, t))) { markPings(); noteJust((f.to ? 'direct/' : '') + ref.id, nk); }
       // Saved on the button for 1.2 s (saved as it stands, so leaving asks nothing), then the editor closes as before;
       // the list is read again straight away, as before. Words typed meanwhile keep it open as a change to this ping
-      var saved = JSON.stringify(f), sid = f.id || (f.to ? 'direct/' : '') + ref.id;
+      var saved = JSON.stringify(f);
       S.nSaving = false; if (S.nf === f) S.nfSnap = saved;
       svDone('n', S.nf === f && S.nOpen, function () {
-        if (gone()) return;
+        if (gone()) { keepId(); return; }   // locked while Saved showed
         if (S.nf === f && nfDirty()) { var was = JSON.parse(saved); f.id = was.id = sid; S.nfSnap = JSON.stringify(was); }
         else if (S.nf === f) { S.nf = nfNew(); S.nOpen = false; }
         // the ping's own words, short (the consistency sweep, step 3, 20 Nov 2026); msgHTML() escapes them. Removed. stays unnamed
@@ -14855,7 +14865,7 @@ if (list.length) sg('oreg', 's');
       });
       loadNotes(true); draw();
     }, function (e) {
-      if (gone()) return;
+      if (dropped()) return;
       S.nSaving = false; S.nMsg = errMsg(e && e.code === 'permission-denied' ? 'Not saved. Only the head chef and the sous chefs write pings. If you are one, sign in again with your PIN.' : 'Could not save. Check the connection and try again.');
       svFail('n', S.nf === f && S.nOpen, function () { S.nMsg = ''; }); draw();
     });
