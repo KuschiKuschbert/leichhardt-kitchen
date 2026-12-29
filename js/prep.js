@@ -6823,7 +6823,7 @@
     if (!canBrowse()) return;
     var w = pastKept();
     ['p', 'o', 'x', 'w'].forEach(function (kind) {
-      [].concat(w[kind] || []).forEach(function (d) { if (/^\d{4}-\d{2}-\d{2}$/.test(d)) pastDay(kind)[d] = 2; });
+      [].concat(w[kind] || []).forEach(function (d) { if (/^\d{4}-\d{2}-\d{2}$/.test(d)) pastDay(kind)[d] = 1; });
       if (!pastMarkT[kind]) markPastNow(kind);
     });
   }
@@ -6831,18 +6831,13 @@
   function nightAt() { var t = T.at(dayNow(), 180); return now() >= t ? t : t - 86400000; }
   function markPast(kind, date) {
     if (!fb || date >= dayNow() || !canBrowse()) return;
-    pastKeep(kind, [date], true);
-    pastDay(kind)[date] = [].concat(pastKept()[kind] || []).indexOf(date) >= 0 ? 2 : 1;   // 2: the device holds it too
+    pastDay(kind)[date] = 1; pastKeep(kind, [date], true);
     var wait = 5000 - (Date.now() - (pastMarkAt[kind] || 0));
     if (wait > 0) { if (!pastMarkT[kind]) pastMarkT[kind] = setTimeout(function () { pastMarkT[kind] = null; markPastNow(kind); }, wait); return; }
     markPastNow(kind);
   }
   function markPastNow(kind) {
-    // a day the device held that waits there no more was sent by another tab. One it could not hold (blocked or full
-    // storage) goes from memory
-    var mine = pastMarkDays, named = pastDay(kind), left = kitchenMoved() ? null : [].concat(pastKept()[kind] || []);
-    if (left) Object.keys(named).forEach(function (d) { if (named[d] === 2 && left.indexOf(d) < 0) delete named[d]; });
-    var days = Object.keys(named).sort();
+    var mine = pastMarkDays, days = Object.keys(pastDay(kind)).sort();
     if (!days.length || !fb || !canBrowse() || !pastLive) return;   // still waiting: pastWaitSend()
     mine[kind] = {};
     pastMarkAt[kind] = Date.now();
