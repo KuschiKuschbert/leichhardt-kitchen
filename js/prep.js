@@ -2471,6 +2471,9 @@
   function submitKitchenPin() {
     var v = S.pinInput.trim();
     if (!/^\d{4}$/.test(v)) { S.pinError = 'The kitchen PIN is 4 digits.'; draw(); return; }
+    // another PIN than the device has saved (typed in a second tab): what that one left in the error log stays with it
+    var had = lsGet('lk.prep.pin');
+    if (had && had !== v && window.LK_ERR && window.LK_ERR.leave) window.LK_ERR.leave();
     S.pin = v; S.pinError = ''; S.pinInput = ''; lsSet('lk.prep.pin', v); connect();
   }
   /* The device's sign-in changed while a typed PIN was on its way (23 Dec 2026, docs/device-sessions.md). The answer to it
@@ -3301,11 +3304,12 @@
   }
   /* Another tab of the book changed the kitchen PIN. Once nobody is signed in here and nothing is held or typed, this tab
      loads again and opens on the device's PIN, so nothing of the old kitchen can be left in it. Until then it is asked
-     again when something is sent, closed or tapped. One HEAD, no Firestore read. A tab already on that PIN never does it. */
+     again when something is sent, closed or tapped. One HEAD, no Firestore read. A tab already on that PIN does it only
+     when the change left its error log behind (the same PIN typed again, LK_ERR.stale()). */
   var pinAway = false, pinRun = false;
   function kitchenMoved() { return !!LS && (lsGet('lk.prep.pin') || '') !== S.pin; }
   function pinFollow() {
-    function may() { return kitchenMoved() && !S.authed && !S.user && !workLock() && !window.LK_PREP.unsaved(true); }
+    function may() { return (kitchenMoved() || !!(window.LK_ERR && window.LK_ERR.stale && window.LK_ERR.stale())) && !S.authed && !S.user && !workLock() && !window.LK_PREP.unsaved(true); }
     if (!pinAway || pinRun || !may() || typeof lkServerUp !== 'function') return;
     pinRun = true;
     lkServerUp().then(function (up) {
@@ -3319,11 +3323,13 @@
   function forgetGo() {
     function gone() {
       accessEpoch++;   // the old kitchen's names, asked for by the sign-out, are not wanted any more
-      // the log's entries go, this device's allowance for the day stays. Before the PIN, so a tab that hears of the new
-      // PIN has the log's new mark too (leave() in js/boot.js). A boot.js from before the mark only clears the list
+      S.pin = ''; S.config = null; S.configState = 'idle'; stopLive(); gForget();   // the PIN leaves this page first, so nothing opens the old lists again
+      // the log's entries go, this device's allowance for the day stays (leave() in js/boot.js). After the lists stop, so
+      // what stopping logs goes too, and before the device's PIN is emptied, so a tab that hears of the new PIN has the new
+      // mark. A boot.js from before the mark only clears the list
       if (window.LK_ERR && window.LK_ERR.leave) window.LK_ERR.leave();
       else try { var log = JSON.parse(lsGet('lk.errlog') || 'null'); if (log) { log.list = {}; lsSet('lk.errlog', JSON.stringify(log)); } } catch (e) { lsSet('lk.errlog', ''); }
-      S.pin = ''; lsSet('lk.prep.pin', ''); S.config = null; S.configState = 'idle'; stopLive(); gForget();
+      lsSet('lk.prep.pin', '');
       S.learned = []; S.lists = null; S.ordLearned = null; S.sections = []; S.learnFor = S.ordLearnFor = S.secFor = '';
       // kept for sending later (searches, cards opened, counts): the old kitchen's, never sent to the next
       ['lk.miss', 'lk.views', 'lk.daily', 'lk.daily.out'].forEach(function (k) { lsSet(k, ''); }); dailyMem = null;

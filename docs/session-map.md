@@ -4,7 +4,7 @@ Dated entries come first. At the start of a month, move the month before last in
 
 ## The last kitchen's notes stay out of the next one's Error log, 29 December 2026
 
-`docs/error-log.md`, Another kitchen: `js/boot.js` (`leave()`, `left()`, `load()`, `save()` in `LK_ERR`), `js/prep.js` (`forgetGo()`). Tests: `tests/kitchen-pin-change.test.js`. Proof: `tests/proofs/two-tabs-old-log.proof.js`.
+`docs/error-log.md`, Another kitchen: `js/boot.js` (`leave()`, `left()`, `load()`, `save()`, `flush()` in `LK_ERR`), `js/prep.js` (`forgetGo()`, `submitKitchenPin()`, `pinFollow()`). Tests: `tests/kitchen-pin-change.test.js`. Proof: `tests/proofs/two-tabs-old-log.proof.js`.
 
 ## Today's team reads the roster app's CSV, 28 December 2026
 
