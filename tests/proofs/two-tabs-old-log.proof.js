@@ -50,7 +50,7 @@ module.exports = {
     await p.context().close();
     const records = {}; sent.forEach(([k, v]) => { records[k.replace(other, main)] = v; });
     for (const width of [390, 1280]) {
-      const a = await L.open(b, '#/admin', { admin: true, who: '', width, height: 1100, extra: records, adminPage: 'errors', wait: 1600 });
+      const a = await L.open(b, '#/admin', { admin: true, who: '', width, height: 2600, extra: records, adminPage: 'errors', wait: 1600 });
       await P.step('The new kitchen\'s Error log, ' + width + ' px, with each note open', a, async () => {
         await L.waitFor(a, () => !!document.querySelector('.el-row'), null, 10000); await L.choose(a, '[data-p="lv-f"][data-lv="el-groups"][data-v="events"]').catch(() => {}); await L.settle(a, 250);
         await a.$$eval('.el-row .el-detail', l => l.forEach(e => { e.open = true; })); await L.settle(a, 200);
