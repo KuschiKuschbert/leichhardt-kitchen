@@ -334,7 +334,9 @@ async function fresh(p, name, who, pin) {
     }, [how, LOG]);
     await twice(p); await L.settle(q, 700);
     if (how === 'full' || how === 'blocked') await p.evaluate(() => { Storage.prototype.setItem = window.__set; });
-    ok((await st(p)).kept === '' && !/Sam \(head\)/.test(await stored(p)), name + ': (the first tab has forgotten the kitchen PIN and cleared the log)');
+    // the second tab can write its copy back before it has heard of the change: under the old mark, which no tab reads
+    const kept = JSON.parse(await stored(p) || '{}'), mark = await p.evaluate(() => localStorage.getItem('lk.err.mark') || '');
+    ok((await st(p)).kept === '' && (kept.mark && kept.mark !== mark || !/Sam \(head\)/.test(JSON.stringify(kept))), name + ': (the first tab has forgotten the kitchen PIN and cleared the log, or only an old-mark copy is there) ' + JSON.stringify([kept.mark, mark]));
     // with nowhere to keep a new mark, the counts go with the log (docs/error-log.md)
     if (how !== 'blocked') { const s = JSON.parse(await stored(p) || '{}'); ok(s.dropped === 7, name + ': this device\'s counts for the day stay ' + s.dropped); }
     await typeNew(p); await L.settle(q, 700);
@@ -463,6 +465,36 @@ async function fresh(p, name, who, pin) {
     await p.evaluate(k => { const s = JSON.parse(localStorage.getItem(k)); s.list = {}; localStorage.setItem(k, JSON.stringify(s)); LK_ERR.event('Live list not stopped'); LK_ERR.flush(); }, LOG);
     await L.settle(p, 12000);
     ok(await n() === '2', name + ': the same note made again is sent again ' + await n());
+  });
+  // no room for a mark from the start: the old tab has none, and after the change the phone has none either
+  await run('no room for a mark before or at the change', async open => {
+    const name = 'no room for a mark before or at the change';
+    const init = "const set = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { if (k === 'lk.err.mark' && localStorage.getItem('zz.room') !== '1') throw new DOMException('full', 'QuotaExceededError'); return set.call(this, k, v); }; if (localStorage.getItem('zz.room') !== '1') localStorage.removeItem('lk.err.mark');";
+    const p = await open(b, 'personal', { init, fakeSDK: { 'firebase-firestore.js': peer } }), q = await second(p);
+    await hold(q); await p.bringToFront(); await settings(p); await twice(p); await typeNew(p); await L.settle(q, 900);
+    ok(await q.evaluate(pin => window.__mark === 1 && LK_PREP.state.pin === pin && !localStorage.getItem('lk.err.mark'), L.PIN), name + ': (the second tab is still on the old kitchen, and there is no mark)');
+    await q.evaluate(() => { localStorage.setItem('zz.room', '1'); LK_ERR.event('Signed out', 'Sam (head). Tapped Sign out.'); });   // room again
+    await p.close();   // the first tab would empty the list as it takes a mark: a tab opened now reads what the phone has
+    const r = await second(p); await enter(r);
+    const got = await arrives(r);
+    ok(got.some(x => /^New kitchen note/.test(x)), name + ': a note made in the new kitchen reaches its error records');
+    ok(!got.some(x => /Tapped Sign out/.test(x)), name + ': the old tab\'s note does not ' + JSON.stringify(got));
+  });
+  await run('a tab that started with no room takes a mark', async open => {
+    const name = 'a tab that started with no room takes a mark', ID = DAY + '_aaaaaaaaaaaa';
+    const init = "if (!sessionStorage.getItem('zz.once')) { sessionStorage.setItem('zz.once', '1'); window.__noMark = true; const set = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { if (k === 'lk.err.mark' && window.__noMark) throw new DOMException('full', 'QuotaExceededError'); return set.call(this, k, v); }; localStorage.removeItem('lk.err.mark'); }";
+    const p = await open(b, 'personal', { init });
+    ok(await p.evaluate(() => !localStorage.getItem('lk.err.mark')), name + ': (it has no mark)');
+    // room again, and another tab has stored a mark and a note under it
+    await p.evaluate(([k, id, day]) => {
+      window.__noMark = false; localStorage.setItem('lk.err.mark', '1other');
+      localStorage.setItem(k, JSON.stringify({ day, sends: 0, made: 1, dropped: 0, mark: '1other', list: { [id]: { day, fp: 'aaaaaaaaaaaa', kind: 'event', msg: 'Waiting note', src: '', stack: '', page: '', n: 1, sent: 0, at: 0, last: 1, fails: 0 } } }));
+      LK_ERR.event('Live list not stopped'); LK_ERR.flush();
+    }, [LOG, ID, DAY]);
+    await L.settle(p, 12000);
+    const got = await errors(p, L.PIN);
+    ok(got.some(x => /^Live list not stopped/.test(x)), name + ': its own note is sent');
+    ok(got.some(x => /^Waiting note/.test(x)), name + ': the note already stored under that mark is sent too ' + JSON.stringify(got));
   });
   /* Stopping the old kitchen's lists can log a note ("Live list not stopped"): that is the old kitchen's, not the next
      one's. No list is still open at that step today, so the note is forced there, as the guides are forgotten after them. */

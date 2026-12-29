@@ -225,8 +225,9 @@ write it back just after. So the log has a mark (29 Dec 2026, `leave()` in `js/b
   the phone too, before anything is shown or sent.
 - A send still on its way at the change marks nothing when it lands, so the same error in the new kitchen is sent.
 - A tab whose mark is not the device's current one looks again each time it logs or sends. If the kitchen PIN it is
-  running on is the one the device has saved, it takes the current mark with an empty list and carries on. Otherwise it
-  keeps and sends nothing. So a tab that opened during a change, or missed one, works again without a reload.
+  running on is the one the device has saved, it takes the current mark and carries on: with what is already stored
+  under that mark, and nothing else. Otherwise it keeps and sends nothing. No mark on the tab or the phone (no room for
+  one) is no match: only the PIN says. So a tab that opened during a change, or missed one, works again without a reload.
 - What a tab has sent it remembers until it closes, so a phone with no room to note the send does not send it again from
   that tab.
 - The log is removed before the new mark is stored, so a full phone has room for it. If the mark still cannot be

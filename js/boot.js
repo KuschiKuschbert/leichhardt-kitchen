@@ -88,14 +88,17 @@ window.LK_ERR = (function () {
   var MARK = 'lk.err.mark', mine = markNow(), turn = 0, told = {}, pinNow = null;
   function markNow() { try { return localStorage.getItem(MARK) || ''; } catch (e) { return mine || ''; } }
   /* A mark this page does not have: the device left a kitchen, or another tab made a mark, since this page read it. When
-     this page runs on the kitchen PIN the device has saved (pinNow, from js/prep.js) it takes that mark with an empty
-     list and carries on. Otherwise it is on another kitchen: nothing is read, kept or sent here. */
+     this page runs on the kitchen PIN the device has saved (pinNow, from js/prep.js) it takes that mark and carries on,
+     with only what is already stored under it. Otherwise it is on another kitchen: nothing is read, kept or sent here. No mark on either side
+     (a phone with no room for one) is no match: only the PIN says. */
   function left() {
     var m = markNow(), pin = '', was;
-    if (m === mine) return false;
+    if (m && m === mine) return false;
     try { pin = pinNow ? pinNow() : ''; if (!pin || pin !== localStorage.getItem('lk.prep.pin')) return true; } catch (e) { return true; }
+    if (!m && !mine) return false;   // no mark to take
     mine = m; told = {};
-    try { was = stored(); if (was) { was.list = {}; st = was; save(); } } catch (e) {}
+    // what is stored under this mark already is this kitchen's, and stays
+    try { was = stored(); if (was && (!m || was.mark !== m)) { was.list = {}; st = was; save(); } } catch (e) {}
     return false;
   }
   // the log as the phone has it, whoever's mark it carries
