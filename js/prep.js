@@ -416,7 +416,7 @@
       scope = S.pin + '|' + (kitchenAccess() ? 'kitchen' : 'login');
       if (cfgKey === scope && unsubCfg) { S.configState = cfgLast || 'loading'; draw(); return; }
       if (unsubCfg) unsubCfg();
-      cfgKey = scope; cfgLast = ''; liveFor = S.uid + '|' + S.who; cfgId = idTurn(); cfgNoId = false;
+      cfgKey = scope; cfgLast = ''; pastLive = false; liveFor = S.uid + '|' + S.who; cfgId = idTurn(); cfgNoId = false;
       var full = scope.slice(-7) === 'kitchen', cfgFromCache = null;
       // includeMetadataChanges: the server's answer also comes in when it is the same as the copy's (both missing);
       // those snapshots are not billed
@@ -451,6 +451,7 @@
         }
         S.configState = 'ok'; resume();
         if (S.shiftNext && S.picking) { var sn = S.shiftNext; setTimeout(function () { if (S.shiftNext === sn && S.picking) shiftGo(sn); }, 0); }
+        if (full && !cached && !pastLive) { pastLive = true; pastWaitSend(); }
         if (full && kitchenAccess()) { pastCheck(); refreshDraft(); watchItems(); loadSections(); loadLearned(); }
         featSync();
         // the first PIN windows, once the settings are in (does nothing once everyone has one)
@@ -2472,9 +2473,9 @@
   // another kitchen's. Not when another tab has changed the PIN since: that one has done both
   var refusedCfg = null;   // the settings of a kitchen whose PIN was refused: its names are still here until the next one's come
   function refusedPin() {
-    refusedCfg = S.config;
+    refusedCfg = S.config; pastMarkDays = {};
     if (kitchenMoved()) return;
-    lsSet('lk.prep.pin', '');
+    lsSet('lk.prep.pin', ''); pastForget();
     if (window.LK_ERR && window.LK_ERR.leave) window.LK_ERR.leave();
   }
   function submitKitchenPin() {
@@ -2483,6 +2484,7 @@
     // another PIN than the device has saved (typed in a second tab): what that one left in the error log stays with it
     var had = lsGet('lk.prep.pin');
     S.pin = v; S.pinError = ''; S.pinInput = ''; lsSet('lk.prep.pin', v);
+    if (had !== v) pastForget();
     // the saved PIN first, then the mark: no tab takes the new mark while the old PIN is still saved
     if (had && had !== v && window.LK_ERR && window.LK_ERR.leave) window.LK_ERR.leave();
     connect();
@@ -3334,7 +3336,7 @@
     function gone() {
       accessEpoch++;   // the old kitchen's names, asked for by the sign-out, are not wanted any more
       // the PIN leaves this page first, so nothing opens the old lists again, and then the device, before the mark below
-      S.pin = ''; S.config = null; S.configState = 'idle'; lsSet('lk.prep.pin', ''); stopLive(); gForget();
+      S.pin = ''; S.config = null; S.configState = 'idle'; lsSet('lk.prep.pin', ''); pastForget(); stopLive(); gForget();
       // the log's entries go, this device's allowance for the day stays (leave() in js/boot.js). After the lists stop, so
       // what stopping logs goes too. A boot.js from before the mark only clears the list
       if (window.LK_ERR && window.LK_ERR.leave) window.LK_ERR.leave();
@@ -6187,7 +6189,7 @@
       .then(function () {
         S.moving = false; S.moveMsg = 'Copied ' + done + ' records. This device now uses the new PIN. Everyone else enters the new PIN next time they open the book.' +
           (skipped ? ' ' + skipped + ' sign-offs and seen records were left on the old PIN: the published rules do not let the head chef copy them yet.' : '');
-        S.pin = np; lsSet('lk.prep.pin', np); sessKeep(destinationSession.by, destinationSession.exp, destinationSession.pinAt, destinationSession.issuedAt, destinationSession.mode); S.grantExp = destinationSession.exp; S.adminsFor = ''; accessEpoch++; S.items = []; S.learned = []; S.lists = null; S.learnFor = ''; S.sections = []; S.secFor = ''; S.secAt = 0; S.activity = []; S.actState = ''; gForget();
+        S.pin = np; lsSet('lk.prep.pin', np); pastForget(); sessKeep(destinationSession.by, destinationSession.exp, destinationSession.pinAt, destinationSession.issuedAt, destinationSession.mode); S.grantExp = destinationSession.exp; S.adminsFor = ''; accessEpoch++; S.items = []; S.learned = []; S.lists = null; S.learnFor = ''; S.sections = []; S.secFor = ''; S.secAt = 0; S.activity = []; S.actState = ''; gForget();
         stopLive(); S.rolledFor = ''; lsSet('lk.prep.rolled', ''); S.learnRan = false; S.weekAt = 0; S.stats = null; S.ordStats = null; S.views = S.misses = null; S.xStats = null; S.xLines = [];
         connect();
       }).catch(function (e) {
@@ -6799,25 +6801,52 @@
      days again (pastChanged()); otherwise, or after an older book's stamp (p alone, so pFor is behind), every day as
      before. The run starts again after 03:00 (nightAt()), so it holds today's fixes only. Changes within 5 seconds go as
      one stamp at their end naming all their days (the stamp used to drop them). Two chefs fixing past days in the same
-     second can lose one day's name: other phones then miss that fix until the next kitchen day. A mark still waiting when
-     another chef signs in carries that chef in `by`: nothing shows or counts the settings' `by`. */
-  var pastMarkAt = {}, pastMarkDays = { p: {}, o: {} }, pastMarkT = {};
+     second can lose one day's name: other phones then miss that fix until the next kitchen day.
+     Kept until sent (30 Dec 2026): a lock, a cook taking over or a reload within the 5 seconds lost the mark. The days are
+     kept on the device (lk.past.wait: { p: [dates], o: [...] }, dates only, no person and nothing of a PIN) until the
+     server has taken their stamp. The next chef in sends them as themselves, by their own session, once the kitchen's
+     settings have come from the server (pastWaitSend()); a cook's session never does. Out of date when this device's
+     kitchen PIN changes: pastForget() goes with every change of lk.prep.pin, and a tab still on the old PIN leaves the
+     kept days alone (kitchenMoved()). No end by day: the nightly job reads a day older than 14 days again only when a
+     stamp names it. Costs no read of its own: one config write per kind that waited, the one that was lost before. */
+  var PAST_WAIT = 'lk.past.wait', pastMarkAt = {}, pastMarkDays = {}, pastMarkT = {}, pastLive = false;   // pastLive: this listener's settings came from the server, so the names in the stamp are right (connect())
+  function pastKept() { try { return !kitchenMoved() && JSON.parse(lsGet(PAST_WAIT) || 'null') || {}; } catch (e) { return {}; } }
+  function pastKeep(kind, days, on) {
+    if (kitchenMoved()) return;
+    var w = pastKept(), rest = [].concat(w[kind] || []).filter(function (d) { return days.indexOf(d) < 0; });
+    w[kind] = on ? rest.concat(days) : rest;
+    lsSet(PAST_WAIT, Object.keys(w).some(function (k) { return w[k].length; }) ? JSON.stringify(w) : '');
+  }
+  // this device's kitchen PIN changed: the days waiting belong to the one before
+  function pastForget() { pastMarkDays = {}; lsSet(PAST_WAIT, ''); }
+  function pastWaitSend() {
+    if (!canBrowse()) return;
+    var w = pastKept();
+    ['p', 'o', 'x', 'w'].forEach(function (kind) {
+      [].concat(w[kind] || []).forEach(function (d) { if (/^\d{4}-\d{2}-\d{2}$/.test(d)) pastDay(kind)[d] = 1; });
+      if (!pastMarkT[kind]) markPastNow(kind);
+    });
+  }
+  function pastDay(kind) { return pastMarkDays[kind] = pastMarkDays[kind] || {}; }
   function nightAt() { var t = T.at(dayNow(), 180); return now() >= t ? t : t - 86400000; }
   function markPast(kind, date) {
     if (!fb || date >= dayNow() || !canBrowse()) return;
-    if (pastMarkDays[kind]) pastMarkDays[kind][date] = 1;
+    pastDay(kind)[date] = 1; pastKeep(kind, [date], true);
     var wait = 5000 - (Date.now() - (pastMarkAt[kind] || 0));
     if (wait > 0) { if (!pastMarkT[kind]) pastMarkT[kind] = setTimeout(function () { pastMarkT[kind] = null; markPastNow(kind); }, wait); return; }
     markPastNow(kind);
   }
   function markPastNow(kind) {
-    var named = pastMarkDays[kind], days = named ? Object.keys(named).sort() : [];
-    if (named) pastMarkDays[kind] = {};
-    if (!fb || !canBrowse()) return;
+    var mine = pastMarkDays, days = Object.keys(pastDay(kind)).sort();
+    if (!days.length || !fb || !canBrowse() || !pastLive) return;   // still waiting: pastWaitSend()
+    mine[kind] = {};
     pastMarkAt[kind] = Date.now();
-    var t = now(), v = named ? pastNames(kind, days, t) : {};
+    var t = now(), v = kind === 'p' || kind === 'o' ? pastNames(kind, days, t) : {};
     v[kind] = t;
-    sset(cfgDoc(), { pastEdit: v }, true).catch(function () {});   // before the rules allow it (or no signal) it is only a hint lost
+    // refused (before the rules allow it) or never answered: the days stay kept, and go once more when a chef is next in
+    sset(cfgDoc(), { pastEdit: v }, true).then(function () {
+      if (mine === pastMarkDays) pastKeep(kind, days.filter(function (d) { return !mine[kind][d]; }), false);
+    }, function () {});
   }
   // the day-naming part of a prep ('p') or orders ('o') stamp made at t for these days: { pDays, pPrev, pFor }, carrying
   // on the run on screen when it is this book's and came after 03:00; {} for more than 10 days (every phone reads all)

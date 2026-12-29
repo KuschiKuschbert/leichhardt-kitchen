@@ -2,6 +2,10 @@
 
 Dated entries come first. At the start of a month, move the month before last into `docs/session-map-<yyyy-mm>.md`, word for word, as `docs/head-chef-decisions.md` does. The two sections at the end, Which note to read before you change it and Every file, stay here.
 
+## An old day ticked just before a lock still reaches the other phones, 30 December 2026
+
+`docs/prep-book.md`, Past days from the day digests: `js/prep.js` (`markPast()`, `markPastNow()`, `pastWaitSend()`, `pastForget()`, and `connect()`, which says when the settings came from the server). A past day waiting for its mark is kept on the device (`lk.past.wait`, dates only) until a chef is next in. Tests: `tests/past-mark-kept.test.js`. Proof: `tests/proofs/past-mark-kept.proof.js`.
+
 ## The last kitchen's notes stay out of the next one's Error log, 29 December 2026
 
 `docs/error-log.md`, Another kitchen: `js/boot.js` (`leave()`, `left()`, `load()`, `save()`, `flush()`, `setSender()` in `LK_ERR`), `js/prep.js` (`forgetGo()`, `submitKitchenPin()`, `refusedPin()`, `errSend()`). Tests: `tests/kitchen-pin-change.test.js`. Proof: `tests/proofs/two-tabs-old-log.proof.js`.
