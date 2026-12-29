@@ -418,6 +418,128 @@ const listBack = p => p.evaluate(() => { const S = LK_PREP.state; Object.defineP
       const f = await p.evaluate(() => { const b = document.querySelector('[data-p="n-save"]'), t = document.querySelector('[data-k="n-text"]'); return { t: t && t.value, b: b && b.innerText, off: b && b.disabled, saving: LK_PREP.state.nSaving }; });
       ok(!f.saving && f.t === 'Zebra crossing at 10:00' && f.b && !/Saving/.test(f.b) && !f.off, at + 'the words are there and Save works again ' + JSON.stringify(f));
     });
+    // a ping saved behind the lock, one Not me tap (it lets the answer in, but asks once more), then the same person's own PIN:
+    // the button stayed on Saving until a hand-over or a reload (29 Dec 2026)
+    const form = p => p.evaluate(() => { const b = document.querySelector('[data-p="n-save"]'), t = document.querySelector('[data-k="n-text"]'); return { t: t && t.value, b: b && b.innerText, off: b && b.disabled, saving: !!LK_PREP.state.nSaving, msg: LK_PREP.state.nMsg }; });
+    const pings = p => p.evaluate(() => Object.entries(__fake.dump()).filter(([k, v]) => /\/notes\/[^/]+$/.test(k) && v && !v.removed).map(([k, v]) => v.text).sort().join(' | '));
+    const write = async (p, text) => { await L.chef(p, 'pings'); await L.settle(p, 400); if (await p.$('[data-p="n-new"]')) await L.tap(p, '[data-p="n-new"]'); await L.settle(p, 200); await p.fill('[data-k="n-text"]', text); await p.evaluate(() => { __fake.mode = 'hold'; }); await L.tap(p, '[data-p="n-save"]'); await L.waitFor(p, () => LK_PREP.unsent(), null, 4000); };
+    const lockUp = async p => { await lock(p); if (!(await look(p)).lock) await run(p, 90000); await lockedNow(p); };
+    const notMe = async p => { await p.locator('[data-p="who-change"]').first().click(); await run(p, 400); };
+    for (const mode of ['shared', 'personal']) await part('ping saved, Not me once, ' + mode, { who: 'sam', deviceMode: mode, clock: mode === 'personal' ? cutoff - 60000 : undefined }, async (p, at) => {
+      await write(p, 'Zebra crossing at 10:00'); await lockUp(p); await answer(p); await notMe(p); await lockedNow(p); await pin(p, '1111'); await run(p, 1500);
+      let f = await form(p); ok((await look(p)).inside && !f.saving && !/Saving/.test(f.b || ''), at + 'the button is not on Saving any more ' + JSON.stringify(f));
+      if (f.b && !f.off) await L.tap(p, '[data-p="n-save"]'); await run(p, 1500); ok(await pings(p) === 'Zebra crossing at 10:00', at + 'the ping is there once, and Save does not add it again (' + await pings(p) + ')');
+      await p.fill('[data-k="n-text"]', 'Zebra crossing at 11:00'); f = await form(p); ok(f.off === false, at + 'a change can be saved ' + JSON.stringify(f));
+      if (!f.off) await L.tap(p, '[data-p="n-save"]'); await run(p, 3000); ok(await pings(p) === 'Zebra crossing at 11:00', at + 'and it changes that ping (' + await pings(p) + ')');
+      await write(p, 'Yak on the menu'); f = await form(p); ok(f.saving && /Saving/.test(f.b), at + 'a newer save says Saving until its own answer ' + JSON.stringify(f));
+      await answer(p); await run(p, 3000); f = await form(p); ok(!f.saving && /^Saved: Yak/.test(f.msg), at + 'and then Saved ' + JSON.stringify(f));
+    });
+    // a form changed while its new ping was being saved stays a new ping: with the saved id on it, a follow-up for one person
+    // would replace the ping for everyone (29 Dec 2026)
+    const docs = (p, col) => p.evaluate(c => Object.entries(__fake.dump()).filter(([k, v]) => k.split('/').at(-2) === c && v && !v.removed).map(([k, v]) => [v.text, v.to || ''].join('>')).sort().join(' | '), col);
+    const recipient = async p => { await L.pick(p, '#n-to', 'ann'); await p.fill('[data-k="n-text"]', 'Only Ann: zebra follow-up'); };
+    const leaked = p => p.evaluate(() => __fake.writes.flat().filter(w => /\/notes\//.test(w.path) && JSON.stringify(w.data).includes('follow-up')).length);
+    const kept = async (p, at) => {
+      let f = await form(p), to = await p.evaluate(() => [LK_PREP.state.nf.id, LK_PREP.state.nf.to].join('>'));
+      ok(!f.saving && f.t === 'Only Ann: zebra follow-up' && f.off === false && f.b.trim() === 'Save ping' && to === '>ann', at + 'the follow-up is kept as a new ping for Ann ' + JSON.stringify([f, to]));
+      await L.tap(p, '[data-p="n-save"]'); await run(p, 3000);
+      ok(await docs(p, 'notes') === 'Zebra crossing at 10:00>' && !await leaked(p), at + 'the ping for everyone is as it was, and nothing private is written there (' + await docs(p, 'notes') + ')');
+      ok(await docs(p, 'directnotes') === 'Only Ann: zebra follow-up>ann', at + 'and Ann gets the follow-up once (' + await docs(p, 'directnotes') + ')');
+    };
+    // one rule (29 Dec 2026): the same people, the same ping; anyone else, a new one. The words never decide it
+    const toAnn = async p => { await L.pick(p, '#n-to', 'ann'); await run(p, 100); }, toAll = async p => { await L.pick(p, '#n-to', ''); await run(p, 100); };
+    const behind = async p => { await lockUp(p); await answer(p); await notMe(p); await pin(p, '1111'); await run(p, 1500); };
+    const save = async p => { const f = await form(p); if (f.b && !f.off) { await L.tap(p, '[data-p="n-save"]'); await run(p, 3000); } };
+    for (const [when, steps] of [['while Saving', [toAnn, toAll, behind]], ['away while Saving, back after the PIN', [toAnn, behind, toAll]], ['away while Saving, back after the answer, no lock', [toAnn, answer, p => run(p, 3000), toAll]], ['after the PIN', [behind, toAnn, toAll]]]) await part('ping recipient switched and back, ' + when, { who: 'sam' }, async (p, at) => {
+      await write(p, 'Zebra crossing at 10:00'); for (const step of steps) await step(p);
+      await save(p); ok(await docs(p, 'notes') === 'Zebra crossing at 10:00>' && await docs(p, 'directnotes') === '', at + 'the ping went once (' + await docs(p, 'notes') + ')');
+      const f = await form(p); ok(!f.saving && (f.b === null || f.off === true), at + 'and there is nothing left to save ' + JSON.stringify(f));
+    });
+    await part('ping wording corrected while Saving, then lock', { who: 'sam' }, async (p, at) => {
+      await write(p, 'Zebra crossing at 10:00'); await p.fill('[data-k="n-text"]', 'Zebra crossing at 12:00'); await behind(p);
+      const f = await form(p); ok(!f.saving && f.t === 'Zebra crossing at 12:00' && f.off === false, at + 'the correction is kept, not taken as saved ' + JSON.stringify(f));
+      await save(p); ok(await docs(p, 'notes') === 'Zebra crossing at 12:00>', at + 'and Save changes the same ping, so only the correction is out (' + await docs(p, 'notes') + ')');
+    });
+    await part('ping wording corrected while Saving, no lock', { who: 'sam' }, async (p, at) => {
+      await write(p, 'Zebra crossing at 10:00'); await p.fill('[data-k="n-text"]', 'Zebra crossing at 12:00'); await answer(p); await run(p, 3000);
+      const f = await form(p); ok(f.t === 'Zebra crossing at 12:00' && f.off === false, at + 'the correction is kept ' + JSON.stringify(f));
+      await save(p); ok(await docs(p, 'notes') === 'Zebra crossing at 12:00>', at + 'and it changes the same ping (' + await docs(p, 'notes') + ')');
+    });
+    await part('ping form closed after its save', { who: 'sam' }, async (p, at) => {
+      await write(p, 'Zebra crossing at 10:00'); await behind(p); await p.locator('[data-p="n-cancel"]').first().click(); await run(p, 300);
+      await write(p, 'Yak on the menu'); await answer(p); await run(p, 3000);
+      ok(await docs(p, 'notes') === 'Yak on the menu> | Zebra crossing at 10:00>', at + 'a new form remembers no ping (' + await docs(p, 'notes') + ')');
+    });
+    await part('ping saved, recipient changed meanwhile', { who: 'sam' }, async (p, at) => {
+      await write(p, 'Zebra crossing at 10:00'); await recipient(p); await lockUp(p); await answer(p); await notMe(p); await pin(p, '1111'); await run(p, 1500);
+      await kept(p, at);
+    });
+    await part('ping saved, recipient changed, locked while Saved shows', { who: 'sam' }, async (p, at) => {
+      await write(p, 'Zebra crossing at 10:00'); await recipient(p); await p.evaluate(() => { __fake.mode = 'ok'; __fake.release(); }); await L.waitFor(p, () => /Saved/.test((document.querySelector('[data-p="n-save"]') || {}).innerText || ''), null, 4000);
+      await lock(p); await lockedNow(p); await run(p, 1500); await pin(p, '1111'); await run(p, 1500);
+      await kept(p, at);
+    });
+    // the same with no lock at all: the recipient changed while Saved shows, or while the save is still out
+    const shows = p => L.waitFor(p, () => /Saved/.test((document.querySelector('[data-p="n-save"]') || {}).innerText || ''), null, 4000);
+    const send = p => p.evaluate(() => { __fake.mode = 'ok'; __fake.release(); });
+    await part('ping recipient changed while Saved shows', { who: 'sam' }, async (p, at) => {
+      await write(p, 'Zebra crossing at 10:00'); await send(p); await shows(p); await recipient(p); await run(p, 3000);
+      await kept(p, at);
+    });
+    await part('ping recipient changed while pending', { who: 'sam' }, async (p, at) => {
+      await write(p, 'Zebra crossing at 10:00'); await recipient(p); await send(p); await run(p, 3000);
+      await kept(p, at);
+    });
+    await part('ping removed while a follow-up for someone else is typed', { who: 'sam' }, async (p, at) => {
+      await write(p, 'Zebra crossing at 10:00'); await send(p); await shows(p); await recipient(p); await run(p, 3000);
+      const del = p.locator('[data-p="n-del"]').first(); await del.click(); await run(p, 300); await del.click(); await run(p, 3000);
+      let f = await form(p); ok(f.t === 'Only Ann: zebra follow-up', at + 'the unsent words for Ann stay ' + JSON.stringify(f));
+      await save(p); ok(await docs(p, 'notes') === '' && await docs(p, 'directnotes') === 'Only Ann: zebra follow-up>ann', at + 'Save sends one ping, to Ann (' + await docs(p, 'directnotes') + ')');
+    });
+    await part('ping removed with a correction not sent yet', { who: 'sam' }, async (p, at) => {
+      await write(p, 'Zebra crossing at 10:00'); await p.fill('[data-k="n-text"]', 'Zebra crossing at 12:00'); await behind(p);
+      // the list is read again, as at its next normal read
+      await p.evaluate(() => { LK_PREP.state.notesAt = 0; }); await L.chef(p, 'pings'); await run(p, 600);
+      await p.click('.nt-got', { timeout: 2000 }).catch(() => {}); await run(p, 300);   // the ping's own pop-up
+      const del = p.locator('[data-p="n-del"]').first(); await del.click(); await run(p, 300); await del.click(); await run(p, 3000);
+      let f = await form(p); ok(f.t === 'Zebra crossing at 12:00' && f.off === false && f.b.trim() === 'Save ping', at + 'the correction stays, as a new ping ' + JSON.stringify(f));
+      await save(p); ok(await docs(p, 'notes') === 'Zebra crossing at 12:00>', at + 'and Save sends it once, leaving the removed one removed (' + await docs(p, 'notes') + ')');
+    });
+    // another device removes the ping this form remembers: Save sends a new one and never brings the removed one back.
+    // A ping only missing from the list (past its day, 29 Dec 2026) is still the one Save changes
+    for (const how of ['removed', 'missing']) await part('ping ' + how + ' on another device, then a correction', { who: 'sam' }, async (p, at) => {
+      await write(p, 'Zebra crossing at 10:00'); await send(p); await shows(p); await lock(p); await lockedNow(p); await run(p, 1500); await pin(p, '1111'); await run(p, 1500);
+      await p.fill('[data-k="n-text"]', 'Zebra crossing at 12:00');
+      await p.evaluate(h => { const s = __fake.dump(), k = Object.keys(s).find(x => /\/notes\/[^/]+$/.test(x)); if (h === 'missing') s[k].until = '2026-12-28'; else s[k].removed = true; LK_PREP.state.notesAt = 0; }, how);
+      await L.chef(p, 'pings'); await run(p, 600); await p.click('.nt-got', { timeout: 2000 }).catch(() => {}); await run(p, 300);
+      const f = await form(p); ok(f.t === 'Zebra crossing at 12:00' && f.off === false && f.b.trim() === (how === 'missing' ? 'Save changes' : 'Save ping'), at + (how === 'missing' ? 'the ping is still remembered ' : 'the words stay, for a new ping ') + JSON.stringify(f));
+      await save(p); const all = await p.evaluate(() => Object.entries(__fake.dump()).filter(([k]) => /\/notes\/[^/]+$/.test(k)).map(([, v]) => v.text + (v.removed ? ' (removed)' : '')).sort().join(' | '));
+      ok(all === (how === 'missing' ? 'Zebra crossing at 12:00' : 'Zebra crossing at 10:00 (removed) | Zebra crossing at 12:00'), at + (how === 'missing' ? 'Save changes it, with no second ping (' : 'the removed ping stays removed (') + all + ')');
+    });
+    await part('ping words typed while Saved shows, then Edit', { who: 'sam' }, async (p, at) => {
+      await write(p, 'Zebra crossing at 10:00'); await send(p); await shows(p); await p.fill('[data-k="n-text"]', 'Zebra crossing at 13:00'); await run(p, 3000);
+      await p.locator('[data-p="n-edit"]').first().click(); await run(p, 300); const f = await form(p); ok(f.t === 'Zebra crossing at 13:00' && f.off === false, at + 'the words are still there ' + JSON.stringify(f));
+    });
+    await part('ping edit, more typed meanwhile', { who: 'sam' }, async (p, at) => {
+      await write(p, 'Zebra crossing at 10:00'); await answer(p); await run(p, 3000);
+      await p.locator('[data-p="n-edit"]').first().click(); await run(p, 300); await p.fill('[data-k="n-text"]', 'Zebra crossing at 11:00');
+      await p.evaluate(() => { __fake.mode = 'hold'; }); await L.tap(p, '[data-p="n-save"]'); await L.waitFor(p, () => LK_PREP.unsent(), null, 4000); await p.fill('[data-k="n-text"]', 'Zebra crossing at 12:00');
+      await lockUp(p); await answer(p); await notMe(p); await pin(p, '1111'); await run(p, 1500);
+      const f = await form(p); ok(!f.saving && f.off === false, at + 'the newer words can be saved ' + JSON.stringify(f));
+      await L.tap(p, '[data-p="n-save"]'); await run(p, 3000); ok(await docs(p, 'notes') === 'Zebra crossing at 12:00>', at + 'to the same ping, not a second one (' + await docs(p, 'notes') + ')');
+    });
+    await part('ping saved, locked while Saved shows', { who: 'sam' }, async (p, at) => {
+      await write(p, 'Zebra crossing at 10:00'); await p.evaluate(() => { __fake.mode = 'ok'; __fake.release(); }); await L.waitFor(p, () => /Saved/.test((document.querySelector('[data-p="n-save"]') || {}).innerText || ''), null, 4000);
+      await lock(p); await lockedNow(p); await run(p, 1500); await pin(p, '1111'); await run(p, 1500);
+      const f = await form(p); if (f.b && !f.off) await L.tap(p, '[data-p="n-save"]'); await run(p, 1500); ok(await pings(p) === 'Zebra crossing at 10:00', at + 'Save does not add it again ' + JSON.stringify([await pings(p), f]));
+    });
+    await part('ping saved, the next person', { who: 'sam' }, async (p, at) => {
+      await write(p, 'Zebra crossing at 10:00'); await lockUp(p); await answer(p); await notMe(p); await notMe(p); await run(p, 600);
+      await goPrep(p); await p.locator('.p-name[data-id="head"]').click(); await run(p, 300); await pin(p, '4444'); await run(p, 1500);
+      await L.chef(p, 'pings'); await run(p, 600); let f = await form(p); ok(!await p.evaluate(() => LK_PREP.state.nfLast), at + 'and no ping is remembered for them'); ok((await look(p)).who === 'head' && !f.saving && !f.t && !/Zebra/.test(f.msg + (await look(p)).slip), at + 'reads no message and no words of Sam\'s ' + JSON.stringify(f));
+      await write(p, 'Yak on the menu'); f = await form(p); ok(f.saving && f.t === 'Yak on the menu', at + 'their own save waits for its own answer ' + JSON.stringify(f));
+      await answer(p); await run(p, 3000); f = await form(p); ok(!f.saving && /^Saved: Yak/.test(f.msg) && await pings(p) === 'Yak on the menu | Zebra crossing at 10:00', at + 'and both pings are there once ' + JSON.stringify([f, await pings(p)]));
+    });
     for (const away of [false, true]) await part("today's team" + (away ? ', on another page' : ''), { who: 'sam', width: 1280, extra: Object.assign({}, extra, { [key('config', 'main')]: Object.assign({}, extra[key('config', 'main')], { kitSecs: [{ id: 'grill', name: 'Grill' }, { id: 'larder', name: 'Larder' }], kitShifts: [{ id: 'lunch', name: 'Lunch', from: 600, to: 900 }] }), [key('team', now0)]: { day: now0, on: [{ id: 'sam', sh: 'lunch', sec: 'larder' }, { id: 'ann', sh: 'lunch', sec: 'grill' }], br: [], v: 1, at: L.NOW - 3600000, upd: L.NOW - 3600000, by: 'sam' } }) }, async (p, at) => {
       await p.evaluate(() => { location.hash = '#/team'; }); await L.waitFor(p, () => !!document.querySelector('[data-p="tm-save"]'), null, 6000); await run(p, 500);
       await L.pick(p, 'select[data-k="tm-sec:sam:lunch"]', 'grill'); await run(p, 300);
