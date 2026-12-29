@@ -93,7 +93,7 @@ window.LK_ERR = (function () {
      (a phone with no room for one) is no match: only the PIN says. */
   function left() {
     var m = markNow(), pin = '', was;
-    if (m && m === mine) return false;
+    if (m && m === mine || blocked()) return false;
     try { pin = pinNow ? pinNow() : ''; if (!pin || pin !== localStorage.getItem('lk.prep.pin')) return true; } catch (e) { return true; }
     if (!m && !mine) return false;   // no mark to take
     mine = m; told = {};
@@ -112,6 +112,8 @@ window.LK_ERR = (function () {
     try { localStorage.setItem(MARK, m); } catch (e) { return false; }   // full or blocked
     mine = m; return true;
   }
+  // storage that cannot be read at all (blocked): no other tab can write there, so the log in memory is this page's own
+  function blocked() { try { localStorage.getItem(MARK); return false; } catch (e) { return true; } }
   if (!mine) keep('0');
   function empty() { return { day: '', sends: 0, made: 0, dropped: 0, list: {} }; }
   function load() {
@@ -122,7 +124,7 @@ window.LK_ERR = (function () {
       if (!st || !map(st) || !map(st.list)) st = empty();
       // the entries of a kitchen this device left go, from the phone too; the day's limits stay. A log from before the mark
       // has none: it stays while the device has left no kitchen
-      if ((st.mark || '') !== mine && (st.mark || mine.charAt(0) === '1')) { var old = Object.keys(st.list).length; st.list = {}; if (old) save(); }
+      if (!blocked() && (st.mark || '') !== mine && (st.mark || mine.charAt(0) === '1')) { var old = Object.keys(st.list).length; st.list = {}; if (old) save(); }
       Object.keys(told).forEach(function (k) {
         var x = st.list[k], y = told[k];
         if (!x) return;
@@ -139,7 +141,7 @@ window.LK_ERR = (function () {
     return st;
   }
   function save() {
-    if (left() || !mine && !keep('0')) return false;
+    if (left() || !mine && !blocked() && !keep('0')) return false;
     st.mark = mine;
     var keys = Object.keys(st.list), health = [], ordinary = [];
     keys.forEach(function (k) { (isHealth(st.list[k]) ? health : ordinary).push(k); });
@@ -158,6 +160,7 @@ window.LK_ERR = (function () {
   function leave() {
     var was = stored();   // the day's counts, also for a page whose mark is old
     turn++; told = {};
+    if (st) st.list = {};   // and the copy in memory: with storage blocked it is the only one
     try { localStorage.removeItem(KEY); } catch (e) {}
     if (!keep('1')) { try { localStorage.removeItem(MARK); } catch (e) {} mine = ''; return; }
     if (was) try { was.list = {}; st = was; save(); } catch (e) {}
@@ -382,7 +385,7 @@ window.LK_ERR = (function () {
       if (!sender || busy) return;
       var s = load();
       // what cannot be noted as sent is not sent, or it would go again and again
-      if (!mine && !left() && !keep('0')) { soon(60000); return; }
+      if (!mine && !blocked() && !left() && !keep('0')) { soon(60000); return; }
       if (!tidy(s)) { soon(60000); return; }
       var go = due(s, false).slice(0, Math.min(5, MAX_SEND - s.sends)), ev = 0, health = false;
       go = go.filter(function (x) { return x.kind !== 'event' || s.sendsEv + ++ev <= MAX_EV_SEND; });

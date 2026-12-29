@@ -457,6 +457,51 @@ async function fresh(p, name, who, pin) {
     ok(got.some(x => /^New kitchen note/.test(x)), name + ': a note made in the kitchen typed next reaches its records');
     ok(!got.some(x => /Handed over/.test(x)), name + ': what waited before it does not ' + JSON.stringify(got));
   });
+  /* A shared screen with Sam's name tapped, and the server refuses the kitchen PIN it has. The name and the idle timer stay
+     on the page, so its lock must not write that name into the log the next kitchen reads: with no kitchen PIN, and with
+     the next one typed while the last kitchen's names are still all the page has. */
+  for (const when of ['with no kitchen PIN', 'before the next kitchen\'s names']) await run('a lock after a refused PIN, ' + when, async open => {
+    // the last kitchen's person has another name, so it is told apart from the next kitchen's Sam
+    const name = 'a lock after a refused PIN, ' + when, two = kitchens(), cfg = two[old('config', 'main')];
+    two[old('config', 'main')] = Object.assign({}, cfg, { people: cfg.people.map(x => x.id === 'sam' ? Object.assign({}, x, { name: 'Olive' }) : x) });
+    const p = await open(b, 'shared', { noTok: true, admin: false, extra: two });
+    ok(await p.evaluate(() => LK_PREP.state.who === 'sam' && !LK_PREP.state.authed && !!document.querySelector('#pf1')), name + ': (a name is tapped, the PIN box shows)');
+    await p.evaluate(() => { __fake.denyListen = /^kitchens\/000000\//; const k = 'kitchens/000000/login/roster'; __fake.write(k, __fake.dump()[k]); });
+    await L.settle(p, 1500);
+    ok((await st(p)).config === 'badpin' && (await st(p)).kept === '', name + ': (the PIN is refused and leaves the device)');
+    const lock = () => p.evaluate(() => { localStorage.setItem('lk.prep.seen', String(Date.now() - 3600000)); window.dispatchEvent(new Event('lk-clock')); });
+    if (when === 'with no kitchen PIN') await lock();
+    else {
+      await p.evaluate(k => { __fake.cold = new RegExp('^kitchens/' + k + '/'); }, NEXT);   // no answer for the next kitchen yet
+      await typeNew(p); await lock();
+    }
+    await L.settle(p, 500);
+    ok(await p.evaluate(() => LK_PREP.state.privacyLocked === true), name + ': (the screen locked)');
+    if (when === 'with no kitchen PIN') await typeNew(p); else await p.evaluate(() => __fake.warm());
+    await L.settle(p, 1500);
+    if (!await p.$('#pf1')) await p.click('text=Try again');
+    await enter(p);
+    const got = await arrives(p);
+    ok(got.some(x => /^New kitchen note/.test(x)), name + ': a note made in the new kitchen reaches its records');
+    ok(!got.some(x => /Olive|Lock screen/.test(x)), name + ': the last kitchen\'s name and lock do not ' + JSON.stringify(got));
+  });
+  /* Storage that cannot be read (blocked): no other tab can write there, so the log stays in the page and is sent from it,
+     as before the mark. Only the log's own keys are blocked here, so that a person can still sign in. */
+  await run('the log cannot be read from storage', async open => {
+    const name = 'the log cannot be read from storage';
+    const init = "for (const f of ['getItem', 'setItem', 'removeItem']) { const g = Storage.prototype[f]; Storage.prototype[f] = function (k) { if (this === localStorage && /^lk\\.err/.test(k)) throw new DOMException('blocked', 'SecurityError'); return g.apply(this, arguments); }; }";
+    const p = await open(b, 'personal', { init });
+    let got = await arrives(p, L.PIN);
+    ok(got.some(x => /^New kitchen note/.test(x)), name + ': a note reaches the kitchen\'s records ' + JSON.stringify(got));
+    await settings(p);
+    await p.evaluate(() => { LK_ERR.event('Old kitchen note', 'Sam (head)'); });
+    await twice(p);
+    ok((await st(p)).kept === '' && !(await errors(p, L.PIN)).some(x => /^Old kitchen note/.test(x)), name + ': (the kitchen PIN is forgotten with a note still waiting)');
+    await typeNew(p); await enter(p);
+    got = await arrives(p);
+    ok(got.some(x => /^New kitchen note/.test(x)), name + ': a note made in the next kitchen reaches its records');
+    ok(!got.some(x => /Old kitchen|Sam/.test(x)), name + ': the one that waited does not ' + JSON.stringify(got));
+  });
   // what a page remembers as sent is only for what the phone could not note: another tab may empty the list meanwhile
   await run('the list emptied by another tab', async open => {
     const name = 'the list emptied by another tab', p = await open(b, 'personal'), n = async () => (await errors(p, L.PIN)).length && Object.entries(await server(p)).filter(([k, v]) => k.startsWith(old('errors') + '/') && v.msg === 'Live list not stopped').map(([, v]) => v.n).join();

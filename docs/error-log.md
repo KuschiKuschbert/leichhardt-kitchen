@@ -238,9 +238,14 @@ write it back just after. So the log has a mark (29 Dec 2026, `leave()` in `js/b
   reloads. A change of kitchen made in such a tab only clears the list, as before. A phone too full to store the mark,
   with a tab on the older book, is the same gap.
 - A mistyped or refused PIN counts as another kitchen, so notes waiting on the phone may be dropped.
-- A kitchen that moves to a new PIN (`movePin()`) is the same kitchen: its entries stay and no mark is made.
+- Prep logs none of its events while the device has no kitchen PIN, and after a refused PIN none until the next
+  kitchen's names have come in: the name on the screen may be the last kitchen's.
+- A kitchen that moves to a new PIN (`movePin()`) keeps its entries only on the phone that made the move. On every other
+  phone the change of PIN counts as another kitchen, so notes waiting there may be dropped.
 - While no mark can be stored nothing is sent from the log: it could not be noted as sent, and would go again and again.
   It tries again a minute later.
+- Storage that cannot be read at all (blocked) is different: no other tab can write there, so the log stays in the page
+  and is sent from it, and a change of kitchen empties it.
 
 `tests/kitchen-pin-change.test.js` forces each order. Pictures: `tests/proofs/two-tabs-old-log.proof.js`.
 

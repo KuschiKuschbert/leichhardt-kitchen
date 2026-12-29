@@ -2470,7 +2470,9 @@
   function lockWait(sec) { return 'Too many wrong tries. Wait ' + (sec >= 60 ? Math.ceil(sec / 60) + ' minute' + (sec > 60 ? 's' : '') : sec + ' seconds') + ' and try again.'; }
   // a kitchen PIN the server refused leaves the device, and what waits in the error log with it: the next one typed may be
   // another kitchen's. Not when another tab has changed the PIN since: that one has done both
+  var refusedCfg = null;   // the settings of a kitchen whose PIN was refused: its names are still here until the next one's come
   function refusedPin() {
+    refusedCfg = S.config;
     if (kitchenMoved()) return;
     lsSet('lk.prep.pin', '');
     if (window.LK_ERR && window.LK_ERR.leave) window.LK_ERR.leave();
@@ -9710,7 +9712,9 @@
     return (d + (b ? ' ' + b : '') + app).slice(0, 60);
   }
   // a tab whose kitchen the device has left logs nothing: its names would go to the next kitchen
-  function errEvent(msg, detail) { try { if (!kitchenMoved() && window.LK_ERR && window.LK_ERR.event) window.LK_ERR.event(msg, detail); } catch (e) {} }   // the log never stops a lock
+  // nothing while this device has no kitchen PIN, or only a refused kitchen's names: the person on screen may be the last
+  // kitchen's (docs/error-log.md)
+  function errEvent(msg, detail) { try { if (S.pin && !kitchenMoved() && !(refusedCfg && S.config === refusedCfg) && window.LK_ERR && window.LK_ERR.event) window.LK_ERR.event(msg, detail); } catch (e) {} }   // the log never stops a lock
   function errPage() { return window.LK_ERR && window.LK_ERR.page ? window.LK_ERR.page(location.hash) : ''; }   // the kind of page only (docs/error-log.md)
   // who an event happened to, for the admin only: their name and role, or that nobody was signed in
   function errWho() { var p = S.who && who(); return p ? (p.name || S.who) + ' (' + (p.role || 'staff') + ')' : S.user ? 'Owner, Google only' : 'Nobody signed in'; }
