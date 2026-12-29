@@ -14022,10 +14022,13 @@ if (list.length) sg('oreg', 's');
     Promise.all([general, personal]).then(function (snaps) {
       if (epoch !== accessEpoch) return;
       S.notes = noteRows(snaps[0], false).concat(snaps[1]);
-      // the ping the form remembers was removed on another device: forgotten, so Save sends a new one and never brings it
-      // back. Only the list showing it removed says so: one that has just dropped out (past its day) is kept
+      /* The ping the form remembers was removed on another device: forgotten, so Save sends a new one and never brings it
+         back. Only a read begun after the save says so, and only by showing it removed: one missing from the list is kept */
       var last = S.nfLast;
-      if (last && S.notes.some(function (n) { return n.id === last.id && n.removed; })) S.nfLast = null;
+      if (last && readAt >= last.at) {
+        var kept = S.notes.filter(function (n) { return n.id === last.id; })[0];
+        if (kept && kept.removed) S.nfLast = null;
+      }
       S.notesFor = today; S.notesAt = Date.now(); S.notesRead = readAt; S.notesBusy = false; S.notesErr = false;
       if (personalFailed) { S.notesAt = Date.now() - NOTE_STALE + 5 * 60000; retrySoon('notes', function () { loadNotes(true); }); } else retryDone('notes');
       if (S.nJust) { if (S.nJust.k === noteSeenKey()) noteJustSaved(S.nJust.id); S.nJust = null; }
@@ -14848,7 +14851,7 @@ if (list.length) sg('oreg', 's');
     if (!canW() && was && !was.author && was.by) data.author = was.by;
     var sent = JSON.stringify(f), sid = id || (f.to ? 'direct/' : '') + ref.id;
     // saved: the form remembers this ping and who it was for (nfId()), also when nobody is there to read the answer
-    function remember() { if (S.nf !== f || author !== slipOwner()) return; S.nfLast = { form: f, id: sid, to: to }; S.nfSnap = sent; }
+    function remember() { if (S.nf !== f || author !== slipOwner()) return; S.nfLast = { form: f, id: sid, to: to, at: now() }; S.nfSnap = sent; }
     // Saving... is on the button only (4 Nov 2026: it showed again under it)
     S.nSaving = true; S.nMsg = ''; svStart('n'); var turn = svRec.n; draw();
     /* An answer that comes behind the lock (one Not me tap lets it in, releaseSaved()) is told to nobody, but it ends its
