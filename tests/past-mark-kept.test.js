@@ -2,6 +2,7 @@
 // 5 seconds: the first is marked at once, the second waits (markPast()). Locked meanwhile, its mark never went, and other
 // phones kept that day as it was. Now the day waits on the device (lk.past.wait) and the next chef in sends it as
 // themselves. Never a cook, and never to another kitchen. Two made-up kitchens.
+const fs = require('fs'), path = require('path');
 const L = require('./lib');
 const { R, ok } = L.results();
 const NEXT = '4321', KEPT = 'lk.past.wait', PINS = { sam: '1111', ann: '2222', bo: '3333' };
@@ -92,6 +93,27 @@ async function run(name, f) { let p; const b = run.b; try { await f(async (hash,
     const m = await mark(p);
     ok(names(m) === [day(1), day(2), day(5)].sort().join() && m.pPrev === BEFORE - 7200000, 'reload: the day that waited is sent once the book is open again (' + names(m) + ')');
     ok((await stamps(p)).length === 1 && !await kept(p), 'reload: sent once, and nothing waits any more');
+  });
+
+  await run('two tabs', async open => {
+    // the stand-in's server is one for both tabs
+    const peer = fs.readFileSync(path.join(__dirname, 'fake', 'firebase-firestore.js'), 'utf8') + "\nwindow.addEventListener('storage', e => { if (e.key === KEY) { store = load(); notify(); } });\n";
+    const p = await open('#/prep', { fakeSDK: { 'firebase-firestore.js': peer } });
+    await two(p, 'two tabs');
+    const q = await p.context().newPage();
+    await q.goto(p.url()); await L.settle(q, 1500);
+    await L.waitFor(q, k => !localStorage.getItem(k), KEPT, 4000);
+    ok((await stamps(q)).length === 1 && names(await mark(q)) === [day(1), day(2), day(5)].sort().join(), 'two tabs: the second tab sends the day that waited');
+    await waitEnds(p);
+    ok((await stamps(p)).length === 1, 'two tabs: the first tab does not send it again');
+  });
+
+  await run('no room', async open => {
+    const p = await open('#/prep');
+    await p.evaluate(k => { const set = Storage.prototype.setItem; Storage.prototype.setItem = function (key, v) { if (key === k) throw new Error('full'); return set.call(this, key, v); }; }, KEPT);
+    await two(p, 'no room');
+    await waitEnds(p);
+    ok(!await kept(p) && names(await mark(p)) === [day(1), day(2), day(5)].sort().join(), 'no room: a day the phone could not keep is still sent');
   });
 
   await run('refused', async open => {
