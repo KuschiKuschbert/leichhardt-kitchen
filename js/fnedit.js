@@ -455,13 +455,16 @@
   }
   /* The same function open in two tabs has one place for its draft (30 Dec 2026). seen is the draft this form last read
      or wrote there, as it was stored, and seenD the form's words at that time; neither is stored. The last words typed
-     are the ones kept. A tab with nothing new typed never writes over, and never removes, a draft with other words than
-     it has seen: the same words written again (a cancel in the other tab) are not newer. A booking with nothing unsaved
-     keeps no draft. */
+     are the ones kept. A stored draft's typed is a stamp that only typing changes: a cancel, a status change or a refresh
+     writes it again as it is, whatever else it carries. A tab with nothing new typed never writes over, and never
+     removes, a draft that is not the one it has seen. A booking with nothing unsaved keeps no draft. */
   function slot(e) { return draftKey(e.isNew ? 'new' : e.id); }
   function sawDraft(e, raw) { e.seen = raw || null; e.seenD = JSON.stringify(e.d); }
   function wordsOf(raw) { try { return plain(JSON.parse(raw).d); } catch (x) { return ''; } }
-  function otherDraft(e) { var raw = lsGet(slot(e)); return !!raw && wordsOf(raw) !== wordsOf(e.seen); }
+  // a draft with no stamp (kept by an older book) goes by its words
+  function typedOf(raw) { try { return JSON.parse(raw).typed || wordsOf(raw); } catch (x) { return ''; } }
+  function sameDraft(a, b) { return typedOf(a) === typedOf(b) || wordsOf(a) === wordsOf(b); }
+  function otherDraft(e) { var raw = lsGet(slot(e)); return !!raw && !sameDraft(raw, e.seen); }
   // where the words in this form are: the draft on the device can be another tab's newer one
   function keptWords(e) {
     return otherDraft(e) && dirty() ? 'Newer changes from another tab are kept on this device, not these. Keep this tab open.' : 'Your changes are kept on this device.';
@@ -472,11 +475,12 @@
     if (otherDraft(e) && JSON.stringify(e.d) === e.seenD) return;
     // nothing unsaved (typed and taken back): kept, these words would come back over what another tab saves next
     if (!e.isNew && !dirty()) { forget(e); sawDraft(e, null); return; }
+    var typed = e.seen && JSON.stringify(e.d) === e.seenD ? typedOf(e.seen) : now().toString(36) + Math.random().toString(36).slice(2, 8);
     var legacy = e.legacyContactV != null, raw = JSON.stringify({
       identity: E.identity, id: e.id, isNew: e.isNew, v: legacy ? e.legacyContactV : e.v,
       status: draftStatus(e), d: e.d, base: e.isNew ? undefined : draftBase(e),
       baseChanges: e.isNew || legacy ? undefined : draftChanges(e), statusConflict: e.statusConflict || undefined,
-      saved: e.isNew ? null : undefined, contactEdits: legacy ? undefined : contactChanges(e.d, e.savedC)
+      saved: e.isNew ? null : undefined, contactEdits: legacy ? undefined : contactChanges(e.d, e.savedC), typed: typed
     });
     // the same draft is not written again: leaving a tab sends its box once more, just as the other tab may be typing
     if (raw !== e.seen || !lsGet(slot(e))) lsSet(slot(e), raw);
@@ -1023,7 +1027,7 @@
     }
     if (e.shown && e.shown.length) e.shown = check({ d: d, status: 'confirmed' }).filter(function (p) { return e.shown.some(function (s) { return s.k === p.k; }); });
     // typed before another tab kept its words, and only taken now: not newer than those
-    if (late && wordsOf(lsGet(slot(e))) !== wordsOf(E.pendAt)) e.seenD = JSON.stringify(d);
+    if (late && otherDraft(e) && !sameDraft(lsGet(slot(e)), E.pendAt)) e.seenD = JSON.stringify(d);
     keep();
     if (!quiet) { if (structural) draw(); else { live(); saveSync(); } }
   }

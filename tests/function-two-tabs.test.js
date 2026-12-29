@@ -117,21 +117,31 @@ const { R, ok } = L.results();
     });
 
     // the other tab writes the same draft again for a cancel, with nothing new typed: a time typed meanwhile is newer
-    {
-      const at = 'cancelled in the second while a time is typed in the first: ', a = await F.open(browser, 1280), box = '[data-ff="startT"]';
+    // contact: a contact saved meanwhile, which the reloaded tab takes into the draft it writes again (nobody typed it)
+    for (const contact of [false, true]) {
+      const at = 'cancelled in the second while a time is typed in the first' + (contact ? ', with a newer contact' : '') + ': ', a = await F.open(browser, 1280), box = '[data-ff="startT"]';
       const retype = async value => { await a.click(box); await a.keyboard.press('ControlOrMeta+a'); await a.keyboard.type(value); };
       try {
         await a.bringToFront(); await retype('18:00'); await a.keyboard.press('Tab'); await L.settle(a, 200);
         const b = await T.tab(a);
+        if (contact) {
+          await F.colleagueSaves(b, { contactOnly: true });
+          await T.type(a, first); await T.reload(b);
+          ok(await T.words(b) === first && await b.inputValue('[data-ff="cname"]') === 'Example contact', at + 'the second tab has the first one\'s notes and the new contact');
+        }
+        const version = contact ? 3 : 2, typed = JSON.parse(await stored(a)).typed;
         await b.bringToFront(); await b.click(F.band); await F.holdCancellation(b);
         // the second tab is left alone from here: coming to the front again would take the box in the first
         await a.bringToFront(); await retype('19:00');
-        await F.releaseCancellation(b, 2);
-        const again = JSON.parse(await stored(a));
-        ok(again.v === 2 && again.d.startT === '18:00', at + 'the second tab wrote the same draft again (' + again.v + ', ' + again.d.startT + ')');
+        // what the second tab writes, read there: the first may redraw by itself meanwhile and take its box already
+        await b.evaluate(() => { const set = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { if (k === 'lk.fe.draft.lantern') window.__wrote = v; return set.apply(this, arguments); }; });
+        await F.releaseCancellation(b, version);
+        const again = JSON.parse(await b.evaluate(() => window.__wrote || 'null')) || { d: {} };
+        ok(again.v === version && again.d.startT === '18:00' && again.d.cname === (contact ? 'Example contact' : '') && again.typed === typed,
+          at + 'the second tab wrote the draft again with nothing typed (' + [again.v, again.d.startT, again.d.cname].join(', ') + ')');
         await a.keyboard.press('Tab'); await L.settle(a, 200);
         await T.reload(a);
-        ok(await a.inputValue(box) === '19:00', at + 'the time typed is the one kept (' + await a.inputValue(box) + ')');
+        ok(await a.inputValue(box) === '19:00' && (!contact || await T.words(a) === first), at + 'the time typed is the one kept (' + await a.inputValue(box) + ')');
         ok(!a.errors.length && !b.errors.length, at + 'no page errors ' + a.errors.concat(b.errors).join(' | '));
       } finally { await a.context().close(); }
     }
