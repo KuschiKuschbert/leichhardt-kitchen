@@ -157,7 +157,7 @@ const saved = async (p, name) => Object.values(await store(p)).filter(x => x && 
   ok(/Rescheduled/.test(mv) && new RegExp('now ' + M.dayName(day2) + ', starts TBC, food TBC').test(mv) && !/10:00/.test(mv), 'moved, times TBC: the band says starts TBC, food TBC (' + mv + ')');
   await tap(p, '#fn-band .fn-row'); await L.settle(p, 200);
   const ban = (await txt(p, '.fn-sheet .fn-banner.is-moved') || '').replace(/\s+/g, ' ');
-  ok(new RegExp('Not on ' + M.dayName(today) + ' any more: now ' + M.dayName(day2)).test(ban) && !saysEpoch(ban), 'moved, times TBC: the sheet names the old day from its saved date (' + ban + ')');
+  ok(ban === 'Rescheduled. Not on ' + M.dayName(today) + ' any more: now ' + M.dayName(day2) + '.', 'moved, times TBC: the sheet names the old day from its saved date (' + ban + ')');
   ok(p.errors.length === 0, 'moved, times TBC: no page errors ' + p.errors.join(' | '));
   await p.context().close();
 
