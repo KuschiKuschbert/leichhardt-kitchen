@@ -2,6 +2,10 @@
 
 Dated entries come first. At the start of a month, move the month before last into `docs/session-map-<yyyy-mm>.md`, word for word, as `docs/head-chef-decisions.md` does. The two sections at the end, Which note to read before you change it and Every file, stay here.
 
+## Two tabs on one function keep the newer words, 30 December 2026
+
+`docs/device-sessions.md`, the same function open in two tabs, and Kept function drafts in `docs/code-contracts.md`: `js/fnedit.js` (`sawDraft()`, `otherDraft()`, `keptWords()`, `keep()`, `forget()`, `openId()`), loaded by `js/app.js` as `?v=20`. Tests: `tests/function-two-tabs.test.js`, `tests/function-two-tabs-fixture.cjs`, the address in `tests/editor-navigation.test.js`. Proof: `tests/proofs/function-two-tabs.proof.js`.
+
 ## An old day ticked just before a lock still reaches the other phones, 30 December 2026
 
 `docs/prep-book.md`, Past days from the day digests: `js/prep.js` (`markPast()`, `markPastNow()`, `pastWaitSend()`, `pastForget()`, and `connect()`, which says when the settings came from the server). A past day waiting for its mark is kept on the device (`lk.past.wait`, dates only) until a chef is next in. Tests: `tests/past-mark-kept.test.js`. Proof: `tests/proofs/past-mark-kept.proof.js`.
