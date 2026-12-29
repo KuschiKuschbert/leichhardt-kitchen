@@ -101,6 +101,54 @@ const { R, ok } = L.results();
       ok(await T.words(a) === 'Booked for dinner' && await T.kept(a) === second, at + 'it opens the saved booking, not the other tab\'s draft, which stays');
     });
 
+    const booked = 'Booked for dinner', stored = (page, id = 'lantern') => page.evaluate(id => localStorage.getItem('lk.fe.draft.' + id), id);
+    // a tab with nothing unsaved leaves no draft, so a good save never brings the old words back
+    await both('typed and taken back in the second', async (a, b, at) => {
+      await T.type(a, first); await T.type(b, second); await T.type(b, booked);
+      ok(await stored(a) === null, at + 'nothing is left stored (' + await T.kept(a) + ')');
+      await T.saveTab(a); await T.reload(a);
+      ok(await T.words(a) === first && await a.isDisabled('[data-fe="save"]') && !/Changes not saved yet/.test(await a.innerText('.fe')) && await stored(a) === null,
+        at + 'the saved words open, with nothing unsaved (' + await T.words(a) + ')');
+    });
+    await both('nothing typed to take over', async (a, b, at) => {
+      await T.type(b, second); await T.type(a, first);
+      await b.bringToFront(); await b.evaluate(([sel, words]) => { const el = document.querySelector(sel); el.value = words; el.dispatchEvent(new Event('change', { bubbles: true })); }, [F.notes, second]);
+      ok(await T.kept(a) === first, at + 'the newer words stay');
+    });
+
+    // the other tab writes the same draft again for a cancel, with nothing new typed: a time typed meanwhile is newer
+    {
+      const at = 'cancelled in the second while a time is typed in the first: ', a = await F.open(browser, 1280), box = '[data-ff="startT"]';
+      const retype = async value => { await a.click(box); await a.keyboard.press('ControlOrMeta+a'); await a.keyboard.type(value); };
+      try {
+        await a.bringToFront(); await retype('18:00'); await a.keyboard.press('Tab'); await L.settle(a, 200);
+        const b = await T.tab(a);
+        await b.bringToFront(); await b.click(F.band); await F.holdCancellation(b);
+        // the second tab is left alone from here: coming to the front again would take the box in the first
+        await a.bringToFront(); await retype('19:00');
+        await F.releaseCancellation(b, 2);
+        const again = JSON.parse(await stored(a));
+        ok(again.v === 2 && again.d.startT === '18:00', at + 'the second tab wrote the same draft again (' + again.v + ', ' + again.d.startT + ')');
+        await a.keyboard.press('Tab'); await L.settle(a, 200);
+        await T.reload(a);
+        ok(await a.inputValue(box) === '19:00', at + 'the time typed is the one kept (' + await a.inputValue(box) + ')');
+        ok(!a.errors.length && !b.errors.length, at + 'no page errors ' + a.errors.concat(b.errors).join(' | '));
+      } finally { await a.context().close(); }
+    }
+
+    // typed and erased on a new function: its empty form does not stay behind a save
+    {
+      const at = 'a new function typed and taken back: ', name = '[data-ff="name"]', a = await F.open(browser, 390);
+      try {
+        await a.evaluate(() => { location.hash = '#/functions/new'; });
+        await L.waitFor(a, () => !!document.querySelector('[data-ff="name"]') && document.querySelector('[data-ff="name"]').value === '');
+        const b = await T.tab(a);
+        await T.type(a, first, name); await T.type(b, second, name); await T.type(b, '', name);
+        await T.saveTab(a);
+        ok(await stored(a, 'new') === null, at + 'nothing is left stored');
+      } finally { await a.context().close(); }
+    }
+
     // a new function has one place for its draft too
     {
       const at = 'a new function: ', name = '[data-ff="name"]', a = await F.open(browser, 1280);

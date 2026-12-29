@@ -455,10 +455,13 @@
   }
   /* The same function open in two tabs has one place for its draft (30 Dec 2026). seen is the draft this form last read
      or wrote there, as it was stored, and seenD the form's words at that time; neither is stored. The last words typed
-     are the ones kept. A tab with nothing new typed never writes over, and never removes, a draft it has not seen. */
+     are the ones kept. A tab with nothing new typed never writes over, and never removes, a draft with other words than
+     it has seen: the same words written again (a cancel in the other tab) are not newer. A booking with nothing unsaved
+     keeps no draft. */
   function slot(e) { return draftKey(e.isNew ? 'new' : e.id); }
   function sawDraft(e, raw) { e.seen = raw || null; e.seenD = JSON.stringify(e.d); }
-  function otherDraft(e) { var raw = lsGet(slot(e)); return !!raw && raw !== e.seen; }
+  function wordsOf(raw) { try { return plain(JSON.parse(raw).d); } catch (x) { return ''; } }
+  function otherDraft(e) { var raw = lsGet(slot(e)); return !!raw && wordsOf(raw) !== wordsOf(e.seen); }
   // where the words in this form are: the draft on the device can be another tab's newer one
   function keptWords(e) {
     return otherDraft(e) && dirty() ? 'Newer changes from another tab are kept on this device, not these. Keep this tab open.' : 'Your changes are kept on this device.';
@@ -467,6 +470,8 @@
     var e = E.ed;
     if (!e || !e.d || workLock() || !owned(E.identity) || E.turn !== turn()) return;
     if (otherDraft(e) && JSON.stringify(e.d) === e.seenD) return;
+    // nothing unsaved (typed and taken back): kept, these words would come back over what another tab saves next
+    if (!e.isNew && !dirty()) { forget(e); sawDraft(e, null); return; }
     var legacy = e.legacyContactV != null, raw = JSON.stringify({
       identity: E.identity, id: e.id, isNew: e.isNew, v: legacy ? e.legacyContactV : e.v,
       status: draftStatus(e), d: e.d, base: e.isNew ? undefined : draftBase(e),
@@ -477,7 +482,8 @@
     if (raw !== e.seen || !lsGet(slot(e))) lsSet(slot(e), raw);
     sawDraft(e, raw);
   }
-  function forget(e) { if (!otherDraft(e)) lsSet(slot(e), ''); e.seen = null; }
+  // a new form keeps its empty draft, so an empty one left by another tab goes with the save too
+  function forget(e) { if (!otherDraft(e) || e.isNew && keptNew() == null) lsSet(slot(e), ''); e.seen = null; }
   function showSavedStatus(e, saved) {
     e.saved = saved; e.status = saved.status; e.hist = null; e.conflict = null;
   }
@@ -1017,7 +1023,7 @@
     }
     if (e.shown && e.shown.length) e.shown = check({ d: d, status: 'confirmed' }).filter(function (p) { return e.shown.some(function (s) { return s.k === p.k; }); });
     // typed before another tab kept its words, and only taken now: not newer than those
-    if (late && lsGet(slot(e)) !== E.pendAt) e.seenD = JSON.stringify(d);
+    if (late && wordsOf(lsGet(slot(e))) !== wordsOf(E.pendAt)) e.seenD = JSON.stringify(d);
     keep();
     if (!quiet) { if (structural) draw(); else { live(); saveSync(); } }
   }
