@@ -2836,7 +2836,7 @@
     ].every(Boolean);
     if (S.sheet) { S.sheet = ''; ovDone('reason', false, true); } S.section = ''; S.secTyped = false;
     if (S.wLog || S.wRv || S.xLog || S.pLog || S.oLog) { S.wLog = S.wRv = S.xLog = S.pLog = S.oLog = false; ovDone('wsheet', false, true); }
-    sessDrop(); S.nJust = null; S.guestIn = false; lsSet('lk.prep.guest', ''); S.drinkAsk = ''; S.who = ''; S.authed = false; S.pinStep = ''; S.staffOpen = false; S.minOpen = false; S.notesOpen = false; S.draft = null; S.nf = null; S.nOpen = false; S.mf = null; S.gf = null; S.gfSnap = ''; S.cutDraft = null; S.cutSnap = ''; S.bulk = ''; rvClear(true); rvClear(false); S.recipeOpen = false; S.recipeSearch = ''; S.recipeAll = false; tdReset(); tmReset(); dkf = null; dkSnap = ''; dkEditing = false; dkMsg = ''; dkOpen = ''; lsSet('lk.prep.who', ''); lsSet('lk.prep.tok', ''); resumed = true; rendering = false;
+    sessDrop(); S.nJust = null; S.guestIn = false; lsSet('lk.prep.guest', ''); S.drinkAsk = ''; S.who = ''; S.authed = false; S.pinStep = ''; S.staffOpen = false; S.minOpen = false; S.notesOpen = false; S.draft = null; S.nf = S.nfLast = null; S.nOpen = false; S.mf = null; S.gf = null; S.gfSnap = ''; S.cutDraft = null; S.cutSnap = ''; S.bulk = ''; rvClear(true); rvClear(false); S.recipeOpen = false; S.recipeSearch = ''; S.recipeAll = false; tdReset(); tmReset(); dkf = null; dkSnap = ''; dkEditing = false; dkMsg = ''; dkOpen = ''; lsSet('lk.prep.who', ''); lsSet('lk.prep.tok', ''); resumed = true; rendering = false;
     [featSync, draw, whoSync, accessChanged].forEach(function (step) { putAway('Lock screen', step); });
     if (!clean && signed) formDraftsGo();   // a form still open closes with the page, just now, and keeps its words on the device
   }
@@ -14878,7 +14878,10 @@ if (list.length) sg('oreg', 's');
     var was = (S.notes || []).filter(function (x) { return x.id === id; })[0], today = !!was && noteOn(was, dayNow()), nk = noteSeenKey();
     sset(noteRef(id), { removed: true, upd: now() }, true).then(function () {
       if (today) { markPings(); noteJust(id, nk); }
-      if (S.nf && (S.nf.id === id || S.nfLast && S.nfLast.form === S.nf && S.nfLast.id === id)) { S.nf = nfNew(); S.nOpen = false; }
+      // the form goes only while Save would change this ping: words for someone else stay. Gone, it is remembered no more
+      var mine = nfId(S.nf) === id;
+      if (S.nfLast && S.nfLast.id === id) S.nfLast = null;
+      if (mine) { S.nf = nfNew(); S.nOpen = false; }
       S.nMsg = 'Removed.'; loadNotes(true); draw();
       // Undo puts back the same version (its old upd), so it does not pop up again for those who read it, or start its 30 minutes again
       toast('Ping removed.', { label: 'Undo', fn: function () { var uk = noteSeenKey(); sset(noteRef(id), { removed: false, upd: (was && (was.upd || was.at)) || now() }, true).then(function () { if (today) { markPings(); noteJust(id, uk); } S.nMsg = ''; loadNotes(true); draw(); }, failed); } });
@@ -19312,7 +19315,7 @@ if (list.length) sg('oreg', 's');
        tapped: the editor just carries on with the changes. */
     if (a === 'n-edit') {
       var nn = (S.notes || []).filter(function (x) { return x.id === id; })[0]; if (!nn) return;
-      if (!(nfDirty() && S.nf.id === id)) { if (nfDirty() && !arm('n-edit:' + id)) return; S.nf = nfFrom(nn); S.nfSnap = JSON.stringify(S.nf); S.nScheduleOpen = false; }
+      if (!(nfDirty() && nfId(S.nf) === id)) { if (nfDirty() && !arm('n-edit:' + id)) return; S.nf = nfFrom(nn); S.nfSnap = JSON.stringify(S.nf); S.nScheduleOpen = false; }
       S.nOpen = true; S.nMsg = ''; draw(); var tx = S.root.querySelector('[data-k="n-text"]'); if (tx) { focusNoteText(tx); }
       return;
     }

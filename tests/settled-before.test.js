@@ -490,6 +490,16 @@ const listBack = p => p.evaluate(() => { const S = LK_PREP.state; Object.defineP
       await write(p, 'Zebra crossing at 10:00'); await recipient(p); await send(p); await run(p, 3000);
       await kept(p, at);
     });
+    await part('ping removed while a follow-up for someone else is typed', { who: 'sam' }, async (p, at) => {
+      await write(p, 'Zebra crossing at 10:00'); await send(p); await shows(p); await recipient(p); await run(p, 3000);
+      const del = p.locator('[data-p="n-del"]').first(); await del.click(); await run(p, 300); await del.click(); await run(p, 3000);
+      let f = await form(p); ok(f.t === 'Only Ann: zebra follow-up', at + 'the unsent words for Ann stay ' + JSON.stringify(f));
+      await save(p); ok(await docs(p, 'notes') === '' && await docs(p, 'directnotes') === 'Only Ann: zebra follow-up>ann', at + 'Save sends one ping, to Ann (' + await docs(p, 'directnotes') + ')');
+    });
+    await part('ping words typed while Saved shows, then Edit', { who: 'sam' }, async (p, at) => {
+      await write(p, 'Zebra crossing at 10:00'); await send(p); await shows(p); await p.fill('[data-k="n-text"]', 'Zebra crossing at 13:00'); await run(p, 3000);
+      await p.locator('[data-p="n-edit"]').first().click(); await run(p, 300); const f = await form(p); ok(f.t === 'Zebra crossing at 13:00' && f.off === false, at + 'the words are still there ' + JSON.stringify(f));
+    });
     await part('ping edit, more typed meanwhile', { who: 'sam' }, async (p, at) => {
       await write(p, 'Zebra crossing at 10:00'); await answer(p); await run(p, 3000);
       await p.locator('[data-p="n-edit"]').first().click(); await run(p, 300); await p.fill('[data-k="n-text"]', 'Zebra crossing at 11:00');
@@ -506,7 +516,7 @@ const listBack = p => p.evaluate(() => { const S = LK_PREP.state; Object.defineP
     await part('ping saved, the next person', { who: 'sam' }, async (p, at) => {
       await write(p, 'Zebra crossing at 10:00'); await lockUp(p); await answer(p); await notMe(p); await notMe(p); await run(p, 600);
       await goPrep(p); await p.locator('.p-name[data-id="head"]').click(); await run(p, 300); await pin(p, '4444'); await run(p, 1500);
-      await L.chef(p, 'pings'); await run(p, 600); let f = await form(p); ok((await look(p)).who === 'head' && !f.saving && !f.t && !/Zebra/.test(f.msg + (await look(p)).slip), at + 'reads no message and no words of Sam\'s ' + JSON.stringify(f));
+      await L.chef(p, 'pings'); await run(p, 600); let f = await form(p); ok(!await p.evaluate(() => LK_PREP.state.nfLast), at + 'and no ping is remembered for them'); ok((await look(p)).who === 'head' && !f.saving && !f.t && !/Zebra/.test(f.msg + (await look(p)).slip), at + 'reads no message and no words of Sam\'s ' + JSON.stringify(f));
       await write(p, 'Yak on the menu'); f = await form(p); ok(f.saving && f.t === 'Yak on the menu', at + 'their own save waits for its own answer ' + JSON.stringify(f));
       await answer(p); await run(p, 3000); f = await form(p); ok(!f.saving && /^Saved: Yak/.test(f.msg) && await pings(p) === 'Yak on the menu | Zebra crossing at 10:00', at + 'and both pings are there once ' + JSON.stringify([f, await pings(p)]));
     });
