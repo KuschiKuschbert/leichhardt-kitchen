@@ -446,6 +446,30 @@ const listBack = p => p.evaluate(() => { const S = LK_PREP.state; Object.defineP
       ok(await docs(p, 'notes') === 'Zebra crossing at 10:00>' && !await leaked(p), at + 'the ping for everyone is as it was, and nothing private is written there (' + await docs(p, 'notes') + ')');
       ok(await docs(p, 'directnotes') === 'Only Ann: zebra follow-up>ann', at + 'and Ann gets the follow-up once (' + await docs(p, 'directnotes') + ')');
     };
+    // one rule (29 Dec 2026): the same people, the same ping; anyone else, a new one. The words never decide it
+    const toAnn = async p => { await L.pick(p, '#n-to', 'ann'); await run(p, 100); }, toAll = async p => { await L.pick(p, '#n-to', ''); await run(p, 100); };
+    const behind = async p => { await lockUp(p); await answer(p); await notMe(p); await pin(p, '1111'); await run(p, 1500); };
+    const save = async p => { const f = await form(p); if (f.b && !f.off) { await L.tap(p, '[data-p="n-save"]'); await run(p, 3000); } };
+    for (const [when, steps] of [['while Saving', [toAnn, toAll, behind]], ['away while Saving, back after the PIN', [toAnn, behind, toAll]], ['away while Saving, back after the answer, no lock', [toAnn, answer, p => run(p, 3000), toAll]], ['after the PIN', [behind, toAnn, toAll]]]) await part('ping recipient switched and back, ' + when, { who: 'sam' }, async (p, at) => {
+      await write(p, 'Zebra crossing at 10:00'); for (const step of steps) await step(p);
+      await save(p); ok(await docs(p, 'notes') === 'Zebra crossing at 10:00>' && await docs(p, 'directnotes') === '', at + 'the ping went once (' + await docs(p, 'notes') + ')');
+      const f = await form(p); ok(!f.saving && (f.b === null || f.off === true), at + 'and there is nothing left to save ' + JSON.stringify(f));
+    });
+    await part('ping wording corrected while Saving, then lock', { who: 'sam' }, async (p, at) => {
+      await write(p, 'Zebra crossing at 10:00'); await p.fill('[data-k="n-text"]', 'Zebra crossing at 12:00'); await behind(p);
+      const f = await form(p); ok(!f.saving && f.t === 'Zebra crossing at 12:00' && f.off === false, at + 'the correction is kept, not taken as saved ' + JSON.stringify(f));
+      await save(p); ok(await docs(p, 'notes') === 'Zebra crossing at 12:00>', at + 'and Save changes the same ping, so only the correction is out (' + await docs(p, 'notes') + ')');
+    });
+    await part('ping wording corrected while Saving, no lock', { who: 'sam' }, async (p, at) => {
+      await write(p, 'Zebra crossing at 10:00'); await p.fill('[data-k="n-text"]', 'Zebra crossing at 12:00'); await answer(p); await run(p, 3000);
+      const f = await form(p); ok(f.t === 'Zebra crossing at 12:00' && f.off === false, at + 'the correction is kept ' + JSON.stringify(f));
+      await save(p); ok(await docs(p, 'notes') === 'Zebra crossing at 12:00>', at + 'and it changes the same ping (' + await docs(p, 'notes') + ')');
+    });
+    await part('ping form closed after its save', { who: 'sam' }, async (p, at) => {
+      await write(p, 'Zebra crossing at 10:00'); await behind(p); await p.locator('[data-p="n-cancel"]').first().click(); await run(p, 300);
+      await write(p, 'Yak on the menu'); await answer(p); await run(p, 3000);
+      ok(await docs(p, 'notes') === 'Yak on the menu> | Zebra crossing at 10:00>', at + 'a new form remembers no ping (' + await docs(p, 'notes') + ')');
+    });
     await part('ping saved, recipient changed meanwhile', { who: 'sam' }, async (p, at) => {
       await write(p, 'Zebra crossing at 10:00'); await recipient(p); await lockUp(p); await answer(p); await notMe(p); await pin(p, '1111'); await run(p, 1500);
       await kept(p, at);

@@ -14683,7 +14683,11 @@ if (list.length) sg('oreg', 's');
   function nfDirty() { var f = S.nf; if (!f || !S.nOpen) return false; return S.nfSnap ? JSON.stringify(f) !== S.nfSnap : !!f.text.trim(); }
   // an edit not changed since it opened: Save changes is off and saveNote() refuses (28 Oct 2026), since a save moves
   // the ping's 30 minutes on screen to now and it popped up again on every phone
-  function nfSame() { return !!S.nf && !!S.nf.id && !nfDirty(); }
+  function nfSame() { return !!nfId(S.nf) && !nfDirty(); }
+  /* The ping Save would change: the one being edited, or the one this form last saved, while the form is for the same
+     people. For anyone else it is a new ping and the old one is left alone. Never told by the words (29 Dec 2026).
+     S.nfLast { form, id, to } goes by the form itself, so a new or cleared form has none */
+  function nfId(f) { var l = S.nfLast; return !f ? '' : f.id || (l && l.form === f && l.to === f.to ? l.id : ''); }
   function nfNew() { return { id: '', text: '', tag: 'none', start: dayNow(), until: '', dows: [], run: false, tm: '', to: '' }; }
   function nfFrom(n) {
     var rep = n.dows && n.dows.length, until = n.until === NOTE_FAR || (n.until === n.start && !rep) ? '' : n.until, tm = noteTm(n);
@@ -14788,7 +14792,7 @@ if (list.length) sg('oreg', 's');
       var words = noteWhen({ start: f.start, until: until, dows: f.dows, tm: tm });
       when = 'Shows: ' + words + '.' + (soon ? ' ' + dayShort(f.start) + '.' : '') + (tm == null ? ' Default popup time 10:30.' : '');
     }
-    return '<section class="set-block n-edit"><span class="label">' + (f.id ? 'Edit this ping' : 'Write a ping') + '</span>' + prepLeaveHTML('n-cancel') +
+    return '<section class="set-block n-edit"><span class="label">' + (nfId(f) ? 'Edit this ping' : 'Write a ping') + '</span>' + prepLeaveHTML('n-cancel') +
       '<div class="n-picks">' + noteRecipientField(f) + '<div class="field"><span class="label">Tag</span><div class="nt-chips" role="group" aria-label="Tag">' + tags + '</div></div></div>' +
       '<p class="hint">' + (f.id ? 'The recipient stays fixed. Use again makes a copy for someone else.' : 'Individual pings are visible to the recipient and the chefs who manage pings.') + '</p>' +
       '<div class="field"><label class="label" for="n-text">Ping</label><textarea id="n-text" class="p-bulk" data-k="n-text" rows="2" maxlength="400" placeholder="For example: Barramundi is off until Thursday.">' + esc(f.text) + '</textarea><span class="hint">No prices, PINs or staff names.</span><span class="hint" id="n-count">' + f.text.length + ' of 400. Ctrl+Enter saves.</span></div>' +
@@ -14803,7 +14807,7 @@ if (list.length) sg('oreg', 's');
       '<div class="field"><span class="label">How it will look</span><div id="n-prev" class="n-prev">' + draftPreviewHTML(f) + '</div></div><p class="hint">A recipe name links to its card.</p>' +
       '<button type="button" class="btn" data-p="n-reset">Reset days</button></div></div>' +
       '<p class="nt-whenline" role="status">' + esc(when) + '</p>' +
-      '<div class="btn-row n-actions">' + svButton({ k: 'n', p: 'n-save', idle: f.id ? 'Save changes' : 'Save ping', busy: S.nSaving, off: nfSame() }) + '<button type="button" class="btn" data-p="n-preview">Preview</button><button type="button" class="btn' + armCls('n-cancel') + '" data-p="n-cancel">' + (armed('n-cancel') ? 'Tap again to discard' : f.id ? 'Cancel' : 'Close') + '</button></div>' +
+      '<div class="btn-row n-actions">' + svButton({ k: 'n', p: 'n-save', idle: nfId(f) ? 'Save changes' : 'Save ping', busy: S.nSaving, off: nfSame() }) + '<button type="button" class="btn" data-p="n-preview">Preview</button><button type="button" class="btn' + armCls('n-cancel') + '" data-p="n-cancel">' + (armed('n-cancel') ? 'Tap again to discard' : nfId(f) ? 'Cancel' : 'Close') + '</button></div>' +
       svLine('n', S.nSaving, S.nMsg) + '</section>';
   }
   function notesEditorHTML() {
@@ -14817,12 +14821,13 @@ if (list.length) sg('oreg', 's');
   }
   function saveNote() {
     var f = S.nf, author = slipOwner();
-    // the answer goes by the person, not the device's sign-in or a lock since, so Saving... always ends (25 Dec 2026, dropped())
+    // the answer goes by the person, not the device's sign-in or a lock since, so Saving... always ends (25 Dec 2026)
     function gone() { return author !== slipOwner() || !!workLock(); }
     // nothing changed: nothing saved, and the page drawn again, so a button left on goes off (29 Oct 2026)
     if (!f || S.nSaving || svHeld('n') || !fb) return; if (nfSame()) { draw(); return; }
     var text = f.text.replace(/\s+$/g, '').replace(/^\s+/g, ''), start = f.start, until = nfUntil(f), re = /^\d{4}-\d{2}-\d{2}$/;
-    if (!f.id && f.to && !pingPeople().some(function (p) { return p.id === f.to; })) { S.nMsg = errMsg('Choose an active person who can receive Shift pings.'); draw(); focusSel('#n-to'); return; }
+    var id = nfId(f), to = f.to;
+    if (!id && f.to && !pingPeople().some(function (p) { return p.id === f.to; })) { S.nMsg = errMsg('Choose an active person who can receive Shift pings.'); draw(); focusSel('#n-to'); return; }
     if (!text) { S.nMsg = errMsg('Write the ping first.'); draw(); return; }
     if (!re.test(start || '') || !re.test(until)) { S.nMsg = errMsg('Pick the first day.'); S.nScheduleOpen = true; draw(); return; }
     if (until < start) { S.nMsg = errMsg('The last day cannot be before the first day.'); S.nScheduleOpen = true; draw(); return; }
@@ -14830,41 +14835,34 @@ if (list.length) sg('oreg', 's');
     // tm is always written (null for no set time), so an edit that takes the time away clears it
     var data = { text: text.slice(0, 400), tag: f.tag, start: start, until: until, dows: f.dows.slice().sort(), tm: nfTm(f), removed: false, upd: now() };
     // author is who wrote the ping and never changes; by is who saved it last (the rules need by to be the writer)
-    if (!f.id) { data.at = now(); data.author = S.who || ''; }
+    if (!id) { data.at = now(); data.author = S.who || ''; }
     if (f.to) data.to = f.to;
-    var ref = f.id ? noteRef(f.id) : fb.fs.doc(colRef(f.to ? 'directnotes' : 'notes')), when = noteWhen({ start: start, until: until, dows: data.dows, tm: data.tm });
-    var was = f.id ? (S.notes || []).filter(function (x) { return x.id === f.id; })[0] : null, t = dayNow(), nk = noteSeenKey();
+    var ref = id ? noteRef(id) : fb.fs.doc(colRef(f.to ? 'directnotes' : 'notes')), when = noteWhen({ start: start, until: until, dows: data.dows, tm: data.tm });
+    var was = id ? (S.notes || []).filter(function (x) { return x.id === id; })[0] : null, t = dayNow(), nk = noteSeenKey();
     // the head chef's Google device with nobody signed in: saved by nobody (W() sends by empty there), not by the
     // ping's writer. An older ping with no author keeps its writer.
     if (!canW() && was && !was.author && was.by) data.author = was.by;
-    var sent = JSON.stringify(f), sid = f.id || (f.to ? 'direct/' : '') + ref.id;
-    // a new ping now set for someone else than it was sent to: it never takes that ping's id, or Save would replace a ping
-    // for everyone with the words for one person (29 Dec 2026)
-    function moved() { var was = JSON.parse(sent); return !was.id && f.to !== was.to; }
-    /* Saved, but nobody was there to read it. A form still as it was sent becomes a change to that ping, so Save never adds
-       it twice. A new ping changed meanwhile gets no id: a follow-up for one person must never replace a ping for everyone */
-    function keepId() { if (S.nf !== f || author !== slipOwner()) return; var was = JSON.parse(sent); if (f.id || JSON.stringify(f) === sent) f.id = was.id = sid; S.nfSnap = JSON.stringify(was); }
+    var sent = JSON.stringify(f), sid = id || (f.to ? 'direct/' : '') + ref.id;
+    // saved: the form remembers this ping and who it was for (nfId()), also when nobody is there to read the answer
+    function remember() { if (S.nf !== f || author !== slipOwner()) return; S.nfLast = { form: f, id: sid, to: to }; S.nfSnap = sent; }
     // Saving... is on the button only (4 Nov 2026: it showed again under it)
     S.nSaving = true; S.nMsg = ''; svStart('n'); var turn = svRec.n; draw();
     /* An answer that comes behind the lock (one Not me tap lets it in, releaseSaved()) is told to nobody, but it ends its
        own Saving..., or the button stayed on it after the PIN (29 Dec 2026). Only its own: a hand-over or a newer save has another turn */
     function dropped(ok) {
       if (!gone() && svRec.n === turn) return false;
-      if (svRec.n === turn) { svStop('n'); S.nSaving = false; if (ok) keepId(); }
+      if (svRec.n === turn) { svStop('n'); S.nSaving = false; if (ok) remember(); }
       return true;
     }
-    sset(ref, data, !!f.id).then(function () {
+    sset(ref, data, !!id).then(function () {
       if (dropped(true)) return;
       if (noteOn(data, t) || (was && noteOn(was, t))) { markPings(); noteJust(sid, nk); }
       // Saved on the button for 1.2 s (saved as it stands, so leaving asks nothing), then the editor closes as before;
-      // the list is read again straight away, as before. Words typed meanwhile keep it open as a change to this ping
-      var saved = moved() ? sent : JSON.stringify(f);
-      S.nSaving = false; if (S.nf === f) S.nfSnap = saved;
+      // the list is read again straight away, as before. Anything changed since the tap keeps it open
+      remember(); S.nSaving = false;
       svDone('n', S.nf === f && S.nOpen, function () {
-        if (gone()) { keepId(); return; }   // locked while Saved showed
-        if (S.nf === f && moved()) S.nfSnap = sent;   // open, as a new ping
-        else if (S.nf === f && nfDirty()) { var was = JSON.parse(saved); f.id = was.id = sid; S.nfSnap = JSON.stringify(was); }
-        else if (S.nf === f) { S.nf = nfNew(); S.nOpen = false; }
+        if (gone()) return;
+        if (S.nf === f && !nfDirty()) { S.nf = nfNew(); S.nOpen = false; }
         // the ping's own words, short (the consistency sweep, step 3, 20 Nov 2026); msgHTML() escapes them. Removed. stays unnamed
         if (!S.nOpen || S.nf === f) S.nMsg = 'Saved: ' + slipName(text) + '. Shows: ' + when + '.';
       });
@@ -14880,7 +14878,7 @@ if (list.length) sg('oreg', 's');
     var was = (S.notes || []).filter(function (x) { return x.id === id; })[0], today = !!was && noteOn(was, dayNow()), nk = noteSeenKey();
     sset(noteRef(id), { removed: true, upd: now() }, true).then(function () {
       if (today) { markPings(); noteJust(id, nk); }
-      if (S.nf && S.nf.id === id) { S.nf = nfNew(); S.nOpen = false; }
+      if (S.nf && (S.nf.id === id || S.nfLast && S.nfLast.form === S.nf && S.nfLast.id === id)) { S.nf = nfNew(); S.nOpen = false; }
       S.nMsg = 'Removed.'; loadNotes(true); draw();
       // Undo puts back the same version (its old upd), so it does not pop up again for those who read it, or start its 30 minutes again
       toast('Ping removed.', { label: 'Undo', fn: function () { var uk = noteSeenKey(); sset(noteRef(id), { removed: false, upd: (was && (was.upd || was.at)) || now() }, true).then(function () { if (today) { markPings(); noteJust(id, uk); } S.nMsg = ''; loadNotes(true); draw(); }, failed); } });
@@ -19877,7 +19875,7 @@ if (list.length) sg('oreg', 's');
     if (k === 'o-day') { if (/^\d{4}-\d\d-\d\d$/.test(el.value) && canBrowse()) { S.ordDate = el.value; watchOrders(); draw(); } return; }
     if (k === 'n-start') { if (S.nf && el.value) { S.nf.start = el.value; if (S.nf.until && S.nf.until < el.value) S.nf.until = ''; draw(); } return; }
     if (k === 'n-until') { if (S.nf) { S.nf.until = el.value; S.nf.run = !!el.value; draw(); } return; }
-    if (k === 'n-to') { if (S.nf && !S.nf.id) { S.nf.to = el.value; draftPreviewPaint(); } return; }
+    if (k === 'n-to') { if (S.nf && !S.nf.id) { S.nf.to = el.value; if (S.nfLast && S.nfLast.form === S.nf) draw(); else draftPreviewPaint(); } return; }
     if (k === 'n-tm') { if (S.nf) { S.nf.tm = el.value; draw(); } return; }
     if (k === 'p-section' || k === 'w-sec') { checkSectionBox(el, k); return; }
     if (k === 'w-text') { fillAfterTap(wTypedFill); return; }
@@ -23162,7 +23160,7 @@ if (list.length) sg('oreg', 's');
     if (!S.root) return;
     var note = S.root.querySelector('#prep-leave-note'); if (note) note.remove();
     var cancel = S.root.querySelector('[data-p="n-cancel"], [data-p="mn-cancel"], [data-p="g-cancel"]');
-    if (cancel) { var a = cancel.getAttribute('data-p'); cancel.classList.remove('lk-del'); cancel.textContent = a === 'mn-cancel' ? 'Cancel' : a === 'n-cancel' ? S.nf && S.nf.id ? 'Cancel' : 'Close' : S.gf && S.gf.id ? 'Cancel' : 'Close'; }
+    if (cancel) { var a = cancel.getAttribute('data-p'); cancel.classList.remove('lk-del'); cancel.textContent = a === 'mn-cancel' ? 'Cancel' : a === 'n-cancel' ? nfId(S.nf) ? 'Cancel' : 'Close' : S.gf && S.gf.id ? 'Cancel' : 'Close'; }
     window.dispatchEvent(new Event('lk-back'));
   }
   function localReturn(a) {
