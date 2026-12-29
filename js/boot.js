@@ -81,12 +81,29 @@ window.LK_ERR = (function () {
   function t() { return LK_TIME.now(); }
   function map(x) { return Object.prototype.toString.call(x) === '[object Object]'; }
   /* The mark (docs/error-log.md, Another kitchen): a random word, never anything of a PIN. The device keeps the current
-     one (lk.err.mark), and every saved log carries the one its tab opened with (mine), never read again at a save. So a
+     one (lk.err.mark), and every saved log carries the one its tab is on (mine), never read again at a save. So a
      tab still on the kitchen this device left can write its old log back, and the next tab to read it drops it. It starts
      with 0 until the device has left a kitchen, then 1. No log is stored without one. */
-  var MARK = 'lk.err.mark', mine = markNow(), turn = 0;   // turn: the kitchens this page has left
+  // turn: the kitchens this page has left. told: what this page sent, or gave up on, that the phone had no room to note
+  var MARK = 'lk.err.mark', mine = markNow(), turn = 0, told = {}, pinNow = null;
   function markNow() { try { return localStorage.getItem(MARK) || ''; } catch (e) { return mine || ''; } }
-  function left() { return markNow() !== mine; }   // another tab changed the kitchen: nothing is read, kept or sent here until this one opens again
+  /* A mark this page does not have: the device left a kitchen, or another tab made a mark, since this page read it. When
+     this page runs on the kitchen PIN the device has saved (pinNow, from js/prep.js) it takes that mark with an empty
+     list and carries on. Otherwise it is on another kitchen: nothing is read, kept or sent here. */
+  function left() {
+    var m = markNow(), pin = '', was;
+    if (m === mine) return false;
+    try { pin = pinNow ? pinNow() : ''; if (!pin || pin !== localStorage.getItem('lk.prep.pin')) return true; } catch (e) { return true; }
+    mine = m; told = {};
+    try { was = stored(); if (was) { was.list = {}; st = was; save(); } } catch (e) {}
+    return false;
+  }
+  // the log as the phone has it, whoever's mark it carries
+  function stored() {
+    var s = null;
+    try { s = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {}
+    return s && map(s) && map(s.list) ? s : null;
+  }
   function keep(start) {
     var m = start + Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2);
     try { localStorage.setItem(MARK, m); } catch (e) { return false; }   // full or blocked
@@ -103,6 +120,12 @@ window.LK_ERR = (function () {
       // the entries of a kitchen this device left go, from the phone too; the day's limits stay. A log from before the mark
       // has none: it stays while the device has left no kitchen
       if ((st.mark || '') !== mine && (st.mark || mine.charAt(0) === '1')) { var old = Object.keys(st.list).length; st.list = {}; if (old) save(); }
+      Object.keys(told).forEach(function (k) {
+        var x = st.list[k], y = told[k];
+        if (!x) return;
+        if (y.sent > (x.sent || 0)) { x.sent = y.sent; x.at = y.at; }
+        if (y.fails > (x.fails || 0)) x.fails = y.fails;
+      });
     }
     st.madeEv = st.madeEv || 0; st.sendsEv = st.sendsEv || 0; st.healthSends = st.healthSends || 0;
     if (st.day !== LK_TIME.day()) {
@@ -124,15 +147,14 @@ window.LK_ERR = (function () {
         .slice(0, list.length - limit).forEach(function (k) { delete st.list[k]; });
     }
     trim(ordinary, KEEP); trim(health, HEALTH_KEEP);
-    try { localStorage.setItem(KEY, JSON.stringify(st)); return true; } catch (e) { return false; }   // full or blocked: only this page has it
+    try { localStorage.setItem(KEY, JSON.stringify(st)); told = {}; return true; } catch (e) { return false; }   // full or blocked: only this page has it
   }
   // js/prep.js, as this device leaves its kitchen PIN: a new mark, and what this kitchen left in the log goes. The log
   // goes first, so a full phone has room for the mark. With no room even then the mark and the day's counts go too:
   // nothing stored before can match. It never throws, so the PIN always goes
   function leave() {
-    var was = null;
-    turn++;
-    try { was = load(); } catch (e) {}
+    var was = stored();   // the day's counts, also for a page whose mark is old
+    turn++; told = {};
     try { localStorage.removeItem(KEY); } catch (e) {}
     if (!keep('1')) { try { localStorage.removeItem(MARK); } catch (e) {} mine = ''; return; }
     if (was) try { was.list = {}; st = was; save(); } catch (e) {}
@@ -370,14 +392,14 @@ window.LK_ERR = (function () {
         health = true;
       }
       var out = go.map(function (x) { return { id: x.day + '_' + x.fp, day: x.day, fp: x.fp, kind: x.kind, msg: x.msg, src: x.src, stack: x.stack, page: x.page, add: x.n - x.sent, upto: x.n }; });
-      var p = sender(out), kitchen = turn + ' ' + mine;   // a send that lands after a change of kitchen marks nothing: the same error there is its own
-      function same() { return kitchen === turn + ' ' + mine; }
+      var p = sender(out), era = turn + ' ' + mine;   // a send that lands after a change of kitchen marks nothing: the same error there is its own
+      function same() { return era === turn + ' ' + mine; }
       if (!p || typeof p.then !== 'function') return;
       if (health) healthBusy = true; else busy = true;
       p.then(function () {
         if (health) healthBusy = false; else busy = false;
         var s2 = load(), at = t();
-        if (same()) out.forEach(function (o) { var x = s2.list[o.id]; if (x) { x.sent = o.upto; x.at = at; x.fails = 0; } });
+        if (same()) out.forEach(function (o) { var x = s2.list[o.id]; told[o.id] = { sent: o.upto, at: at, fails: 0 }; if (x) { x.sent = o.upto; x.at = at; x.fails = 0; } });
         if (health) s2.healthSends += out.length;
         else { s2.sends += out.length; s2.sendsEv += out.filter(function (o) { return o.kind === 'event'; }).length; }
         save(); soon(FIRST);
@@ -387,7 +409,12 @@ window.LK_ERR = (function () {
         if (health) { healthBusy = false; healthRetry = Date.now() + 60000; } else busy = false;
         var code = String(e && e.code || ''), s2 = load();
         if (same() && /permission-denied|invalid-argument|failed-precondition/.test(code)) {
-          out.forEach(function (o) { var x = s2.list[o.id]; if (x && (x.fails = (x.fails || 0) + 1) >= 3) x.sent = x.n; });
+          out.forEach(function (o) {
+            var x = s2.list[o.id];
+            if (!x) return;
+            if ((x.fails = (x.fails || 0) + 1) >= 3) x.sent = x.n;
+            told[o.id] = { sent: x.sent, at: x.at, fails: x.fails };
+          });
           save();
         }
         soon(60000);
@@ -431,11 +458,10 @@ window.LK_ERR = (function () {
     // js/app.js: the first word of a page's address, or 'other'; page() is that as the log writes it
     setPages: setPages,
     leave: leave,
-    // this page was left behind by a change of kitchen in another tab, so it logs nothing (pinFollow() in js/prep.js)
-    stale: left,
     page: page,
     // js/prep.js: send(list) returns a promise that settles once the records are saved
-    setSender: function (fn) { sender = fn; soon(FIRST); },
+    // pin(): the kitchen PIN js/prep.js is running on now (left())
+    setSender: function (fn, pin) { sender = fn; if (pin) pinNow = pin; soon(FIRST); },
     kick: function () { soon(FIRST); },
     flush: flush,
     pending: function () { try { var s = load(); return due(s, false).length + due(s, true).length; } catch (e) { return 0; } },

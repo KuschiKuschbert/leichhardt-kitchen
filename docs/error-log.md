@@ -218,23 +218,26 @@ write it back just after. So the log has a mark (29 Dec 2026, `leave()` in `js/b
 - The mark is a random word, never the PIN or anything made from it. The device keeps the current one in `lk.err.mark`.
   It starts with 0 until the device has left a kitchen, then 1. No log is stored without one.
 - A new one is made when the kitchen PIN is forgotten, after the live lists have stopped (what stopping them logs goes
-  too) and before the PIN is emptied. Also when another PIN than the saved one is typed, as from a second tab still on
-  the PIN card.
-- Every saved log carries the mark its tab opened with. Whoever reads a log with another mark drops its entries, from
+  too), when another PIN than the saved one is typed, as from a second tab still on the PIN card, and when the server
+  refuses the saved PIN. Each time the saved PIN changes first, so no tab takes the new mark while the old PIN is still
+  saved.
+- Every saved log carries the mark its tab is on. Whoever reads a log with another mark drops its entries, from
   the phone too, before anything is shown or sent.
 - A send still on its way at the change marks nothing when it lands, so the same error in the new kitchen is sent.
-- A tab whose mark is not the device's current one keeps and sends nothing until it opens again. It loads again by
-  itself once nobody is signed in on it and nothing is held or typed (`pinFollow()`), also when the same PIN was typed
-  again.
+- A tab whose mark is not the device's current one looks again each time it logs or sends. If the kitchen PIN it is
+  running on is the one the device has saved, it takes the current mark with an empty list and carries on. Otherwise it
+  keeps and sends nothing. So a tab that opened during a change, or missed one, works again without a reload.
+- What a tab has sent it remembers until it closes, so a phone with no room to note the send does not send it again from
+  that tab.
 - The log is removed before the new mark is stored, so a full phone has room for it. If the mark still cannot be
   stored, the old mark is removed too and the day's counts go with the log: nothing stored before can match.
 - A log from before the mark has none. It stays while the device has left no kitchen, so what waited at the update is
   sent. After that it is dropped.
 - While an update is under way, a tab still on the older book can leave a note behind for the next kitchen until it
-  reloads. A change of kitchen made in such a tab only clears the list, as before.
+  reloads. A change of kitchen made in such a tab only clears the list, as before. A phone too full to store the mark,
+  with a tab on the older book, is the same gap.
+- A mistyped or refused PIN counts as another kitchen, so notes waiting on the phone may be dropped.
 - A kitchen that moves to a new PIN (`movePin()`) is the same kitchen: its entries stay and no mark is made.
-- A kitchen PIN the server refuses is emptied, so whatever is typed next makes no new mark and the entries stay. That
-  is so for a different kitchen's PIN too, as before the mark.
 - While no mark can be stored nothing is sent from the log: it could not be noted as sent, and would go again and again.
   It tries again a minute later.
 
