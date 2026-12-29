@@ -29,7 +29,7 @@
   function now() { return T.now(); }
   var LIST_STALE = 30 * 60000;   // Manage functions reads its whole list again at a change once it is this old (changed())
   function today() { return T.day(); }
-  var E = { root: null, sub: [], list: null, listErr: false, q: '', chip: 'draft', back: '#/fn', ed: null, pending: {}, armed: '', armTimer: null, removing: {}, identity: '', turn: 0, suspended: false };
+  var E = { root: null, sub: [], list: null, listErr: false, q: '', chip: 'draft', back: '#/fn', ed: null, pending: {}, pendAt: null, armed: '', armTimer: null, removing: {}, identity: '', turn: 0, suspended: false };
   function identity() { var api = B(); return api.identity ? api.identity() : [api.pin(), api.who()].join('|'); }
   function turn() { var api = B(); return api.handOver ? api.handOver() : 0; }   // the hand-overs so far (js/prep.js)
   function workLock() { var api = B(); return api.workLock ? api.workLock() : null; }
@@ -381,11 +381,14 @@
     }
     e.restored = !!kept && !copyOf;
     e.contactOpen = contactProblems(e.d).length > 0;
+    // Duplicate takes the kept one's place (it asked first), so it has seen none
+    if (e.restored) sawDraft(e, kept);
     E.ed = e; keep(); draw();
     focusF('name');
   }
-  function openId(id) {
-    var kept = lsGet(draftKey(id)), api = B(), owner = E.identity, contactFromServer = false;
+  // fresh: Load theirs opens the saved booking, never a draft another tab still has there
+  function openId(id, fresh) {
+    var kept = fresh ? null : lsGet(draftKey(id)), api = B(), owner = E.identity, contactFromServer = false;
     var opening = E.ed = { id: id, loading: true }; draw();
     api.ready().then(function () {
       var fs = api.fs();
@@ -411,6 +414,7 @@
           if (k && k.d && mine(k.identity)) restoreDraft(e, k);
         } catch (x) {}
       }
+      sawDraft(e, kept);
       e.contactOpen = contactRead !== 'verified' || e.legacyContactV != null || contactProblems(e.d).length > 0;
       E.ed = e; draw();
     }, function () { if (E.ed === opening && owned(owner)) { E.ed = { id: id, failed: true }; draw(); } });
@@ -449,24 +453,37 @@
   function clearDraftBase(e) {
     e.base = undefined; e.baseChanges = undefined; e.baseStatus = undefined; e.statusConflict = false; e.legacyContactV = null;
   }
+  /* The same function open in two tabs has one place for its draft (30 Dec 2026). seen is the draft this form last read
+     or wrote there, as it was stored, and seenD the form's words at that time; neither is stored. The last words typed
+     are the ones kept. A tab with nothing new typed never writes over, and never removes, a draft it has not seen. */
+  function slot(e) { return draftKey(e.isNew ? 'new' : e.id); }
+  function sawDraft(e, raw) { e.seen = raw || null; e.seenD = JSON.stringify(e.d); }
+  function otherDraft(e) { var raw = lsGet(slot(e)); return !!raw && raw !== e.seen; }
+  // where the words in this form are: the draft on the device can be another tab's newer one
+  function keptWords(e) {
+    return otherDraft(e) && dirty() ? 'Newer changes from another tab are kept on this device, not these. Keep this tab open.' : 'Your changes are kept on this device.';
+  }
   function keep() {
     var e = E.ed;
     if (!e || !e.d || workLock() || !owned(E.identity) || E.turn !== turn()) return;
-    var legacy = e.legacyContactV != null;
-    lsSet(draftKey(e.isNew ? 'new' : e.id), JSON.stringify({
+    if (otherDraft(e) && JSON.stringify(e.d) === e.seenD) return;
+    var legacy = e.legacyContactV != null, raw = JSON.stringify({
       identity: E.identity, id: e.id, isNew: e.isNew, v: legacy ? e.legacyContactV : e.v,
       status: draftStatus(e), d: e.d, base: e.isNew ? undefined : draftBase(e),
       baseChanges: e.isNew || legacy ? undefined : draftChanges(e), statusConflict: e.statusConflict || undefined,
       saved: e.isNew ? null : undefined, contactEdits: legacy ? undefined : contactChanges(e.d, e.savedC)
-    }));
+    });
+    // the same draft is not written again: leaving a tab sends its box once more, just as the other tab may be typing
+    if (raw !== e.seen || !lsGet(slot(e))) lsSet(slot(e), raw);
+    sawDraft(e, raw);
   }
-  function forget(e) { lsSet(draftKey(e.isNew ? 'new' : e.id), ''); }
+  function forget(e) { if (!otherDraft(e)) lsSet(slot(e), ''); e.seen = null; }
   function showSavedStatus(e, saved) {
     e.saved = saved; e.status = saved.status; e.hist = null; e.conflict = null;
   }
   function takeSavedForm(e, saved) {
     if (!workLock() && owned(E.identity)) forget(e);
-    E.pending = {}; e.d = fromDoc(saved, e.savedC); e.v = saved.v;
+    E.pending = {}; e.d = fromDoc(saved, e.savedC); sawDraft(e, e.seen); e.v = saved.v;
     e.restored = false; e.savedAt = ''; e.review = false; e.msg = ''; e.shown = [];
     clearDraftBase(e); showSavedStatus(e, saved);
   }
@@ -646,7 +663,7 @@
     var d = e.d, s = e.saved, st = e.status;
     if (s && s.removed) return '<div class="fe-head"><h2 id="rtitle" tabindex="-1">' + esc(s.name || 'Function') +
       '</h2><span class="fn-tag fn-t-off">Deleted</span></div><p>This function is removed from the list. Its booking and history are kept. Restoring it leaves it cancelled.</p>' +
-      (dirty() ? '<p class="fe-note" role="status">Your changes were not saved and are kept on this device.</p>' : '') +
+      (dirty() ? '<p class="fe-note" role="status">Your changes were not saved' + (otherDraft(e) ? '. ' + keptWords(e) : ' and are kept on this device.') + '</p>' : '') +
       '<div class="btn-row">' + removeHTML(s) + '</div>' + histHTML(e);
     if (e.review) return '<div class="fe-head"><h2 id="rtitle" tabindex="-1">' + esc(d.name || 'New function') + '</h2></div>' + reviewHTML(e);
     var stTag = st === 'draft' ? '<span class="fn-tag">Draft: the kitchen does not see it</span>' : st === 'cancelled' ? '<span class="fn-tag fn-t-off">Cancelled</span>' : '<span class="fn-tag fn-t-ok">Confirmed: in the kitchen\'s band on the day</span>';
@@ -796,7 +813,7 @@
     flushPending();
     if (kind === 'save' && !dirty()) { draw(); return; }
     e.msg = ''; e.saveFailed = false; keep();
-    if (!P.fnOK()) { e.msg = 'Not saved: you are not ticked for Functions any more. Your changes are kept on this device.'; draw(); return; }
+    if (!P.fnOK()) { e.msg = 'Not saved: you are not ticked for Functions any more. ' + keptWords(e); draw(); return; }
     var probs = kind === 'confirm' ? check({ d: e.d, status: 'confirmed' })
       : guestProblems(e.d).concat(dietProblems(e.d), timeProblems(e.d), contactProblems(e.d));
     var confirmedNow = 'Not saved. This function is confirmed now. Fix these first.';
@@ -804,7 +821,7 @@
     var api = B(), id = e.id, me = api.who(), owner = E.identity, submitted = clone(e.d), context = api.writeContext ? api.writeContext() : null;
     var contactSubmitted = false;
     e.saving = 'Saving...'; e.shown = []; draw();
-    var slow = setTimeout(function () { if (E.ed === e && e.saving) { e.saving = 'Waiting for the signal. Your changes are kept on this device.'; draw(); } }, 5000);
+    var slow = setTimeout(function () { if (E.ed === e && e.saving) { e.saving = 'Waiting for the signal. ' + keptWords(e); draw(); } }, 5000);
     api.ready().then(function () {
       var fs = api.fs();
       return (api.fromServer ? api.fromServer(api.docRef('functions', id)) : fs.getDocFromServer(api.docRef('functions', id))).then(function (sn) { return sn.exists() ? Object.assign({ id: id }, sn.data()) : null; }, function () { return 'offline'; });
@@ -824,7 +841,7 @@
       }
       if (server === null && !e.isNew) {
         clearTimeout(slow); e.saving = ''; e.conflict = null;
-        e.msg = 'This function is no longer available. Your changes are kept on this device.';
+        e.msg = 'This function is no longer available. ' + keptWords(e);
         draw(); return null;
       }
       var sv = server === 'offline' ? e.v : (server ? server.v : 0);
@@ -911,7 +928,8 @@
       f.id = id; if (me) f.by = me;
       var wasNew = e.isNew;
       forget(e);
-      e.isNew = false; e.v = f.v; e.status = f.status; e.saved = f; e.savedC = { cname: submitted.cname.trim(), phone: submitted.phone.trim(), email: submitted.email.trim() }; if (!changed) e.d = fromDoc(f, e.savedC);
+      e.isNew = false; e.v = f.v; e.status = f.status; e.saved = f; e.savedC = { cname: submitted.cname.trim(), phone: submitted.phone.trim(), email: submitted.email.trim() };
+      if (!changed) { e.d = fromDoc(f, e.savedC); sawDraft(e, null); }
       if (wasNew || contactSubmitted) e.contactRead = 'verified';
       clearDraftBase(e);
       e.saving = ''; e.conflict = null; e.review = false; e.restored = false; e.hist = null;
@@ -927,7 +945,7 @@
     }).catch(function (err) {
       clearTimeout(slow); if (E.ed !== e || !owned(owner)) return; e.saving = ''; e.saveFailed = true;
       var code = err && err.code;
-      e.msg = code === 'permission-denied' ? 'Not saved: the book refused it. You may not be ticked for Functions any more, or someone saved it just now. Your changes are kept on this device.' : 'Not saved. Check the signal and try again. Your changes are kept on this device.';
+      e.msg = code === 'permission-denied' ? 'Not saved: the book refused it. You may not be ticked for Functions any more, or someone saved it just now. ' + keptWords(e) : 'Not saved. Check the signal and try again. ' + keptWords(e);
       if (E.ed === e) draw();
     });
   }
@@ -973,7 +991,7 @@
     if (k) { var el = E.root.querySelector('[data-ff="' + k + '"]'); if (el) { el.focus({ preventScroll: true }); try { if (ss != null) el.setSelectionRange(ss, se); } catch (x) {} if (tlWas === k && document.activeElement === el && tlWanted(el)) tlShow(el); } }
   }
   function live() { var el = E.root && E.root.querySelector('#fe-live'); if (el && E.ed && E.ed.d) el.innerHTML = liveHTML(E.ed); }
-  function setField(k, v, structural, quiet) {
+  function setField(k, v, structural, quiet, late) {
     if (k === 'q') { E.q = v; draw(); return; }
     var e = E.ed; if (!e || !e.d) return;
     var d = e.d, m;
@@ -998,6 +1016,8 @@
       if (summary) summary.textContent = contactSummary(e);
     }
     if (e.shown && e.shown.length) e.shown = check({ d: d, status: 'confirmed' }).filter(function (p) { return e.shown.some(function (s) { return s.k === p.k; }); });
+    // typed before another tab kept its words, and only taken now: not newer than those
+    if (late && lsGet(slot(e)) !== E.pendAt) e.seenD = JSON.stringify(d);
     keep();
     if (!quiet) { if (structural) draw(); else { live(); saveSync(); } }
   }
@@ -1023,25 +1043,26 @@
     var k = ev.target.getAttribute('data-ff'); if (!k) return;
     // a box that loses focus while the page redraws sends its change late: take it once the redraw is done
     if (ev.target.type === 'checkbox') { if (ev.type === 'change') setField(k, ev.target.checked, true); return; }
-    if (E.drawing) { var v = ev.target.value, editor = E.ed, owner = E.identity; setTimeout(function () { if (E.ed === editor && owned(owner)) setField(k, v, true); }, 0); return; }
+    var late = k in E.pending;
+    if (E.drawing) { var v = ev.target.value, editor = E.ed, owner = E.identity; setTimeout(function () { if (E.ed === editor && owned(owner)) setField(k, v, true, false, late); }, 0); return; }
     // what changes the page's shape waits for the change event (so typing "12" does not redraw at "1")
     var shape = /^(date|startT|foodDate|foodT|n|gap|qty\d+|a\d+_\d+|rt\d+)$/.test(k);
-    if (ev.type === 'input' && shape) { if (/^(a\d+_\d+|qty\d+)$/.test(k)) { setField(k, ev.target.value, false); } else { E.pending[k] = ev.target.value; saveSync(); if (/^(startT|foodT|rt\d+)$/.test(k)) tTyping(ev.target); } return; }
+    if (ev.type === 'input' && shape) { if (/^(a\d+_\d+|qty\d+)$/.test(k)) { setField(k, ev.target.value, false); } else { E.pending[k] = ev.target.value; if (E.ed && E.ed.d) E.pendAt = lsGet(slot(E.ed)); saveSync(); if (/^(startT|foodT|rt\d+)$/.test(k)) tTyping(ev.target); } return; }
     delete E.pending[k];
-    setField(k, ev.target.value, ev.type === 'change' && shape);
+    setField(k, ev.target.value, ev.type === 'change' && shape, false, late);
   }
   // the device's sign-in is about to change (js/prep.js): a date or time still in its box is taken. Rounds and Minutes
   // between rounds stay as they were until their box is left
   function take() {
     Object.keys(E.pending).forEach(function (k) {
       if (!/^(date|startT|foodDate|foodT|rt\d+)$/.test(k)) return;
-      var v = E.pending[k]; delete E.pending[k]; setField(k, v, true, true);
+      var v = E.pending[k]; delete E.pending[k]; setField(k, v, true, true, true);
     });
   }
   // Browser Back can leave a date or time box before its change event. Keep that last entry too.
   function flushPending() {
     var pending = E.pending; E.pending = {};
-    Object.keys(pending).forEach(function (k) { setField(k, pending[k], true, true); });
+    Object.keys(pending).forEach(function (k) { setField(k, pending[k], true, true, true); });
   }
   /* ---------- the time list (head chef, 18 Nov 2026): on a laptop, Event start and First round at show a list of times
      every 15 minutes under the box while it has focus, narrowed by what is typed ("18" opens at 18:00, "630" leaves
@@ -1172,7 +1193,7 @@
     }
     if (a === 'print') {
       if (e.saving) return;
-      if (!FN.print) { toast('Reload the book to update function printing. Your changes are kept on this device.'); return; }
+      if (!FN.print) { toast('Reload the book to update function printing. ' + keptWords(e)); return; }
       flushPending();
       var tp = timeProblems(d); if (tp.length) { e.shown = tp; draw(); goto(tp[0].k); return; }
       var f = Object.assign({}, e.saved || {}, toDoc(e), { id: e.id, v: e.v });
@@ -1202,9 +1223,9 @@
     }
     if (a === 'confirm') { save('confirm'); return; }
     if (a === 'dup') { if (keptNew() != null && !arm('dup')) return; var src = clone(d); history.pushState(null, '', '#/functions/new'); if (window.LK_APP && window.LK_APP.noteRoute) window.LK_APP.noteRoute(false); E.sub = ['new']; openNew(src); return; }
-    if (a === 'drop') { if (!arm('drop')) return; forget(e); if (e.isNew) { E.ed = null; window.LK_APP.returnTo(E.back); return; } e.d = fromDoc(e.saved, e.savedC); e.v = e.saved.v; e.status = e.saved.status; clearDraftBase(e); e.restored = false; e.shown = []; draw(); return; }
+    if (a === 'drop') { if (!arm('drop')) return; forget(e); if (e.isNew) { E.ed = null; window.LK_APP.returnTo(E.back); return; } e.d = fromDoc(e.saved, e.savedC); sawDraft(e, null); e.v = e.saved.v; e.status = e.saved.status; clearDraftBase(e); e.restored = false; e.shown = []; draw(); return; }
     // their version over the changes typed here: a second tap first, like Drop my changes (29 Oct 2026)
-    if (a === 'theirs') { if (dirty() && !arm('theirs')) return; forget(e); E.ed = null; openId(e.id); return; }
+    if (a === 'theirs') { if (dirty() && !arm('theirs')) return; forget(e); E.ed = null; openId(e.id, true); return; }
     if (a === 'mine' && e.conflict && e.conflict.doc && !e.saving) {
       flushPending();
       e.v = e.conflict.v; e.saved = e.conflict.doc; e.status = e.saved.status;
