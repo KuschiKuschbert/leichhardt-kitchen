@@ -3319,12 +3319,14 @@
   function forgetGo() {
     function gone() {
       accessEpoch++;   // the old kitchen's names, asked for by the sign-out, are not wanted any more
+      // the log's entries go, this device's allowance for the day stays. Before the PIN, so a tab that hears of the new
+      // PIN has the log's new mark too (leave() in js/boot.js). A boot.js from before the mark only clears the list
+      if (window.LK_ERR && window.LK_ERR.leave) window.LK_ERR.leave();
+      else try { var log = JSON.parse(lsGet('lk.errlog') || 'null'); if (log) { log.list = {}; lsSet('lk.errlog', JSON.stringify(log)); } } catch (e) { lsSet('lk.errlog', ''); }
       S.pin = ''; lsSet('lk.prep.pin', ''); S.config = null; S.configState = 'idle'; stopLive(); gForget();
       S.learned = []; S.lists = null; S.ordLearned = null; S.sections = []; S.learnFor = S.ordLearnFor = S.secFor = '';
-      // kept for sending later (searches, cards opened, counts, the error log): the old kitchen's, never sent to the next
+      // kept for sending later (searches, cards opened, counts): the old kitchen's, never sent to the next
       ['lk.miss', 'lk.views', 'lk.daily', 'lk.daily.out'].forEach(function (k) { lsSet(k, ''); }); dailyMem = null;
-      // the log's entries go, this device's allowance for the day stays
-      try { var log = JSON.parse(lsGet('lk.errlog') || 'null'); if (log) { log.list = {}; lsSet('lk.errlog', JSON.stringify(log)); } } catch (e) { lsSet('lk.errlog', ''); }
       if (location.hash === '#/prep') draw(); else location.hash = '#/prep';
     }
     if (!sendingNow()) { signOutPerson(true, true); gone(); return; }

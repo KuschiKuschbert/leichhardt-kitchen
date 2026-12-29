@@ -292,6 +292,43 @@ async function fresh(p, name, who, pin) {
     ok(!logged.length && !/Signed out|Lock screen/.test(await q.evaluate(() => localStorage.getItem('lk.errlog') || '')), name + ': the other tab writes nothing about the old person in the log ' + logged.join());
     ok(!errors.length, name + ': no browser errors in the other tab ' + errors.join(' | '));
   });
+  /* The second tab writes the old kitchen's log back after the first has cleared it (docs/error-log.md, Another kitchen).
+     The order is forced, not raced: late: its write reads the phone as it was before the change; name: it is still on the
+     old kitchen when it logs one more; old: a tab from before the log had a mark writes its copy back. What counts is what
+     reaches the new kitchen's error records, sent by a tab that has gone there. */
+  const LOG = 'lk.errlog', errors = async (p, kitchen) => Object.entries(await server(p)).filter(([k]) => k.startsWith('kitchens/' + kitchen + '/errors/')).map(([, v]) => v.msg + ' ' + v.stack);
+  for (const how of ['late', 'name', 'old']) await run('two tabs, the old log written back, ' + how, async open => {
+    const name = 'two tabs, the old log written back, ' + how, p = await open(b, 'personal', { fakeSDK: { 'firebase-firestore.js': peer } }), q = await p.context().newPage();
+    await q.goto(p.url()); await L.settle(q, 1300); if (await q.$('#pf1')) { await q.fill('#pf1', '1111'); await L.settle(q, 1200); }
+    await q.evaluate(() => { location.hash = '#/prep'; LK_ERR.event('Signed out', 'Sam (head). Handed over.'); });
+    const before = await q.evaluate(() => Object.assign({}, localStorage)), used = (JSON.parse(before[LOG]) || {}).madeEv;
+    ok(/Sam \(head\)/.test(before[LOG]) && used > 0, name + ': (the second tab holds a note with the old name)');
+    await q.evaluate(() => { window.__mark = 1; window.__up = lkServerUp; lkServerUp = () => Promise.resolve(false); });   // it cannot load again yet
+    await p.bringToFront(); await settings(p); await twice(p); await L.settle(q, 700);
+    ok((await st(p)).kept === '' && !/Sam \(head\)/.test(await p.evaluate(k => localStorage.getItem(k) || '', LOG)), name + ': (the first tab has forgotten the kitchen PIN and cleared the log)');
+    await typeNew(p); await L.settle(q, 700);
+    ok(await q.evaluate(() => window.__mark === 1), name + ': (the second tab is still the old page)');
+    await q.evaluate(({ how, before, LOG }) => {
+      if (how === 'old') return localStorage.setItem(LOG, before[LOG]);
+      // the phone as this tab last saw it: every lk.err key together, for this one write
+      const get = Storage.prototype.getItem;
+      if (how === 'late') Storage.prototype.getItem = function (k) { return /^lk\.err/.test(k) ? (k in before ? before[k] : null) : get.call(this, k); };
+      try { LK_ERR.event(how === 'late' ? 'Live list not stopped' : 'Signed out', how === 'late' ? '' : 'Sam (head). Tapped Sign out.'); } finally { Storage.prototype.getItem = get; }
+    }, { how, before, LOG });
+    if (how !== 'name') ok(/Sam \(head\)/.test(await q.evaluate(k => localStorage.getItem(k) || '', LOG)), name + ': (the old log is back on the device)');
+    await q.evaluate(() => { lkServerUp = window.__up; window.dispatchEvent(new Event('online')); });
+    await L.waitFor(q, pin => !window.__mark && window.LK_PREP && LK_PREP.state.pin === pin, NEXT, 8000); await L.settle(q, 1500);
+    await q.bringToFront(); if (!(await st(q)).pinBox) await nameAndPin(q, 'sam', '1111'); else { await q.fill('#pf1', '1111'); await L.waitFor(q, () => LK_PREP.privateAccess() && LK_PREP.state.configFull, null, 8000); }
+    await q.evaluate(() => { LK_ERR.event('New kitchen note', 'plain words'); LK_ERR.flush(); });
+    await L.waitFor(q, k => Object.keys(__fake.dump()).some(x => x.startsWith(k) && __fake.dump()[x].msg === 'New kitchen note'), 'kitchens/' + NEXT + '/errors/', 15000).catch(() => {});
+    await L.settle(q, 11000);   // two more sends' time
+    const got = await errors(q, NEXT);
+    ok(got.some(x => /^New kitchen note/.test(x)), name + ': a note made in the new kitchen reaches its error records');
+    ok(!got.some(x => /Sam|Signed out|Live list/.test(x)), name + ': nothing of the old kitchen does ' + JSON.stringify(got));
+    const log = JSON.parse(await q.evaluate(k => localStorage.getItem(k) || '{}', LOG));
+    ok(!/Sam \(head\)/.test(JSON.stringify(log)), name + ': and the old name is off the device');
+    ok(log.madeEv >= used, name + ': this device\'s allowance for the day stays ' + JSON.stringify([used, log.madeEv]));
+  });
   // a change not sent yet in the second tab stays there for its own person, on the kitchen it was made in
   await run('two tabs, one with a change not sent', async open => {
     const name = 'two tabs, one with a change not sent', p = await open(b, 'shared', { fakeSDK: { 'firebase-firestore.js': peer } }), q = await p.context().newPage();

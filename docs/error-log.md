@@ -196,8 +196,6 @@ The separate owner-side watch reads bounded diagnostic fields and daily speed bu
 `js/boot.js` (`window.LK_ERR`, API 1) keeps every error in `localStorage` `lk.errlog`, so an error before sign-in, or
 offline, is not lost. One entry per error per day: the fingerprint is the kind, the fixed words,
 the file and the function (or the line, without one).
-Another kitchen PIN on this device clears the entries, unsent ones too: they belong to the kitchen it leaves. The day's
-limits stay. A second tab that has not gone to the new kitchen yet logs no events, since they name the person before.
 
 Limits on each device, each day:
 
@@ -210,6 +208,26 @@ Limits on each device, each day:
 - a record the rules refuse three times is given up, so it cannot hold back the others in its batch; no signal or a
   session ending only tries again a minute later;
 - the entries are read again from `localStorage` each time, so two tabs on one phone do not write over each other.
+
+### Another kitchen
+
+Another kitchen PIN on this device clears the entries, unsent ones too: they belong to the kitchen it leaves. The day's
+limits stay. Clearing is not enough with the book open in two tabs: the second can have read the log just before and
+write it back just after. So the log has a mark (29 Dec 2026, `leave()` in `js/boot.js`):
+
+- The mark is a random word, never the PIN or anything made from it. The device keeps the current one in `lk.err.mark`,
+  and a new one is made just before the PIN is forgotten, so a tab that hears of the PIN has the new mark too.
+- Every saved log carries the mark its tab opened with. Whoever reads a log with another mark drops its entries, from
+  the phone too, before anything is shown or sent.
+- A tab whose mark is not the device's current one keeps and sends nothing until it opens again.
+- No mark on the log and none on the device is a match, so what waited from before the mark still goes. A tab still on
+  a book from before the mark can write its old log back without the new one, and that is dropped too: an ordinary note can be lost
+  that way, never one kept too long. A device where the older book itself does the change has no mark yet, so it clears
+  the list only, as before.
+- A kitchen that moves to a new PIN (`movePin()`) is the same kitchen: its entries stay and no mark is made.
+  The same goes for a kitchen PIN the server refuses.
+
+`tests/kitchen-pin-change.test.js` forces the order. Pictures: `tests/proofs/two-tabs-old-log.proof.js`.
 
 ## Sending
 
