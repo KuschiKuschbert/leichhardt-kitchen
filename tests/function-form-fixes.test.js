@@ -7,6 +7,9 @@ const { R, ok } = L.results(), { txt, tap } = L;
 const fsKey = p => ['kitchens', L.PIN].concat(p).join('/');
 const store = page => page.evaluate(() => window.__fake.dump());
 const today = L.ymd(new Date(L.NOW)), tomorrow = M.addDays(today, 1), day2 = M.addDays(today, 2), day3 = M.addDays(today, 3);
+// a time left at 0 shows as Thu 1 Jan 1970. The test's own days are taken out of the words first: around New Year one of
+// them really is 1 Jan (30 Dec 2026)
+const saysEpoch = t => /1970|(?<!\d)1 Jan/.test([today, tomorrow, day2, day3].reduce((w, d) => w.split(M.dayName(d)).join(''), t));
 const at = (ymd, hm) => M.kat(ymd, M.hmMin(hm));
 const PEOPLE = [
   { id: 'sam', name: 'Sam', role: 'sous', add: true, tick: true, del: true, active: true },
@@ -54,7 +57,7 @@ const saved = async (p, name) => Object.values(await store(p)).filter(x => x && 
   await p.context().close();
   p = await L.open(b, '#/functions/' + encodeURIComponent(tbcId), { who: 'fay', extra: s, wait: 1500 });
   await L.waitFor(p, () => !!document.querySelector('[data-ff="notes"]'));
-  ok(await p.$eval('[data-ff="foodDate"]', e => e.value) === day2 && await p.$eval('[data-ff="foodT"]', e => e.value) === '' && !/1970|1 Jan/.test(await txt(p, '#fe-root') || ''),
+  ok(await p.$eval('[data-ff="foodDate"]', e => e.value) === day2 && await p.$eval('[data-ff="foodT"]', e => e.value) === '' && !saysEpoch(await txt(p, '#fe-root') || ''),
     'TBC reopened: food goes out on the function\'s date with no time, never 01/01/1970 (' + await p.$eval('[data-ff="foodDate"]', e => e.value) + ')');
   await p.fill('[data-ff="notes"]', 'Cake at 20:00.');
   await tap(p, '[data-fe="save"]');
@@ -154,7 +157,7 @@ const saved = async (p, name) => Object.values(await store(p)).filter(x => x && 
   ok(/Rescheduled/.test(mv) && new RegExp('now ' + M.dayName(day2) + ', starts TBC, food TBC').test(mv) && !/10:00/.test(mv), 'moved, times TBC: the band says starts TBC, food TBC (' + mv + ')');
   await tap(p, '#fn-band .fn-row'); await L.settle(p, 200);
   const ban = (await txt(p, '.fn-sheet .fn-banner.is-moved') || '').replace(/\s+/g, ' ');
-  ok(new RegExp('Not on ' + M.dayName(today) + ' any more: now ' + M.dayName(day2)).test(ban) && !/1 Jan/.test(ban), 'moved, times TBC: the sheet names the old day from its saved date (' + ban + ')');
+  ok(new RegExp('Not on ' + M.dayName(today) + ' any more: now ' + M.dayName(day2)).test(ban) && !saysEpoch(ban), 'moved, times TBC: the sheet names the old day from its saved date (' + ban + ')');
   ok(p.errors.length === 0, 'moved, times TBC: no page errors ' + p.errors.join(' | '));
   await p.context().close();
 
