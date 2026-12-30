@@ -59,6 +59,7 @@ const NOT = /Allergens not checked yet/;
   const LABELS = ['chips', 'fries', 'sweet potato chips', 'chicken tenders', 'fried shallots', 'corn flour', 'dark beef stock',
     'heinz bbq sauce', 'buffalo sauce', 'red hot sauce', 'sweet chilli sauce', 'napoli sauce', 'sauce of choice', 'side sauce of choice',
     'szechuan seasoning', 'mild curry powder', 'chinese five spice', 'icing sugar mix', 'bacon', 'shortcut bacon', 'diced bacon',
+    'smoked streaky bacon', 'tabasco',
     'crispy bacon', 'leg ham', 'shaved leg ham', 'virginian ham', 'salami', 'pulled pork', 'pulled lamb', 'smoked pulled lamb', 'gravy powder', 'red cooking wine', 'green peppercorns'];
   // The owner's word, 13 Dec 2026: the head chef's book copies folded into js/data.js keep their lines exactly as the
   // head chef typed them, not checked, until the head chef checks them on the card. Take a recipe out when it is checked.
@@ -72,7 +73,7 @@ const NOT = /Allergens not checked yet/;
   const foldedOpen = plain.filter(x => folded(x) && x.i.none === undefined).length;
   ok(foldedOpen === 29, 'js/data.js: the 29 lines folded from the head chef\'s book copies stay not checked, none marked for the chef (' + foldedOpen + ')');
   const stamped = plain.filter(x => lab(x) && x.i.none !== undefined).map(x => x.r + ': ' + x.i.name);
-  ok(stamped.length === 0 && plain.filter(lab).length === 52, 'js/data.js: the 52 lines of the label-dependent products stay not checked (' + stamped.join(', ') + ')');
+  ok(stamped.length === 0 && plain.filter(lab).length === 54, 'js/data.js: the 54 lines of the label-dependent products stay not checked (' + stamped.join(', ') + ')');
   const b = await L.start();
   let p = await L.open(b, '#/recipes', { noPin: true, who: '', wait: 1500 });
   const unchecked = await p.evaluate(() => window.LK_DATA.recipes.filter(r => window.LK_APP.unchecked(r.id).length).map(r => [r.id, window.LK_APP.unchecked(r.id)]));
@@ -84,7 +85,10 @@ const NOT = /Allergens not checked yet/;
     [id, id === 'caesar' ? parts.filter(name => name !== 'Caesar Salad Dressing') : parts]);
   const names = new Set(FILE.recipes.map(r => r.name));
   const foldedNames = new Set(plain.filter(folded).map(x => x.i.name));
-  ok(shows.length === 51 && shows.every(([, parts]) => parts.every(n => LABELS.indexOf(n.toLowerCase()) >= 0 || names.has(n) || foldedNames.has(n))), 'the book as js/data.js has it: 51 cards say Allergens not checked yet (45, and 6 more since the 13 Dec 2026 fold), each for a label-dependent product, a line folded from the head chef\'s copies or a recipe that uses one (' + shows.length + ')');
+  ok(shows.length === 53 && shows.every(([, parts]) => parts.every(n => LABELS.indexOf(n.toLowerCase()) >= 0 || names.has(n) || foldedNames.has(n))), '53 cards outside the dressings have unchecked products, folded lines or linked recipes (' + shows.length + ')');
+  const parts = new Map(unchecked);
+  ok(parts.get('smoked-kilpatrick-sauce')?.join() === 'House BBQ Sauce,Tabasco', 'Kilpatrick sauce keeps the house BBQ and Tabasco checks open');
+  ok(parts.get('oysters-kilpatrick')?.join() === 'Smoked streaky bacon,Smoked Kilpatrick Sauce', 'the oysters carry the bacon and linked sauce checks');
   await go(p, '#/r/smash'); const sm = await box(p);
   ok(NOT.test(sm) && /Chips/.test(sm), 'the Smash Burger says its chips are not checked (' + sm.replace(/\s+/g, ' ') + ')');
   await p.context().close();

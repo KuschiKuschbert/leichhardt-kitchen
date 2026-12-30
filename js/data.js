@@ -63,7 +63,7 @@
   under "Made here, on Prep". Every other platter item is to order. Add or take out a name to change it.
 */
 window.LK_DATA = {
-  updated: '12 December 2026',
+  updated: '26 December 2026',
   allergens: ['Gluten', 'Milk', 'Egg', 'Soy', 'Peanut', 'Tree nut', 'Fish', 'Crustacean', 'Mollusc', 'Sesame'],
   fnStock: ['BBQ sauce', 'Sweet chilli sauce', 'Sweet soy sauce', 'Caramelised onions', 'Basil pesto'],
   bookCards: {
@@ -3305,6 +3305,51 @@ window.LK_DATA = {
         { title: 'Prep', steps: ['cut tomatoes in quarters and remove the seeds', 'slice jalapenosin hlaf and remove the seeds', 'finely dice jalapenos, tomatoes and onion, mix with table salt and pepper', 'let it sit for 20 minutes to draw out juices and water', 'remove the water, mix with tuscan oil and lemon juice', 'season with cracked black pepper and salt'] }
       ],
       done: true
+    },
+    {
+      id: 'oysters-kilpatrick', no: '150', kind: 'snack', forLine: 'Plate', name: 'Oysters Kilpatrick',
+      yield: '1 dozen. 12 oysters, 100 g raw bacon, 60 ml sauce and 3 g chives.',
+      ingredients: [
+        { q: '12 ea', name: 'Oysters', note: 'on the half shell', tags: ['Mollusc'] },
+        { q: '100 g', name: 'Smoked streaky bacon', note: 'raw weight, finely diced' },
+        { q: '60 ml', name: 'Smoked Kilpatrick Sauce', note: '5 ml per oyster', link: 'smoked-kilpatrick-sauce' },
+        { q: '3 g', name: 'Fresh chives', note: 'finely sliced', none: true }
+      ],
+      sections: [
+        { title: 'Prep', steps: [
+          'Render the bacon until lightly golden. Drain off the fat and keep the bacon separate from the sauce.'
+        ] },
+        { title: 'To order', steps: [
+          'Set the oysters level on rock salt. Keep a little oyster liquor in each shell.',
+          'Spoon 5 ml of sauce over each oyster. Divide the bacon evenly over the top.',
+          'Grill under a preheated salamander on high for about 2 to 4 minutes, until the oysters are cooked through, the sauce bubbles and the bacon is crisp.',
+          'Scatter the chives over the oysters and serve straight away with lemon wedges.'
+        ] }
+      ],
+      labelNote: 'Check the bacon label and the sauce card before answering a guest.'
+    },
+    {
+      id: 'smoked-kilpatrick-sauce', no: '151', kind: 'batch', forLine: 'For Oysters Kilpatrick', name: 'Smoked Kilpatrick Sauce',
+      yield: '1 L finished. Allow 5 ml per oyster or 60 ml per dozen.',
+      ingredients: [
+        { q: '420 ml', name: 'Worcestershire sauce', tags: ['Fish?', 'Gluten?', 'Soy?'] },
+        { q: '210 ml', name: 'Tomato sauce', link: 'tomato-sauce' },
+        { q: '140 ml', name: 'House smoked BBQ sauce', link: 'house-bbq-sauce' },
+        { q: '14 ml', name: 'Tabasco' },
+        { q: '8 g', name: 'Smoked paprika', none: true },
+        { q: '8 g', name: 'Cracked black pepper', none: true },
+        { q: '70 ml', name: 'Fresh lemon juice', none: true },
+        { q: '140 g', name: 'Unsalted butter', note: 'cold, diced', tags: ['Milk'] }
+      ],
+      sections: [
+        { title: 'Method', steps: [
+          'Combine the Worcestershire sauce, tomato sauce, house smoked BBQ sauce, Tabasco, paprika and pepper in a saucepan.',
+          'Simmer gently until the base measures about 760 ml.',
+          'Take off the heat and stir in the lemon juice. Whisk in the cold butter a little at a time until glossy.',
+          'Measure the finished sauce. If needed, whisk in a little warm water to bring it to 1 L.'
+        ] }
+      ],
+      labelNote: 'Check the Worcestershire sauce and Tabasco labels and the House BBQ Sauce card.'
     }
   ]
 };

@@ -2,6 +2,28 @@
 
 Dated entries come first. At the start of a month, move the month before last into `docs/session-map-<yyyy-mm>.md`, word for word, as `docs/head-chef-decisions.md` does. The two sections at the end, Which note to read before you change it and Every file, stay here.
 
+## Two tabs on one function keep the newer words, 30 December 2026
+
+`docs/device-sessions.md`, the same function open in two tabs, and Kept function drafts in `docs/code-contracts.md`: `js/fnedit.js` (`sawDraft()`, `otherDraft()`, `keptWords()`, `keep()`, `forget()`, `openId()`), loaded by `js/app.js` as `?v=20`. Tests: `tests/function-two-tabs.test.js`, `tests/function-two-tabs-fixture.cjs`, the address in `tests/editor-navigation.test.js`. Proof: `tests/proofs/function-two-tabs.proof.js`.
+
+## An old day ticked just before a lock still reaches the other phones, 30 December 2026
+
+`docs/prep-book.md`, Past days from the day digests: `js/prep.js` (`markPast()`, `markPastNow()`, `pastWaitSend()`, `pastForget()`, and `connect()`, which says when the settings came from the server). A past day waiting for its mark is kept on the device (`lk.past.wait`, dates only) until a chef is next in. Tests: `tests/past-mark-kept.test.js`. Proof: `tests/proofs/past-mark-kept.proof.js`.
+
+## The last kitchen's notes stay out of the next one's Error log, 29 December 2026
+
+`docs/error-log.md`, Another kitchen: `js/boot.js` (`leave()`, `left()`, `load()`, `save()`, `flush()`, `setSender()` in `LK_ERR`), `js/prep.js` (`forgetGo()`, `submitKitchenPin()`, `refusedPin()`, `errSend()`). Tests: `tests/kitchen-pin-change.test.js`. Proof: `tests/proofs/two-tabs-old-log.proof.js`.
+
+## Today's team reads the roster app's CSV, 28 December 2026
+
+Choose roster file takes the Humanforce report or the Leichhardt roster app's CSV. Line 1 decides which. Both fill the same people, services and hours, on empty days only, as drafts. A roster app file without dates is refused with what to do. No new reads, rules or saved fields. [Brief](roster-import-options/brief.md#the-roster-apps-own-csv-28-dec-2026).
+
+Files: `js/roster-import.js` (`readApp()`), `js/prep.js` (words, the reader loads as `?v=7`), `docs/roster-import-options/brief.md`. Tests: `tests/roster-import.test.js`, `tests/roster-import-ui.test.js`, `tests/roster-fixture.js`, `tests/proofs/roster-app-csv.proof.js`.
+
+## A blocked Google window never drops unsent work, 27 December 2026
+
+`docs/device-sessions.md`, A blocked Google window never drops unsent work: `js/prep.js` (`signIn()`, `canRecoverGoogle()`). Tests: `tests/device-head-recovery.test.js`; `signInWithRedirect()` in `tests/fake/firebase-auth.js` now leaves the page and comes back, as Google does. Proof: `tests/proofs/google-redirect-keeps-work.proof.js`.
+
 ## Another kitchen PIN signs the person out first, 25 December 2026
 
 `docs/device-sessions.md`, Another kitchen PIN on this device: `js/prep.js` (`forgetPin()`, `forgetWaits()`, `forgetGo()`, `pinFollow()`), `js/app.js` (the button in Settings), `js/device.js` (`LK_DEVICE.discard()`). Tests: `tests/kitchen-pin-change.test.js`, `tests/lock-held-escape.test.js`. Pictures: `tests/proofs/kitchen-pin-change.proof.js`.
@@ -44,7 +66,7 @@ Files: `js/functions.js`, `js/fnedit.js`, `js/app.js`. Checks: `tests/function-d
 
 ## The device's own sign-in comes back by itself, 23 December 2026
 
-`docs/device-sessions.md`, When the device's own sign-in goes: `js/prep.js` (`signedOn()`, `idTurn()`, `idRefused()`, `askTurn()`, `anonBack()`, `anonAgain()`, `idMoved()`, `pinMoved()`, `pinsOut`, `slipOwner()`, `slipTurn()`, `slipsGo()`, `slipsLock()`, `slipHid()`, `sessMoved()`, `settleAnswered()`, `draftMine()`, `draftSlot()`), with the kept words of a function in `js/fnedit.js` (`take()`, `API` 12) and `js/app.js` (`FE_API` 12). Tests: `tests/device-sign-in-back.test.js`, `tests/device-sign-in-typed-pin.test.js`, `tests/device-sign-in-lock.test.js`, `tests/device-sign-in-drafts.test.js`, `tests/settled-before.test.js`, `tests/device-head-recovery.test.js`, `tests/slip-next-person.test.js`, and `signInBack` in `tests/read-budget.test.js`. Proofs: `tests/proofs/device-sign-in-back.proof.js` and `tests/proofs/settled-before.proof.js`. The stand-in (`tests/fake/firebase-firestore.js`) refuses the roster and the PIN check to a device with no sign-in, under any other kitchen PIN, and the PIN check for somebody off the staff list, as the rules do.
+`docs/device-sessions.md`, When the device's own sign-in goes: `js/prep.js` (`signedOn()`, `idTurn()`, `idRefused()`, `askTurn()`, `anonBack()`, `anonAgain()`, `idMoved()`, `pinMoved()`, `pinsOut`, `slipOwner()`, `slipTurn()`, `slipsGo()`, `slipsLock()`, `slipHid()`, `sessMoved()`, `settleAnswered()`, `pageFree()`, `tellNo()`, `toldPut()`, `toldDraw()`, `lateNo()`, `workNames()`, `ownWrite()`, `draftMine()`, `draftSlot()`), with the kept words of a function in `js/fnedit.js` (`take()`, `API` 12) and `js/app.js` (`FE_API` 12). Tests: `tests/device-sign-in-back.test.js`, `tests/device-sign-in-typed-pin.test.js`, `tests/device-sign-in-lock.test.js`, `tests/device-sign-in-drafts.test.js`, `tests/settled-before.test.js`, `tests/refused-save-told.test.js`, `tests/device-head-recovery.test.js`, `tests/slip-next-person.test.js`, and `signInBack` in `tests/read-budget.test.js`. Proofs: `tests/proofs/device-sign-in-back.proof.js`, `tests/proofs/settled-before.proof.js` and `tests/proofs/refused-save-says-not-saved.proof.js`. The stand-in (`tests/fake/firebase-firestore.js`) refuses the roster and the PIN check to a device with no sign-in, under any other kitchen PIN, and the PIN check for somebody off the staff list, as the rules do.
 
 ## Kept recipe and drawing changes, 23 December 2026
 
@@ -1737,7 +1759,7 @@ Section prep standards, chosen 8 November 2026: `docs/prep-standards.md` records
 | `js/errlog-admin.js` | The admin's Error log (`LK_ERRLOG`): one card a group, Mark fixed, Open again. Lazy, from `js/prep.js`, admin only. The catching is `LK_ERR` at the end of `js/boot.js`. `docs/error-log.md`. `tests/error-log.test.js`, `tests/rules/errlog.test.mjs` |
 | `js/prep-standards.js` | Lazy, from `js/prep.js`. Section prep standards: minimums and Before service; private records and drafts stay in this person's tab. `docs/prep-standards.md`. `tests/prep-standards*.test.js` |
 | `js/qld-holidays.js` | Lazy, for the head chef only: the holiday question on Home and the Holiday orders box. Queensland public holidays by rule (`LK_QLD`), also run by node. `docs/holiday-orders-options/brief.md`. `tests/qld-holidays.test.js` |
-| `js/roster-import.js` | Lazy, on Choose roster file in Today's team. Reads the Humanforce weekly roster CSV into who works which day and when. `docs/roster-import-options/brief.md`. `tests/roster-import*.test.js` |
+| `js/roster-import.js` | Lazy, on Choose roster file in Today's team. Reads the Humanforce weekly roster CSV or the roster app's CSV into who works which day and when. `docs/roster-import-options/brief.md`. `tests/roster-import*.test.js` |
 | `js/mascot.js` | Lazy, from `js/app.js` when a named person opens Home. The kitchen mascot; never in the saved shell. `docs/kitchen-mascot.md`. `tests/mascot*.test.js` |
 | `js/fools.js`, `css/fools.css` | Lazy, from `js/app.js` (`foolsSync()`) on 1 April or for the admin panel's preview. April Fools on Home. `docs/april-fools.md`. `tests/april-fools.test.js` |
 | `js/season.js`, `css/season.css` | Lazy, from `js/app.js` (`seasonOpen()`) when a person opens Your season (Home's offer, 25 December to 7 January, or the chef hat menu until 7 May). The story. `docs/staff-recap-options/brief.md`. `tests/season.test.js` |

@@ -278,6 +278,8 @@
   document.addEventListener('focusin',function(e){if(e.target.closest('[data-p="px-undo"]'))clearTimeout(receiptTimer);});
   document.addEventListener('focusout',function(e){if(e.target.closest('[data-p="px-undo"]'))armNotice();});
   function errorText(error) {
+    // told after the PIN (tellNo() in js/prep.js): never Firestore's own words
+    if(error && error.told)return error.unsure ? 'Connection unavailable. Check the entry again when online.' : 'Not saved. Check the connection and try again.';
     if(error && ['permission-denied','unauthenticated'].includes(error.code))return 'Not saved. Unlock with your PIN first.';
     if(error && ['unavailable','deadline-exceeded'].includes(error.code))return 'Connection unavailable. Check the entry again when online.';
     return error && error.message || 'Could not save this check. Open the section and try again.';

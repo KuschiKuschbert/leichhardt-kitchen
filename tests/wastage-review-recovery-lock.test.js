@@ -252,11 +252,14 @@ async function fixture(b, label, options, run) {
           assert.equal(await p.locator('.w-sheet').count(), 0);
         }
         await p.evaluate(() => window.__releaseReview());
-        await L.waitFor(p, () => !LK_PREP.unsent());
+        // a check the lock stopped saved nothing: it waits for Sam's PIN, and is told then (25 Dec 2026, tellNo())
+        if (waitingFor === 'check') { await L.settle(p, 500); assert.equal(await p.evaluate(() => LK_PREP.unsent() && LK_PREP.blockedRecorder() === 'sam'), true); }
+        else await L.waitFor(p, () => !LK_PREP.unsent());
         await p.clock.resume();
         assert.deepEqual(await datedReviews(p), beforeLock);
         if (waitingFor === 'check') {
           await unlock(p, 'sam', '1111');
+          await L.waitFor(p, () => !LK_PREP.unsent());
           await showDraft(p, sunday);
           assert.match(await p.locator(save).innerText(), /Try again/i);
           // Restore the original SDK method before the chef explicitly tries again.

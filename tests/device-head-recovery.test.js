@@ -134,6 +134,46 @@ async function deniedUntilBoundary(p, admin) {
     await answeredAdmin(p);
     await typePin(p, '4444'); const k = await peek(p); ok(k.inside && k.unsent, at + 'the PIN is typed first and the old save still waits ' + JSON.stringify(k)); await googleTap(p); await settledAfterGoogle(p, at, true);
   });
+  /* The Google window is blocked (27 Dec 2026): the whole page goes to Google instead, which drops what is only in its
+     memory. So never while anything is unsent. An iPad does not ask before it leaves, so the test says yes to Leave */
+  const trips = p => p.evaluate(() => +(sessionStorage.getItem('fake.redirects') || 0));
+  const words = p => p.evaluate(() => { const e = document.querySelector('.p-card [role="alert"]'); return e ? e.textContent : ''; });
+  const stays = /window was blocked.*not sent yet.*Wait until it is sent, or allow pop-ups/;
+  const block = (p, code) => p.evaluate(c => { window.__fakePopup = c; }, code);
+  for (const code of ['auth/popup-blocked', 'auth/operation-not-supported-in-this-environment', 'auth/popup-closed-by-user']) {
+    const shut = code === 'auth/popup-closed-by-user';   // the head chef closed it: no words, as before, and a second tap opens it
+    await headPart(browser, 'old save, ' + code, async (p, at) => {
+      p.on('dialog', d => d.accept().catch(() => {}));
+      await answeredAdmin(p); await block(p, code); await googleTap(p);
+      const s = await peek(p), w = await words(p);
+      ok(await trips(p) === 0 && s.unsent && s.rec === 'head', at + 'the page stays and the save is still held ' + JSON.stringify(s));
+      ok(shut ? !w : stays.test(w), at + (shut ? 'no words ' : 'the words say why and what to do: ') + w);
+      await block(p, ''); await googleTap(p);
+      ok(!await p.evaluate(() => /window was blocked/.test(document.querySelector('#app').textContent)), at + 'the words go once Google opens');
+      await settledAfterGoogle(p, at);
+    });
+  }
+  try {
+    p = await L.open(browser, '#/admin', { admin: true, ownerGoogle: false, adminGrant: false, who: 'head', wait: 1400, extra });
+    p.on('dialog', d => d.accept().catch(() => {}));
+    const at = 'a save starts while the window is tried: ', saved = () => p.evaluate(() => Object.keys(__fake.dump()).some(k => k.endsWith('/late-example')));
+    await L.waitFor(p, () => LK_PREP.privateAccess() && !LK_PREP.unsent() && !!document.querySelector('[data-p="signin"]')); await block(p, 'auth/popup-blocked');
+    await p.evaluate(async () => {
+      const book = LK_PREP.book(), fb = await book.ready(); __fake.mode = 'hold';
+      document.querySelector('[data-p="signin"]').click();
+      book.W([['set', fb.fs.doc(fb.db, 'kitchens', LK_PREP.state.pin, 'days', LK_TIME.day(), 'items', 'late-example'),
+        { text: 'Pickled quokka', qty: '', station: 'Larder', done: false, deleted: false, addedBy: 'Example head', addedById: 'head', addedAt: LK_TIME.now() }, true]]);
+    });
+    await run(p, 1200);
+    ok(await trips(p) === 0 && await p.evaluate(() => LK_PREP.unsent()), at + 'the page stays and the save is still being sent');
+    ok(stays.test(await words(p)), at + 'the words say why and what to do: ' + await words(p));
+    await p.evaluate(() => { __fake.mode = 'ok'; __fake.release(); }); await L.waitFor(p, () => !LK_PREP.unsent(), null, 4000);
+    ok(await saved(), at + 'the save gets there');
+    await p.locator('[data-p="signin"]').click(); await L.waitFor(p, () => +(sessionStorage.getItem('fake.redirects') || 0) === 1 && window.LK_PREP && LK_PREP.state.user, null, 8000);
+    ok(await trips(p) === 1 && await saved(), at + 'with nothing unsent the page goes to Google and comes back signed in, as before');
+    ok(!p.errors.length, at + 'no page errors ' + p.errors.join(' | '));
+  } catch (error) { ok(false, 'a save starts while the window is tried: ' + String(error.message || error).split('\n')[0]); }
+  if (p) await p.context().close();
   // another person's held save: Google does not get past it
   try {
     p = await L.open(browser, '#/prep', { who: 'ann', deviceMode: 'shared', wait: 1400, extra });

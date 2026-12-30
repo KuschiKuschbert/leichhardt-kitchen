@@ -196,8 +196,6 @@ The separate owner-side watch reads bounded diagnostic fields and daily speed bu
 `js/boot.js` (`window.LK_ERR`, API 1) keeps every error in `localStorage` `lk.errlog`, so an error before sign-in, or
 offline, is not lost. One entry per error per day: the fingerprint is the kind, the fixed words,
 the file and the function (or the line, without one).
-Another kitchen PIN on this device clears the entries, unsent ones too: they belong to the kitchen it leaves. The day's
-limits stay. A second tab that has not gone to the new kitchen yet logs no events, since they name the person before.
 
 Limits on each device, each day:
 
@@ -210,6 +208,46 @@ Limits on each device, each day:
 - a record the rules refuse three times is given up, so it cannot hold back the others in its batch; no signal or a
   session ending only tries again a minute later;
 - the entries are read again from `localStorage` each time, so two tabs on one phone do not write over each other.
+
+### Another kitchen
+
+Another kitchen PIN on this device clears the entries, unsent ones too: they belong to the kitchen it leaves. The day's
+limits stay. Clearing is not enough with the book open in two tabs: the second can have read the log just before and
+write it back just after. So the log has a mark (29 Dec 2026, `leave()` in `js/boot.js`):
+
+- The mark is a random word, never the PIN or anything made from it. The device keeps the current one in `lk.err.mark`.
+  It starts with 0 until the device has left a kitchen, then 1. No log is stored without one.
+- A new one is made when the kitchen PIN is forgotten, after the live lists have stopped (what stopping them logs goes
+  too), when another PIN than the saved one is typed, as from a second tab still on the PIN card, and when the server
+  refuses the saved PIN. Each time the saved PIN changes first, so no tab takes the new mark while the old PIN is still
+  saved.
+- Every saved log carries the mark its tab is on. Whoever reads a log with another mark drops its entries, from
+  the phone too, before anything is shown or sent.
+- A send still on its way at the change marks nothing when it lands, so the same error in the new kitchen is sent.
+- A tab whose mark is not the device's current one looks again each time it logs or sends. If the kitchen PIN it is
+  running on is the one the device has saved, it takes the current mark and carries on: with what is already stored
+  under that mark, and nothing else. Otherwise it keeps and sends nothing. No mark on the tab or the phone (no room for
+  one) is no match: only the PIN says. So a tab that opened during a change, or missed one, works again without a reload.
+- What a tab has sent it remembers until it closes, so a phone with no room to note the send does not send it again from
+  that tab.
+- The log is removed before the new mark is stored, so a full phone has room for it. If the mark still cannot be
+  stored, the old mark is removed too and the day's counts go with the log: nothing stored before can match.
+- A log from before the mark has none. It stays while the device has left no kitchen, so what waited at the update is
+  sent. After that it is dropped.
+- While an update is under way, a tab still on the older book can leave a note behind for the next kitchen until it
+  reloads. A change of kitchen made in such a tab only clears the list, as before. A phone too full to store the mark,
+  with a tab on the older book, is the same gap.
+- A mistyped or refused PIN counts as another kitchen, so notes waiting on the phone may be dropped.
+- Prep logs none of its events while the device has no kitchen PIN, and after a refused PIN none until the next
+  kitchen's names have come in: the name on the screen may be the last kitchen's.
+- A kitchen that moves to a new PIN (`movePin()`) keeps its entries only on the phone that made the move. On every other
+  phone the change of PIN counts as another kitchen, so notes waiting there may be dropped.
+- While no mark can be stored nothing is sent from the log: it could not be noted as sent, and would go again and again.
+  It tries again a minute later.
+- Storage that cannot be read at all (blocked) is different: no other tab can write there, so the log stays in the page
+  and is sent from it, and a change of kitchen empties it.
+
+`tests/kitchen-pin-change.test.js` forces each order. Pictures: `tests/proofs/two-tabs-old-log.proof.js`.
 
 ## Sending
 

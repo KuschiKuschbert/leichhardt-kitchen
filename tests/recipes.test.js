@@ -44,6 +44,24 @@ async function waitForJump(p, id, allowEnd) {
   await find(p, 'parmy chicken');
   n = await names(p);
   ok(n.some(x => /Chicken Parmy/.test(x)), 'search: "parmy chicken" finds Chicken Parmy');
+  await find(p, 'kilpatrick');
+  const oysters = '#shelves a.dish:not(.faded)[href="#/r/oysters-kilpatrick"]';
+  ok(!!(await p.$(oysters)) && !!(await p.$('#shelves a.dish:not(.faded)[href="#/r/smoked-kilpatrick-sauce"]')), 'Kilpatrick finds the plate and the batch');
+  if (await p.$(oysters)) {
+    await p.click(oysters);
+    await L.waitFor(p, () => !!document.querySelector('#r-ing'));
+    const lines = await L.txt(p, '#r-ing + .ing');
+    ok(/1 dozen/.test(await L.txt(p, '.card-head .yield')) && /12 eaOysters.*100 gSmoked streaky baconraw weight.*60 mlSmoked Kilpatrick Sauce.*5 ml per oyster.*3 gFresh chives/.test(lines), 'one dozen has 12 oysters, 100 g raw bacon, 60 ml sauce and 3 g fresh chives');
+    const allergens = await L.txt(p, '#r-allergens');
+    ok(/Mollusc/.test(allergens) && /Milk/.test(allergens) && /Allergens not checked yet/.test(allergens), 'oysters show mollusc, milk from the sauce and the label warning');
+    await p.click('.ing a.ilink[href$="/smoked-kilpatrick-sauce"]');
+    await L.waitFor(p, () => document.querySelector('.card-head .yield')?.textContent.includes('1 L finished'));
+    const sauce = await L.txt(p, '#r-ing + .ing');
+    ok(/420 mlWorcestershire sauce.*210 mlTomato sauce.*140 mlHouse smoked BBQ sauce.*14 mlTabasco.*8 gSmoked paprika.*8 gCracked black pepper.*70 mlFresh lemon juice.*140 gUnsalted butter/.test(sauce), 'the sauce link opens the eight measured ingredients for 1 L');
+    ok(/760 ml.*lemon juice.*cold butter.*bring it to 1 L/.test(await L.txt(p, '.steps')), 'reduce the base, add lemon and butter off the heat, then measure the finished litre');
+    await p.evaluate(() => { location.hash = '#/recipes'; });
+    await L.waitFor(p, () => !!document.querySelector('#find'));
+  }
   // The printed sauce cards can be found by name and opened with their pan drawings.
   await find(p, 'pepper sauce');
   const pepper = '#shelves a.dish:not(.faded)[href="#/r/peppercorn-sauce"]';
