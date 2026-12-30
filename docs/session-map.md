@@ -28,6 +28,12 @@ Files: `docs/order-quick-names-options/` ([brief](order-quick-names-options/brie
 
 `docs/error-log.md`, Another kitchen: `js/boot.js` (`leave()`, `left()`, `load()`, `save()`, `flush()`, `setSender()` in `LK_ERR`), `js/prep.js` (`forgetGo()`, `submitKitchenPin()`, `refusedPin()`, `errSend()`). Tests: `tests/kitchen-pin-change.test.js`. Proof: `tests/proofs/two-tabs-old-log.proof.js`.
 
+## The roster file's breaks fill Today's team, 31 December 2026
+
+A roster file in the roster app's columns (from the roster app or the Humanforce roster extension) now fills each shift's break, in place of the usual break. No break in the file means none is filled. A break the book cannot keep is named on the card. The Humanforce report is unchanged. No new reads, rules or saved fields. [Brief](roster-import-options/brief.md#breaks-from-the-file-31-dec-2026).
+
+Files: `js/roster-import.js` (`readApp()`, `plan()`, api 3), `js/prep.js` (`tmRsAdd()`, the card's words, the reader loads as `?v=8`), `docs/roster-import-options/brief.md`. Tests: `tests/roster-import.test.js`, `tests/roster-import-ui.test.js`, `tests/roster-fixture.js`, `tests/proofs/roster-file-breaks.proof.js`.
+
 ## Today's team reads the roster app's CSV, 28 December 2026
 
 Choose roster file takes the Humanforce report or the Leichhardt roster app's CSV. Line 1 decides which. Both fill the same people, services and hours, on empty days only, as drafts. A roster app file without dates is refused with what to do. No new reads, rules or saved fields. [Brief](roster-import-options/brief.md#the-roster-apps-own-csv-28-dec-2026).
