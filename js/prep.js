@@ -8118,6 +8118,7 @@
     if (!wxFixOk(l.kind, x)) { lmOpenFrom = null; lmClose(); toast('That line has changed. Try again.'); return; }
     var amt = parseFloat(String(v || '').replace(',', '.')), unit = box._unit, big = (l.kind === 'w' ? W_BIG : X_BIG)[unit];
     if (!(amt > 0 && amt < 100000) || (l.kind === 'w' ? UNITS : X_UNITS).indexOf(unit) < 0) { toast('Write the amount as a number, like 2 or 1.5.', null, 4000); focusSel('#lm-v'); return; }
+    if (num(amt) === '0') { toast(TINY_SAY, null, 4000); return; }
     amt = Math.round(amt * 1000) / 1000;
     if (amt > (big || Infinity) && !arm('lmbig:' + amt + unit)) { toast(amt + ' ' + unit + '? Check the unit. Tap Save again if it is right.', null, 4000); return; }
     lmOpenFrom = null; lmClose();
@@ -12916,6 +12917,8 @@
     return t;
   }
   function num(v) { return String(Math.round(v * 100) / 100); }
+  // a wastage or transfer amount that would show as 0 is refused before it is sent, and stays typed
+  var TINY_SAY = 'That is too small. The smallest amount is 0.01.';
   function totalsText(t) {
     var out = [];
     if (t.kg) out.push(num(t.kg) + ' kg'); if (t.L) out.push(num(t.L) + ' L'); if (t.portions) out.push(num(t.portions) + ' portions'); if (t.pieces) out.push(num(t.pieces) + ' pieces');
@@ -13037,6 +13040,7 @@
     var wpr = proofread(f.text.trim()), t = (wpr.text || '').slice(0, 80), amt = parseFloat(String(f.amt).replace(',', '.'));
     if (!t) { toast('Write what was wasted.'); focusK('w-text'); return; }
     if (!(amt > 0) || amt >= 100000) { toast('Write the amount as a number.'); focusK('w-amt'); return; }
+    if (num(amt) === '0') { toast(TINY_SAY, null, 4000); focusK('w-amt'); return; }
     if (UNITS.indexOf(f.unit) < 0) { toast('Pick a unit.'); focusSel('.seg-b'); return; }
     // a big number for its unit is often grams typed with kg still picked: ask once (second tap on Log it)
     if (amt > (W_BIG[f.unit] || Infinity) && !arm('wbig:' + amt + f.unit)) { toast(amt + ' ' + f.unit + '? Check the unit. Tap Log it again if it is right.', null, 4000); focusSel('.seg-b[aria-checked="true"]'); return; }
@@ -13759,6 +13763,7 @@
     var dir = f.dir === 'in' ? 'in' : 'out', pr = proofread(f.text.trim()), t = (pr.text || '').slice(0, 80), amt = parseFloat(String(f.amt).replace(',', '.'));
     if (!t) { toast(dir === 'out' ? 'Write what they took.' : 'Write what we took.'); focusK('tr-text'); return null; }
     if (!(amt > 0) || amt >= 100000) { toast('Write the amount as a number.'); focusK('tr-amt'); return null; }
+    if (num(amt) === '0') { toast(TINY_SAY, null, 4000); focusK('tr-amt'); return null; }
     if (X_UNITS.indexOf(f.unit) < 0) { toast('Pick a unit.'); focusSel('.tr-units .seg-b'); return null; }
     // a big number for its unit is often grams typed with kg still picked: ask once (second tap on Log it)
     if (amt > (X_BIG[f.unit] || Infinity) && !arm('xbig:' + amt + f.unit)) { toast(amt + ' ' + f.unit + '? Check the unit. Tap again if it is right.', null, 4000); focusSel('.tr-units .seg-b[aria-checked="true"]'); return null; }
