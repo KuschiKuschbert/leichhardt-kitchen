@@ -21,50 +21,34 @@ const store = page => page.evaluate(() => window.__fake.dump());
   // suggestions and usual amounts from what was learned
   p = await L.open(b, '#/orders', { who: 'ann', wait: 1800, extra });
   await L.oLog(p);   // the regulars are in the Add a line sheet (3 Nov 2026)
-  ok(/Lemons/.test(await txt(p, '.w-often')) && /2 kg/.test(await txt(p, '.w-often')), 'regulars: an item learned on this weekday is suggested, with its usual amount');
+  ok(/Lemons/.test(await txt(p, '.w-often')) && !/2 kg/.test(await txt(p, '.w-often')), 'regulars: an item learned on this weekday is suggested, with no amount');
   ok(!/Old thing/.test(await txt(p, '.w-often')), 'regulars: a hidden learned item is not suggested');
   await p.click('#o-text');
   await p.keyboard.type('pap');
   await L.settle(p, 200);
-  ok(/Paper towels/.test(await txt(p, '#o-sugg')) && /6 rolls/.test(await txt(p, '#o-sugg')), 'typing: a learned item is suggested with its usual amount');
+  ok(/Paper towels/.test(await txt(p, '#o-sugg')) && !/6 rolls/.test(await txt(p, '#o-sugg')) && !(await p.isVisible('.w-often')), 'typing: a learned item is suggested, in the place of the usual items');
   await L.clear(p, '#o-text');
   await p.click('#o-text');
   await p.keyboard.type('Paper towels');
   await L.settle(p, 200);
-  // the usual amount fills in by itself once the name is typed in full (22 Oct 2026, review F2), and the hint says so
-  // since 13 Nov 2026 (filled for you) the words sit right under the box, with a USUAL tag in it
-  ok(await p.inputValue('#o-qty') === '6 rolls' && /^Filled with the usual amount: 6 rolls\b/.test(await txt(p, '#o-fill') || '') && !!(await p.$('.lk-fb.is-filled #o-qty')), 'typing the full name: the usual amount fills in and the line under the box says so');
-  await p.keyboard.type(' XL'); await L.settle(p, 150);
-  ok(await p.inputValue('#o-qty') === '', 'a name that no longer matches takes the filled amount away');
-  await p.keyboard.press('Backspace'); await p.keyboard.press('Backspace'); await p.keyboard.press('Backspace'); await L.settle(p, 150);
-  ok(await p.inputValue('#o-qty') === '6 rolls', 'back to the name: it fills again');
   await p.press('#o-text', 'Enter');
   await L.settle(p, 400);
   // the server learns at night: the phone writes nothing to what was learned, but its own suggestions already know
-  // an amount a person typed is never changed by the fill
-  await p.fill('#o-qty', '3 rolls'); await p.click('#o-text'); await p.keyboard.press('End'); await p.keyboard.type(' '); await p.keyboard.press('Backspace'); await L.settle(p, 150);
-  ok(await p.inputValue('#o-qty') === '3 rolls', 'a typed amount stays as typed');
-  await L.clear(p, '#o-text'); await L.clear(p, '#o-qty');
   await p.fill('#o-text', 'Star anise');
-  await p.fill('#o-qty', '100 g');
   await p.press('#o-text', 'Enter');
   await L.settle(p, 400);
   const lw = await p.evaluate(() => window.__fake.writes.filter(w => w.some(o => /\/(ordlearned|learned|learnlog)\//.test(o.path))).length);
   ok(lw === 0, 'adding lines writes nothing to what was learned (the server does it at night)');
-  ok(await p.evaluate(() => { const e = (window.LK_PREP.state.ordLearned || []).find(x => x.id === 'paper-towels'); return e && e.uses === 10 && e.qtys['6-rolls'].n === 6; }), 'this phone keeps its own copy in step for suggestions');
-  // one meaning for usual chips (3 Nov 2026, work pages redesign S6): with no clear usual amount, the chips say "Add 4 L"
-  // and add the line in one tap, with Undo, like the prep list. Before, a tap only filled the amount box.
-  await L.clear(p, '#o-text'); await L.clear(p, '#o-qty');
-  await p.click('#o-text'); await p.keyboard.type('Cream'); await L.settle(p, 200);
-  const cq = await p.evaluate(() => [...document.querySelectorAll('#o-sugg [data-p="oqset"]')].map(e => e.textContent + '|' + e.getAttribute('aria-label')));
-  ok(await p.inputValue('#o-qty') === '' && cq.includes('Add 4 L|Add Cream, 4 L'), 'usual chips: no clear amount, so chips that say Add (' + cq.join(', ') + ')');
-  await p.click('#o-sugg [data-p="oqset"][data-v="4 L"]'); await L.settle(p, 400);
+  ok(await p.evaluate(() => { const e = (window.LK_PREP.state.ordLearned || []).find(x => x.id === 'paper-towels'); return e && e.uses === 10 && e.qtys['6-rolls'].n === 5; }), 'this phone keeps its own copy in step for suggestions');
+  // a match is added in one tap, with no amount, and Undo takes it off (30 Dec 2026: the head chef decides how much)
+  await p.click('#o-text'); await p.keyboard.type('Crea'); await L.settle(p, 200);
+  await p.locator('#o-sugg [data-p="osugg"]', { hasText: /^Cream/ }).first().click(); await L.settle(p, 400);
   const cream = Object.entries(await store(p)).filter(([k, v]) => k.indexOf(fsKey(['orders', today, 'lines'])) === 0 && v.text === 'Cream');
-  ok(cream.length === 1 && cream[0][1].qty === '4 L' && !cream[0][1].deleted, 'usual chips: one tap adds Cream, 4 L (' + cream.map(c => c[1].qty).join(', ') + ')');
+  ok(cream.length === 1 && cream[0][1].qty === '' && !cream[0][1].deleted, 'a match: one tap adds Cream, with no amount');
   // the add sheet is open, so its receipt says it, with Undo (step 2b, 5 Nov 2026)
-  ok(await p.inputValue('#o-text') === '' && await p.inputValue('#o-qty') === '' && /^Cream\b/.test(await txt(p, '.o-sheet .just-l:last-child .just-n') || '') && !!(await p.$('.o-sheet .just-l:last-child [data-p="just-undo"]')), 'usual chips: the boxes empty and the sheet names Cream, with Undo');
+  ok(await p.inputValue('#o-text') === '' && /^Cream\b/.test(await txt(p, '.o-sheet .just-l:last-child .just-n') || '') && !!(await p.$('.o-sheet .just-l:last-child [data-p="just-undo"]')), 'a match: the box empties and the sheet names Cream, with Undo');
   await p.click('.o-sheet .just-l:last-child [data-p="just-undo"]'); await L.settle(p, 400);
-  ok(!!cream[0] && ((await store(p))[cream[0][0]] || {}).deleted === true, 'usual chips: Undo takes Cream off again');
+  ok(!!cream[0] && ((await store(p))[cream[0][0]] || {}).deleted === true, 'a match: Undo takes Cream off again');
   ok(p.errors.length === 0, 'learning: no page errors ' + p.errors.join(' | '));
   await p.context().close();
 

@@ -1,0 +1,170 @@
+{
+ "M-390-add": {
+  "sheetHeight": 690,
+  "sheetScrolls": false,
+  "usualWhole": 10,
+  "usualDrawn": 10,
+  "firstUsualFromSheetTop": 360,
+  "smallestTarget": 44,
+  "sidewaysPx": 0,
+  "places": "19,514 142,514 19,564 143,564 19,614 199,614 19,664 171,664 19,714 171,714",
+  "contrast": {
+   "amount on a button": 7.13,
+   "heading": 6.73,
+   "slot words": 6.21
+  }
+ },
+ "M-390-added": {
+  "sheetHeight": 690,
+  "sheetScrolls": false,
+  "usualWhole": 10,
+  "usualDrawn": 10,
+  "firstUsualFromSheetTop": 360,
+  "smallestTarget": 44,
+  "sidewaysPx": 0,
+  "places": "19,514 142,514 19,564 143,564 19,614 199,614 19,664 171,664 19,714 171,714",
+  "contrast": {
+   "amount on a button": 7.13,
+   "heading": 6.73,
+   "slot words": 14.69,
+   "button state words": 16.87
+  }
+ },
+ "M-390-out": {
+  "sheetHeight": 690,
+  "sheetScrolls": false,
+  "usualWhole": 10,
+  "usualDrawn": 10,
+  "firstUsualFromSheetTop": 360,
+  "smallestTarget": 44,
+  "sidewaysPx": 0,
+  "places": "19,514 142,514 19,564 143,564 19,614 199,614 19,664 171,664 19,714 171,714",
+  "contrast": {
+   "amount on a button": 7.13,
+   "heading": 6.73,
+   "slot words": 14.69,
+   "button state words": 16.87
+  }
+ },
+ "M-390-typed": {
+  "sheetHeight": 676,
+  "sheetScrolls": false,
+  "usualWhole": 3,
+  "usualDrawn": 3,
+  "firstUsualFromSheetTop": 360,
+  "smallestTarget": 44,
+  "sidewaysPx": 0,
+  "places": "19,528 156,528 19,578 19,628",
+  "contrast": {
+   "amount on a button": 7.13,
+   "on the list button": 6.73,
+   "its small words": 6.73,
+   "heading": 6.73,
+   "slot words": 6.21
+  }
+ },
+ "M-768-added": {
+  "sheetHeight": 566,
+  "sheetScrolls": false,
+  "usualWhole": 10,
+  "usualDrawn": 10,
+  "firstUsualFromSheetTop": 337,
+  "smallestTarget": 44,
+  "sidewaysPx": 0,
+  "places": "99,566 222,566 381,566 505,566 99,616 279,616 434,616 99,666 200,666 353,666",
+  "contrast": {
+   "amount on a button": 7.13,
+   "heading": 6.73,
+   "slot words": 14.69,
+   "button state words": 16.87
+  }
+ },
+ "M-390-outfail": {
+  "sheetHeight": 736,
+  "sheetScrolls": false,
+  "usualWhole": 10,
+  "usualDrawn": 10,
+  "firstUsualFromSheetTop": 406,
+  "smallestTarget": 44,
+  "sidewaysPx": 0,
+  "places": "19,514 142,514 19,564 143,564 19,614 199,614 19,664 171,664 19,714 171,714",
+  "contrast": {
+   "amount on a button": 7.13,
+   "heading": 6.73,
+   "slot words": 14.69,
+   "button state words": 16.87
+  }
+ },
+ "M-390-unsent": {
+  "sheetHeight": 690,
+  "sheetScrolls": false,
+  "usualWhole": 10,
+  "usualDrawn": 10,
+  "firstUsualFromSheetTop": 360,
+  "smallestTarget": 44,
+  "sidewaysPx": 0,
+  "places": "19,514 142,514 19,564 143,564 19,614 199,614 19,664 171,664 19,714 171,714",
+  "contrast": {
+   "amount on a button": 7.13,
+   "heading": 6.73,
+   "slot words": 14.69,
+   "button state words": 16.87
+  }
+ },
+ "M-768-add": {
+  "sheetHeight": 566,
+  "sheetScrolls": false,
+  "usualWhole": 10,
+  "usualDrawn": 10,
+  "firstUsualFromSheetTop": 337,
+  "smallestTarget": 44,
+  "sidewaysPx": 0,
+  "places": "99,566 222,566 381,566 505,566 99,616 279,616 434,616 99,666 200,666 353,666",
+  "contrast": {
+   "amount on a button": 7.13,
+   "heading": 6.73,
+   "slot words": 6.21
+  }
+ },
+ "M-1280-names": {
+  "rowsWhole": 0,
+  "usualWhole": 0,
+  "usualDrawn": 0,
+  "sidewaysPx": 0,
+  "places": "",
+  "contrast": {
+   "duplicate name words": 5.27
+  }
+ },
+ "M-1920-added": {
+  "sheetHeight": 566,
+  "sheetScrolls": false,
+  "usualWhole": 10,
+  "usualDrawn": 10,
+  "firstUsualFromSheetTop": 337,
+  "smallestTarget": 44,
+  "sidewaysPx": 0,
+  "places": "675,594 798,594 957,594 1081,594 675,644 855,644 1010,644 675,694 776,694 929,694",
+  "contrast": {
+   "amount on a button": 7.13,
+   "heading": 6.73,
+   "slot words": 14.69,
+   "button state words": 16.87
+  }
+ },
+ "M-1920-add": {
+  "sheetHeight": 566,
+  "sheetScrolls": false,
+  "usualWhole": 10,
+  "usualDrawn": 10,
+  "firstUsualFromSheetTop": 337,
+  "smallestTarget": 44,
+  "sidewaysPx": 0,
+  "places": "675,594 798,594 957,594 1081,594 675,644 855,644 1010,644 675,694 776,694 929,694",
+  "contrast": {
+   "amount on a button": 7.13,
+   "heading": 6.73,
+   "slot words": 6.21
+  }
+ }
+}

@@ -87,10 +87,9 @@ window.LK_TUTORIALS = {
    "sum": "Here's how to ask for stock, and how the chefs tick it off once it's ordered.",
    "len": 93,
    "steps": [
-    "The list: This is today's order list. Each line is something the team needs, with the amount and who asked. The count shows how much is ordered so far. Anyone can add a request. The head chef or a sous chef does the ordering.",
-    "Add a request: Need something? Tap Add request. Write what you need.",
-    "Filled for you: The book fills in the usual amount, and says so under the box. Change it if you need more or less.",
-    "How urgent: Say how urgent it is. Running low, or out now. Then tap Add. It's on the list straight away.",
+    "The list: This is today's order list. Each line is something the team needs, and who asked. The count shows how much is ordered so far. Anyone can add a request. The head chef or a sous chef does the ordering.",
+    "Add a request: Need something? Tap Add request. The usual items are buttons. One tap puts it on the list. Something else? Write it, then tap the match or Add.",
+    "Low or out: Running low, or out now? Say so on the item you just added. You do not need an amount. The head chef decides how much to order.",
     "Supplier cut-offs: Chefs see the supplier cut-offs here. Tap the View button to open them. Each supplier shows when its order closes, and how long is left. Placed the order by phone or email? Tap Order placed. Everyone sees it's done, with your name and the time.",
     "Tick it off: When a line is ordered, tap its box. Ticked the wrong one? Tap Undo on the slip, straight away. Tick it again once it is really ordered. The book keeps your name and the time.",
     "Ordered today: A ticked line stays for ten minutes, then moves to Ordered today. Tap it to see what's been ordered. Each one has its own Undo."

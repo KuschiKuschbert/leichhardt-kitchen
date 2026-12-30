@@ -32,8 +32,9 @@ const extra = {
   [key('orders', day, 'lines', 'o2')]: line('Brioche buns', '4 packs', 'Ann', 50),
   [key('orders', day, 'lines', 'o3')]: line('Cos lettuce', '2 boxes', 'Bo', 40),
   [key('orders', day, 'lines', 'o4')]: line('Lemons', '1 box', 'Bo', 30),
-  // what the book has learned is usually ordered: Cream fills in 4 L
-  [key('ordlearned', 'cream')]: { text: 'Cream', uses: 7, dow: {}, qtys: { a: { q: '4 L', n: 6 } } }
+  // what the book has learned is usually ordered: the buttons (every weekday, whichever day the film is set on)
+  ...Object.fromEntries(['Butter', 'Eggs', 'Parmesan', 'Garlic', 'Chips'].map((t, i) => [key('ordlearned', t.toLowerCase()), { text: t, uses: 20 - i, dow: Object.fromEntries([0, 1, 2, 3, 4, 5, 6].map(d => [d, 9 - i])), qtys: {} }])),
+  [key('ordlearned', 'cream')]: { text: 'Cream', uses: 7, dow: {}, qtys: {} }
 };
 
 export default {
@@ -51,7 +52,7 @@ export default {
   steps: [
     {
       title: 'The list',
-      say: ["This is today's order list.", 'Each line is something the team needs, with the amount and who asked.', 'The count shows how much is ordered so far.', 'Anyone can add a request. The head chef or a sous chef does the ordering.'],
+      say: ["This is today's order list.", 'Each line is something the team needs, and who asked.', 'The count shows how much is ordered so far.', 'Anyone can add a request. The head chef or a sous chef does the ordering.'],
       do: [
         { s: 0, d: 0.3, underline: '.nb-title' },
         { s: 1, d: 0.4, circle: row('o1') },
@@ -61,32 +62,23 @@ export default {
     },
     {
       title: 'Add a request',
-      say: ['Need something? Tap Add request.', 'Write what you need.'],
+      say: ['Need something? Tap Add request.', "The usual items are buttons. One tap puts it on the list.", 'Something else? Write it, then tap the match or Add.'],
       do: [
         { s: 0, d: 0.9, tap: '[data-p="o-write"]' },
-        { s: 1, d: 0.2, type: ['#o-text', 'Cream'] }
+        { s: 1, d: 0.3, circle: sheet + ' .w-often' },
+        { s: 2, d: 0.2, type: ['#o-text', 'Cream'] },
+        { s: 2, d: 2.0, tap: sheet + ' .nb-addbtn' }
       ]
     },
     {
-      title: 'Filled for you',
-      say: ['The book fills in the usual amount, and says so under the box.', 'Change it if you need more or less.'],
+      title: 'Low or out',
+      say: ['Running low, or out now? Say so on the item you just added.', 'You do not need an amount. The head chef decides how much to order.'],
       do: [
-        { s: 0, d: 0.4, circle: sheet + ' .lk-fb', opts: { pad: 6 } },
-        { s: 0, d: 2.4, circle: '#o-fill', opts: { pad: 4 } },
-        { s: 1, d: 0.3, underline: '#o-qty' }
-      ]
-    },
-    {
-      title: 'How urgent',
-      say: ['Say how urgent it is. Running low, or out now.', "Then tap Add. It's on the list straight away."],
-      do: [
-        { s: 0, d: 0.3, circle: '#o-need .seg', opts: { pad: 6 } },
-        { s: 0, d: 2.3, tap: sheet + ' [data-p="oneed"][data-v="low"]' },
-        // the sheet changes shape once the line is added, so the marks go first
+        { s: 0, d: 0.3, circle: '#o-need', opts: { pad: 6 } },
+        { s: 0, d: 2.3, tap: '#o-need [data-v="low"]' },
         { s: 1, d: 0.2, clear: true },
-        { s: 1, d: 0.4, tap: sheet + ' .nb-addbtn' },
-        { s: 1, d: 1.6, tap: sheet + ' .ux-modal-close' },
-        { s: 1, d: 2.4, circle: '.o-main .nb-row:has-text("Cream")' }
+        { s: 1, d: 0.6, tap: sheet + ' .ux-modal-close' },
+        { s: 1, d: 1.6, circle: '.o-main .nb-row:has-text("Cream")' }
       ]
     },
     {

@@ -79,15 +79,11 @@ const leave = p => p.evaluate(() => { const el = document.querySelector('#w-text
   ok(p.errors.length === 0, 'transfers: no page errors ' + p.errors.join(' | '));
   await p.context().close();
 
-  // 6. Orders: the usual amount fills as before, now said under the box with a USUAL tag, and no second Add chip
+  // 6. Orders: nothing is filled in, the head chef decides how much (30 Dec 2026)
   p = await L.open(b, '#/orders', { who: 'ann', extra, wait: 1500, touch: true });
   await L.oLog(p);
   await p.fill('#o-text', 'Duck fat'); await L.settle(p, 300);
-  const o = await p.evaluate(() => ({ qty: document.querySelector('#o-qty').value, tag: !!document.querySelector('.lk-fb.is-filled #o-qty'), note: (document.querySelector('#o-fill:not([hidden])') || {}).textContent || '', chips: document.querySelectorAll('[data-p="oqset"]').length, hint: document.querySelector('#o-hint').textContent }));
-  ok(o.qty === '2 tubs' && o.tag && /^Filled with the usual amount: 2 tubs \(ordered 5 times with this amount\)\. Change it if you need more or less\.$/.test(o.note.trim()) && o.chips === 0 && !/Usual amount filled in/.test(o.hint), 'orders: the usual amount fills, is named under the box, and no second Add chip (' + JSON.stringify(o) + ')');
-  await p.fill('#o-qty', '3 tubs'); await L.settle(p, 150);
-  const o2 = await p.evaluate(() => ({ tag: !!document.querySelector('.lk-fb.is-filled #o-qty'), note: !document.querySelector('#o-fill').hidden }));
-  ok(!o2.tag && !o2.note, 'orders: a typed amount takes the tag and the line away');
+  ok(await p.evaluate(() => !document.querySelector('#o-qty, #o-fill, [data-p="oqset"]') && !/2 tubs/.test(document.querySelector('.o-sheet').textContent)), 'orders: a known item shows no usual amount');
   ok(p.errors.length === 0, 'orders: no page errors ' + p.errors.join(' | '));
   await p.context().close();
 

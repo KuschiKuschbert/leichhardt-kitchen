@@ -1,0 +1,71 @@
+{
+ "390": {
+  "requestRowsWhole": 8,
+  "addSheet": {
+   "height": 602,
+   "scroll": false,
+   "regulars": 10,
+   "regularsWhole": 2,
+   "regularChipHeight": 44
+  },
+  "typedCrea": [
+   "Sour cream 2 tubs",
+   "Thickened cream 2 L",
+   "Cream 2 L",
+   "cooking cream 1 L",
+   "Coconut cream",
+   "Ice cream"
+  ],
+  "typedGlove": [
+   "blue gloves L 1 box",
+   "Gloves large 2 boxes"
+  ],
+  "errors": []
+ },
+ "768": {
+  "requestRowsWhole": 8,
+  "addSheet": {
+   "height": 659,
+   "scroll": false,
+   "regulars": 10,
+   "regularsWhole": 10,
+   "regularChipHeight": 44
+  },
+  "typedCrea": [
+   "Sour cream 2 tubs",
+   "Thickened cream 2 L",
+   "Cream 2 L",
+   "cooking cream 1 L",
+   "Coconut cream",
+   "Ice cream"
+  ],
+  "typedGlove": [
+   "blue gloves L 1 box",
+   "Gloves large 2 boxes"
+  ],
+  "errors": []
+ },
+ "1920": {
+  "requestRowsWhole": 8,
+  "addSheet": {
+   "height": 659,
+   "scroll": false,
+   "regulars": 10,
+   "regularsWhole": 10,
+   "regularChipHeight": 44
+  },
+  "typedCrea": [
+   "Sour cream 2 tubs",
+   "Thickened cream 2 L",
+   "Cream 2 L",
+   "cooking cream 1 L",
+   "Coconut cream",
+   "Ice cream"
+  ],
+  "typedGlove": [
+   "blue gloves L 1 box",
+   "Gloves large 2 boxes"
+  ],
+  "errors": []
+ }
+}

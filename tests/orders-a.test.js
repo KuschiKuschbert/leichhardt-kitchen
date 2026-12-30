@@ -27,7 +27,7 @@ extra[fsKey(['orders', today, 'lines', 'r-f1'])] = { text: 'Flour', qty: '2 bags
   ok(btn, 'staff phone: Add request floats above the tab bar');
   await p.click('[data-p="o-write"]'); await L.settle(p, 250);
   ok(await p.evaluate(() => !!document.querySelector('.o-sheet[role="dialog"]') && document.activeElement && document.activeElement.id === 'o-text'), 'Add request: a sheet, the cursor in the box');
-  await p.fill('#o-text', 'Lemons'); await p.fill('#o-qty', '2 kg'); await p.press('#o-text', 'Enter'); await L.settle(p, 500);
+  await p.fill('#o-text', 'Lemons'); await p.press('#o-text', 'Enter'); await L.settle(p, 500);
   ok((await lines(p, 'Lemons')).length === 1 && !!(await p.$('.o-sheet')) && await p.inputValue('#o-text') === '', 'Add saves the line, the sheet stays for the next one');
   await p.keyboard.press('Escape'); await L.settle(p, 200);
   ok(!(await p.$('.o-sheet')) && /Lemons/.test(await txt(p, '.o-main') || ''), 'Escape closes it; Lemons is on the list');

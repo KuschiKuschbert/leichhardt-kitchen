@@ -54,16 +54,12 @@ const sel = (p, k) => p.$eval('[data-k="' + k + '"]', e => document.activeElemen
   ok(p.errors.length === 0, 'waste: no page errors ' + p.errors.join(' | '));
   await p.context().close();
 
-  // the order list: the suggestion fills the usual amount, and a tap on the amount box selects it
+  // the order list: a tap on the suggestion adds it, with no amount (30 Dec 2026)
   p = await L.open(b, '#/orders', { who: 'bo', extra, wait: 1500 });
   await p.fill('[data-k="o-text"]', 'Lem'); await L.settle(p, 300);
   await L.waitFor(p, () => !!document.querySelector('[data-p="osugg"]'));
   await p.click('[data-p="osugg"]'); await L.settle(p, 300);
-  ok(await val(p, 'o-text') === 'Lemons' && await val(p, 'o-qty') === '2 kg', 'orders: the suggestion fills the usual amount (' + await val(p, 'o-qty') + ')');
-  await p.click('[data-k="o-qty"]');
-  ok(await sel(p, 'o-qty'), 'orders: a tap selects the filled amount');
-  await p.keyboard.type('3 kg');
-  ok(await val(p, 'o-qty') === '3 kg', 'orders: typing replaces it (' + await val(p, 'o-qty') + ')');
+  ok(await val(p, 'o-text') === '' && await p.evaluate(() => Object.values(window.__fake.dump()).filter(v => v && v.text === 'Lemons' && v.qty === '' && 'ordered' in v).length) === 1, 'orders: one tap on the suggestion adds Lemons and empties the box');
   ok(p.errors.length === 0, 'orders: no page errors ' + p.errors.join(' | '));
   await p.context().close();
 

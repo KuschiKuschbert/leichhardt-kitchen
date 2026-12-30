@@ -42,14 +42,10 @@ const lit = (p, sel) => p.evaluate(s => [...document.querySelectorAll(s + ' [ari
     // Orders
     p = await L.open(b, '#/orders', { who: 'sam', width: w, height: h, wait: 1600 });
     await L.oLog(p);
-    const ounits = await p.$$eval('#o-units [data-p="ounit"]', l => l.map(e => e.textContent));
-    ok(ounits.join(',') === 'L,kg,box,packs,bunches', tag + 'orders: the units as drawn under the amount (' + ounits.join(', ') + ')');
-    if (process.env.AUDIT_DIR && w === 390) await p.screenshot({ path: path.join(process.env.AUDIT_DIR, 'units-orders-390.png') });
-    await p.fill('#o-text', 'Coriander'); await p.fill('#o-qty', '6');
-    await p.click('#o-units [data-v="bunches"]'); await L.settle(p, 150);
-    ok(await p.inputValue('#o-qty') === '6 bunches' && (await lit(p, '#o-units')).join() === 'bunches', tag + 'orders: a unit chip puts its unit after the number, and lights');
+    ok(!(await p.$('#o-units, #o-qty')), tag + 'orders: no amount and no units, the head chef decides how much (30 Dec 2026)');
+    await p.fill('#o-text', 'Coriander');
     await p.press('#o-text', 'Enter'); await L.settle(p, 500);
-    ok(JSON.stringify(await saved(p, ['orders', today, 'lines'], 'Coriander')) === '["6 bunches"]', tag + 'orders: Add saves "6 bunches"');
+    ok(JSON.stringify(await saved(p, ['orders', today, 'lines'], 'Coriander')) === '[""]', tag + 'orders: Add saves Coriander with no amount');
     ok(!(await L.overflow(p)) && p.errors.length === 0, tag + 'orders: no sideways scroll, no page errors ' + p.errors.join(' | '));
     await p.context().close();
   }

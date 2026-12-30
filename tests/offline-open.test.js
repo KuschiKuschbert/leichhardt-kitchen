@@ -97,7 +97,7 @@ const fnDoc = (name, date) => M.derive({ v: 1, status: 'confirmed', name, date, 
   ok(!/0 of 0 ordered/.test(t), 'orders: no 0 of 0 count while the list is not loaded');
   ok(!(await ls(p, 'lk.ord.hist')), 'orders: no empty order history kept for the day');
   // a line written now: it shows under the note, the note stays, no count (Milk and Brioche buns are on the server)
-  await p.fill('#o-text', 'Lemons'); await p.fill('#o-qty', '2 kg'); await p.press('#o-text', 'Enter'); await L.settle(p, 700);
+  await p.fill('#o-text', 'Lemons'); await p.press('#o-text', 'Enter'); await L.settle(p, 700);
   t = await page(p);
   ok(t.indexOf(NO_LIST) >= 0 && t.indexOf('Lemons') > t.indexOf(NO_LIST) && !/Milk/.test(t), 'orders, a line written with no signal: it shows under the note, which stays (' + t.slice(0, 200) + ')');
   ok(!/ordered/.test(await head(p)) && !/Everything on this list has been ordered/.test(t), 'orders, a line written with no signal: no "0 of 1 ordered" from that line alone');

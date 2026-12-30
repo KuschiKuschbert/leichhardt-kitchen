@@ -36,6 +36,8 @@ Done on 22 Oct 2026 by the head chef: the Browser key works only from `kuschikus
 
 23. **Functions rules have about 3 to 5 steps left** (21 Dec 2026). The largest booking's save (12 lines, 8 rounds, history, contact, 12 prep lines, the order line) is just under Google's 1000-step limit; the next check added to `fnCheck` refuses it. Measured on the emulator with dummy steps: 2 more pass, 6 fail. Before adding a field to functions, make room first (for example, a check that skips an unchanged field) and keep `tests/rules/capabilities.test.mjs` (the largest full save) green.
 
+24. **Clean order names, step 2** (approved 30 Dec 2026, [brief](order-quick-names-options/brief.md)). The page where the head chef sets the names staff see. The reader that accepts the names ships before any name is saved. Also film the Orders video again: it still shows the old Add request sheet.
+
 Remove each item here once it is done.
 
 ### Bringing the code in line (22 Oct 2026)

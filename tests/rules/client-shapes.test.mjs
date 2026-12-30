@@ -946,6 +946,9 @@ row('js/prep.js lmFixSave(): change a prep line\'s amount and section', { ok: AD
 row('js/prep.js lmFixSave(): change an order line\'s amount', { ok: ADDS, asks: ADDS,
   prep: r => put({ [`orders/${TODAY}/lines/${MINE(r)}`]: { text: 'Cream', qty: '4 L', recipes: [], addedBy: 'Ann', addedById: 'ann', addedAt: NOW - 3600000, ordered: false, deleted: false, by: 'ann' } }),
   run: (db, w, r) => W(r, [['upd', `orders/${TODAY}/lines/${MINE(r)}`, { qty: '6 L', qn: 6, qu: 'L' }]]) });
+row('js/prep.js oNeedSet(): Low or Out on an order line, after the add', { ok: ADDS, asks: ADDS,
+  prep: r => put({ [`orders/${TODAY}/lines/${MINE(r)}`]: { text: 'Cream', qty: '', recipes: [], addedBy: 'Ann', addedById: 'ann', addedAt: NOW - 3600000, ordered: false, deleted: false, by: 'ann' } }),
+  run: (db, w, r) => W(r, [['upd', `orders/${TODAY}/lines/${MINE(r)}`, { need: 'out' }]]) });
 row('js/prep.js mergeDups(): a double up merged into the line it repeats', { ok: DELS, asks: DELS.filter(r => r !== 'owner'),
   prep: r => put({ [`days/${TODAY}/items/${MINE(r)}`]: line(), [`days/${TODAY}/items/${MINE(r)}-2`]: line({ qty: '1 kg', qn: 1 }) }),
   run: (db, w, r) => W(r, [['upd', `days/${TODAY}/items/${MINE(r)}`, { qty: '3 kg', qn: 3, qu: 'kg' }],

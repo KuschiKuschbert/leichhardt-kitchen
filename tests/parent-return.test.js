@@ -116,13 +116,13 @@ async function walk(p, paths, name) {
 
   // Existing parents use their original history entry, so Forward still reaches the same draft.
   p = await L.open(b, '#/orders', { who: 'ann', extra, wait: 1500 });
-  await wait(p, '[data-p="o-write"]'); await p.fill('#o-text', 'Exact underlying order draft'); await p.fill('#o-qty', '3 tubs');
+  await wait(p, '[data-p="o-write"]'); await p.fill('#o-text', 'Exact underlying order draft');
   await go(p, '#/manage', '#mg-q');
   await p.click('#mg-results a[href="#/manage/r/burger"]'); await wait(p, '#mg-name');
   await L.reveal(p, '#mg-name'); await p.fill('#mg-name', 'Exact draft reopened by Forward');
   if (await step(p, '#/manage', '#mg-q', 'Existing recipe parent') && await step(p, '#/orders', '[data-p="o-write"]', 'Existing recipe origin')) {
     // the draft from the page's state: reading the boxes would open the Add a line sheet and drop Forward (3 Nov 2026)
-    ok(await p.evaluate(() => LK_PREP.state.otext === 'Exact underlying order draft' && LK_PREP.state.oqty === '3 tubs'), 'Existing recipe origin: underlying unsaved order values stay intact');
+    ok(await p.evaluate(() => LK_PREP.state.otext === 'Exact underlying order draft'), 'Existing recipe origin: underlying unsaved order values stay intact');
     await p.goForward(); await wait(p, '#mg-q');
     ok(await hash(p) === '#/manage', 'Forward first restores the existing recipe list');
     await p.goForward(); await wait(p, '#mg-name');
@@ -145,7 +145,7 @@ async function walk(p, paths, name) {
 
   // Duplicate adds another task below the same list. Returning must skip both forms, while Forward keeps them.
   p = await L.open(b, '#/orders', { who: 'ann', extra, wait: 1500 });
-  await wait(p, '[data-p="o-write"]'); await p.fill('#o-text', 'Order draft beneath a duplicate'); await p.fill('#o-qty', '8 trays');
+  await wait(p, '[data-p="o-write"]'); await p.fill('#o-text', 'Order draft beneath a duplicate');
   await go(p, '#/functions', '#fe-q');
   await p.click('.fe-rows a[href="#/functions/draft"]'); await wait(p, '#fe-name');
   await p.fill('#fe-name', 'Exact original before duplicate');
@@ -153,7 +153,7 @@ async function walk(p, paths, name) {
   await L.waitFor(p, () => location.hash === '#/functions/new' && !!document.querySelector('#fe-name'), null, 6000);
   await p.fill('#fe-name', 'Exact duplicate after ancestor return');
   if (await step(p, '#/functions', '#fe-q', 'Duplicate function parent') && await step(p, '#/orders', '[data-p="o-write"]', 'Duplicate function origin')) {
-    ok(await p.evaluate(() => LK_PREP.state.otext === 'Order draft beneath a duplicate' && LK_PREP.state.oqty === '8 trays'), 'Duplicate function origin: the underlying order draft is unchanged');
+    ok(await p.evaluate(() => LK_PREP.state.otext === 'Order draft beneath a duplicate'), 'Duplicate function origin: the underlying order draft is unchanged');
     await p.goForward(); await wait(p, '#fe-q');
     ok(await hash(p) === '#/functions', 'Duplicate Forward first restores the original function list');
     await p.goForward(); await wait(p, '#fe-name');

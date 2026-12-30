@@ -27,20 +27,13 @@ const yday = L.ymd(new Date(L.NOW - 86400000));
   ok(p.errors.length === 0, 'no page errors ' + p.errors.join(' | '));
   await p.context().close();
 
-  // the usual order amount: filled in counts as shown, added as it was counts as taken
-  p = await L.open(b, '#/orders', { who: 'ann', extra: { [fsKey(['ordlearned', 'paper-towels'])]: { text: 'Paper towels', uses: 9, dow: {}, qtys: { '6-rolls': { q: '6 rolls', n: 5 } } } }, wait: 1800 });
-  await p.click('#o-text'); await p.keyboard.type('Paper towels'); await L.settle(p, 200);
-  await p.press('#o-text', 'Enter'); await L.settle(p, 400);
+  // the usual order buttons: shown once, a tap counts as taken (30 Dec 2026: no amount is filled in any more)
+  const dow = String(new Date(L.NOW).getDay());
+  p = await L.open(b, '#/orders', { who: 'ann', extra: { [fsKey(['ordlearned', 'paper-towels'])]: { text: 'Paper towels', uses: 9, dow: { [dow]: 4 }, qtys: {} } }, wait: 1800 });
+  await L.oLog(p); await p.click('[data-p="oreg"]:has-text("Paper towels")'); await L.settle(p, 400);
   const od = await p.evaluate(() => JSON.parse(localStorage.getItem('lk.daily') || 'null'));
-  ok(od && od.sg.ordfill && od.sg.ordfill.s === 1 && od.sg.ordfill.t === 1, 'usual order amount: shown and taken counted (' + JSON.stringify(od && od.sg) + ')');
-  await p.context().close();
-
-  p = await L.open(b, '#/orders', { who: 'ann', extra: { [fsKey(['ordlearned', 'paper-towels'])]: { text: 'Paper towels', uses: 9, dow: {}, qtys: { '6-rolls': { q: '6 rolls', n: 5 } } } }, wait: 1800 });
-  await p.fill('#o-text', 'Paper towels'); await L.settle(p, 300);
-  await p.fill('#o-qty', '3 rolls'); await L.settle(p, 300);
-  const edited = await p.evaluate(() => JSON.parse(localStorage.getItem('lk.daily') || 'null'));
-  ok(edited && edited.sg.ordfill && edited.sg.ordfill.e === 1, 'edited usual quantity is counted without retaining text (' + JSON.stringify(edited && edited.sg) + ')');
-  ok(p.errors.length === 0, 'editing a suggested quantity has no browser errors ' + p.errors.join(' | '));
+  ok(od && od.sg.oreg && od.sg.oreg.s === 1 && od.sg.oreg.t === 1 && !od.sg.ordfill && !/towel/i.test(JSON.stringify(od)), 'usual order buttons: shown and taken counted, no text (' + JSON.stringify(od && od.sg) + ')');
+  ok(p.errors.length === 0, 'usual order buttons: no page errors ' + p.errors.join(' | '));
   await p.context().close();
 
   // the admin panel: Insights shows the nightly sum

@@ -81,16 +81,16 @@ async function log(p, text, amt, unit, before) {
   ok(p.errors.length === 0, 'review: no page errors ' + p.errors.join(' | '));
   await p.context().close();
 
-  // orders: a suggestion fills the usual amount; the tick keeps its name; the date chip and Delivery arrived on one row
+  // orders: a suggestion adds the item; the tick keeps its name; the date chip and Delivery arrived on one row
   p = await L.open(b, '#/orders', { wait: 1500, extra });
   await p.fill('#o-text', 'Dukc fat'); await L.settle(p, 250);
   ok(!!(await p.$('[data-p="osugg"]:has-text("Duck fat")')), 'orders: a slip (Dukc fat) still suggests Duck fat');
   await p.fill('#o-text', 'Duck'); await L.settle(p, 250);
   // the same for the orders chip: found by its name when it is read and tapped
   const os = '[data-p="osugg"]:has-text("Duck fat")';
-  ok(/2 tubs/.test(await p.textContent(os, { timeout: 2000 }).catch(() => '') || ''), 'orders: typing Duck suggests Duck fat with its usual 2 tubs');
+  ok(!/2 tubs/.test(await p.textContent(os, { timeout: 2000 }).catch(() => '2 tubs')), 'orders: typing Duck suggests Duck fat, with no amount');
   if (await p.$(os)) { await p.click(os); await L.settle(p, 250); }
-  ok(await p.inputValue('#o-qty') === '2 tubs', 'orders: the suggestion fills the usual 2 tubs (' + await p.inputValue('#o-qty') + ')');
+  ok(await p.inputValue('#o-text') === '' && await p.evaluate(() => Object.values(window.__fake.dump()).filter(v => v && v.text === 'Duck fat' && v.ordered === false && v.qty === '').length) === 1, 'orders: one tap on the suggestion adds Duck fat');
   // Prep's day control (‹ Today date ›, back on Orders 20 Nov 2026, the consistency sweep, step 3): one row at 390, with
   // Delivery received on the row under it (3 Nov 2026 to 20 Nov 2026: the date box alone, beside Delivery received)
   const mids = await p.evaluate(() => [...document.querySelectorAll('.o-nav [data-p="oday"], .o-nav [data-p="otoday"], .o-nav #o-day, .o-nav .o-deliv')].map(e => { const r = e.getBoundingClientRect(); return Math.round(r.top + r.height / 2); }));

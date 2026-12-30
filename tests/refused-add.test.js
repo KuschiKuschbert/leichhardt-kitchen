@@ -111,7 +111,7 @@ const refused = async p => { await L.waitFor(p, BAD); await L.settle(p, 300); };
     let rc = await receipt(p);
     ok(rc.length === 1 && /^Butter/.test(rc[0]) && await p.inputValue('#o-text') === 'Saffron' && !(await saved(p, 'Saffron')), 'orders: the same ' + JSON.stringify(rc));
     await deny(p); await p.press('#o-text', 'Enter'); await L.settle(p, 500);
-    ok(await saved(p, 'Saffron') === 1 && (await receipt(p)).length === 2, 'orders: the retry adds one line');
+    ok(await saved(p, 'Saffron') === 1 && /^Saffron/.test((await receipt(p))[0]), 'orders: the retry adds one line, and the sheet names it');
     await p.context().close();
 
     p = await L.open(b, '#/waste', { who: 'ann', width: 390, wait: 1500 });
