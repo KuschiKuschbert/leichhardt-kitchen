@@ -149,8 +149,14 @@ async function choose(p, file, done) {
   const fileBr = await text(p, '.tm-roster');
   ok(/6 days filled as drafts, not saved yet/.test(fileBr) && /5 breaks from the file filled in across the filled days, in place of the usual breaks\. Check them, then Save\./.test(fileBr) && !/usual breaks? filled in|Breaks are not set/.test(fileBr), 'breaks from the file: five are filled in, and the card says they stand in place of the usual breaks (' + (fileBr.match(/\d+ breaks? from the file[^.]*\./) || [fileBr.slice(0, 160)])[0] + ')');
   const tueShort = await p.evaluate(d => new Date(d + 'T12:00:00+10:00').toLocaleDateString('en-AU', { weekday: 'short', day: 'numeric' }), days[1]);
-  ok(fileBr.includes('Breaks in the file the book cannot keep, not filled: Bo ' + tueShort + ' 15:00 to 16:15. Set them by hand on the day.'), 'breaks from the file: a 75 minute break is named, with its day, and not filled');
-  ok(/Saves each filled day as it is, with the breaks from the file/.test(fileBr), 'breaks from the file: Save the filled days says the breaks go with them');
+  ok(fileBr.includes('Breaks in the file the book cannot keep, not filled: Bo ' + tueShort + ' 15:00 to 16:15. Set a break for them by hand on the day.'), 'breaks from the file: a 75 minute break is named, with its day, and not filled');
+  ok(/Saves each filled day as it is now\. The sous chefs then see them in Today's team and can set or change a break/.test(fileBr), 'breaks from the file: Save the filled days says each day is saved as it is now');
+  // review, 31 Dec 2026: Bo has no break in the file on Thursday; Add a service must not bring the usual break back
+  await p.locator('.tm-roster-days [data-day="' + days[3] + '"]').click(); await planner(p); await L.settle(p, 200);
+  await p.evaluate(() => { const e = document.querySelector('select[data-k="tm-addsvc:bo"]'); e.value = 'lunch'; e.dispatchEvent(new Event('change', { bubbles: true })); });
+  await L.settle(p, 300);
+  const boThu = await text(p, '.tm-person-row[data-id="bo"]'), boSaid = await text(p, '.a-pane');
+  ok(/Bo added to Lunch/.test(boSaid) && !/Usual break/.test(boSaid) && /No break yet/.test(boThu), 'breaks from the file: Add a service does not bring the usual break back for someone the file gave no break (' + (boSaid.match(/Bo added to Lunch[^.]*\.[^.]*\./) || ['not added'])[0] + ')');
   await p.locator('.tm-roster-days [data-day="' + days[0] + '"]').click(); await planner(p); await L.settle(p, 200);
   const annRow = await text(p, '.tm-person-row[data-id="ann"]');
   ok(/18:15/.test(annRow) && /45 min/.test(annRow), 'breaks from the file: the day shows Ann\'s break from the file, 18:15 for 45 minutes, before anything is saved');
@@ -162,7 +168,7 @@ async function choose(p, file, done) {
   ok(brOf(1) === JSON.stringify([['ann', 'lunch', 840, 30]]) && brOf(3) === JSON.stringify([['ann', 'lunch', 840, 30]]) && brOf(5) === JSON.stringify([['ann', 'lunch', 840, 30]]), 'breaks from the file: Bo, with a break the book cannot keep on Tuesday and none in the file on Thursday, gets no usual break instead (' + brOf(1) + ' ' + brOf(3) + ')');
   ok([0, 1, 3, 4, 5, 6].every(i => fileSaved[i].br.every(x => [780, 870, 930, 1110].indexOf(x.at) < 0)), 'breaks from the file: no usual break time was filled on any day');
   ok(JSON.stringify(fileSaved[2]) === JSON.stringify(wed), 'breaks from the file: Wednesday, already saved, stays as it was');
-  ok(/can change the breaks/.test(await text(p, '.tm-roster')), 'breaks from the file: the saved words say the sous chefs can change the breaks');
+  ok(/can set or change the breaks/.test(await text(p, '.tm-roster')), 'breaks from the file: the saved words say the sous chefs can set or change the breaks');
   ok(!p.errors.length, 'breaks from the file: no browser errors ' + p.errors.join(' | '));
   await p.context().close();
 

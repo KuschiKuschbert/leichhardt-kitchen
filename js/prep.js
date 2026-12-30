@@ -21541,6 +21541,9 @@
      Never saved by itself: Save does that. Returns the words for the line under the list ('Ann split 14:30'), or ''. */
   function tmBrPreset(id) {
     var r = tsFresh(), spans = tmSpans(id);
+    // filled from a roster file that says its breaks (31 Dec 2026): the file is the truth, so no usual break, not even
+    // when a service is added later
+    if (tmRs && tmRs.fileDay && tmRs.fileDay[tmPlanDay()] && tmRs.fileDay[tmPlanDay()][id]) return '';
     if (!r || !r.brk || !tmf.on[id] || tmDayBreaks(id).length || !spans.length) return '';
     var long = spans.some(function (o) { return o.to - o.from >= TM_LONG; }), kind = long ? 's' : 'm', len = long ? TM_SPLIT : 30;
     var dow = parseYmd(tmPlanDay()).getDay(), at = null;
@@ -22550,7 +22553,9 @@
     list.forEach(function (x) {
       if (done[x.id]) return; done[x.id] = 1;
       if (!job.roster.breaks) { if (tmBrPreset(x.id)) job.brs = (job.brs || 0) + 1; return; }
-      if (!x.brk || !tmf.on[x.id]) return;
+      if (!tmf.on[x.id]) return;
+      var fd = job.fileDay = job.fileDay || {}; (fd[d] = fd[d] || {})[x.id] = 1;   // tmBrPreset() leaves them alone
+      if (!x.brk) return;
       // saved as every break is ({ id, sh, at, len }): a length the book keeps, starting before midnight, inside their
       // hours, on the service that holds its start (tmBrSh()). Anything else is named for the chef, never changed to fit.
       var at = x.brk[0], len = x.brk[1] - at, fits = tmMin(at) === at && TM_LENS.indexOf(len) >= 0 && !tmBrOutside(x.id, at, len), sh = fits ? tmBrSh(x.id, at, len) : '';
@@ -22591,7 +22596,8 @@
         var mine = (fresh.days[d] || []).filter(function (x) { return x.id === person.id; }), e = tmPlanEntry(d);
         if (!mine.length) return;
         var fromThis = job.filled.indexOf(d) >= 0 && tmDayStatus(d) === 'Draft', empty = e.st === 'ok' && e.f && !e.rec && !Object.keys(e.f.on).length && !tmPlanDirty(e);
-        if (d < today || e.rec || !(fromThis || empty)) { kept.push(d); return; }
+        // already on that draft from another name in the file: never one name's hours with the other's break
+        if (d < today || e.rec || !(fromThis || empty) || e.f.on[person.id]) { kept.push(d); return; }
         tmRsAdd(job, d, mine); added.push(d);
         if (job.filled.indexOf(d) < 0) { job.filled.push(d); job.filled.sort(); delete job.skip[d]; }
       });
@@ -22660,7 +22666,7 @@
         if (tmf === e.f) tmSnap = e.snap;
         if (d === today) tm = { day: d, rec: clean, st: 'ok', at: Date.now(), retry: 0, epoch: accessEpoch, stamp: t };
       });
-      job.saveMsg = 'Saved ' + list.length + (list.length === 1 ? ' day' : ' days') + ' at ' + clock(t) + ': ' + named + '. The sous chefs see them in Today\'s team and ' + (job.fbrs ? 'can change the breaks.' : 'set the breaks.') + (dishyN ? ' Dishy picked fairly on ' + dishyN + (dishyN === 1 ? ' day' : ' days') + '.' : dishyH === false ? TM_DISHY_FAIL : '');
+      job.saveMsg = 'Saved ' + list.length + (list.length === 1 ? ' day' : ' days') + ' at ' + clock(t) + ': ' + named + '. The sous chefs see them in Today\'s team and ' + (job.roster.breaks ? 'can set or change the breaks.' : 'set the breaks.') + (dishyN ? ' Dishy picked fairly on ' + dishyN + (dishyN === 1 ? ' day' : ' days') + '.' : dishyH === false ? TM_DISHY_FAIL : '');
       // acknowledged after midnight for the day that is now today: one stamp so staff phones read it (as teamSave())
       if (!current && list.indexOf(dayNow()) >= 0) {
         var later = now(); tmOwn = later;
@@ -22701,8 +22707,8 @@
       job.week.days.filter(function (d) { return job.offSkip && job.offSkip[d] && job.offSkip[d].length; }).map(function (d) { return '<li>' + esc(tmPlanDate(d) + ': ' + tmNames(job.offSkip[d].map(name)) + (job.offSkip[d].length > 1 ? ' are' : ' is') + ' marked off. Not filled.') + '</li>'; }).join('');
     var when = function (s) { return short(s.day) + ' ' + tmHHMM(s.from) + ' to ' + tmHHMM(s.to); };
     var head = '<p role="status"><b>Roster ' + esc(range(job.week)) + '.</b> ' + (drafts ? drafts + (drafts === 1 ? ' day' : ' days') + ' filled as drafts, not saved yet.' + (saved ? ' ' + saved + ' saved.' : '') : saved ? (saved === job.filled.length ? 'All ' + saved + ' filled ' + (saved === 1 ? 'day is' : 'days are') + ' saved.' : saved + ' filled ' + (saved === 1 ? 'day is' : 'days are') + ' saved.') : job.filled.length ? 'The filled days are not drafts any more.' : 'Nothing was filled.') + '</p>' +
-      (skipped ? '<ul class="tm-roster-list">' + skipped + '</ul>' : '') + (job.filled.length ? '<p class="hint">' + (job.roster.breaks ? (job.fbrs ? job.fbrs + (job.fbrs === 1 ? ' break' : ' breaks') + ' from the file filled in across the filled days, in place of the usual breaks. Check them, then Save.' : 'The file has no breaks for the filled days. Set them with Spread them, then Save.') : job.brs ? job.brs + (job.brs === 1 ? ' usual break' : ' usual breaks') + ' filled in across the filled days. Check them, and set the rest with Spread them, then Save.' : 'Breaks are not set on the filled days. Set them with Spread them, then Save.') + '</p>' : '') +
-      (job.odd && job.odd.length ? '<p class="hint"><b>Breaks in the file the book cannot keep, not filled:</b> ' + esc(job.odd.map(function (o) { return name(o.id) + ' ' + short(o.day) + ' ' + tmHHMM(o.from) + ' to ' + tmHHMM(o.to); }).join(', ')) + '. Set them by hand on the day.</p>' : '');
+      (skipped ? '<ul class="tm-roster-list">' + skipped + '</ul>' : '') + (job.filled.length ? '<p class="hint">' + (job.roster.breaks ? (job.fbrs ? job.fbrs + (job.fbrs === 1 ? ' break' : ' breaks') + ' from the file filled in across the filled days, in place of the usual breaks. Check them, then Save.' : job.odd && job.odd.length ? 'No break from the file could be filled in.' : 'The file has no breaks for the filled days. Set them with Spread them, then Save.') : job.brs ? job.brs + (job.brs === 1 ? ' usual break' : ' usual breaks') + ' filled in across the filled days. Check them, and set the rest with Spread them, then Save.' : 'Breaks are not set on the filled days. Set them with Spread them, then Save.') + '</p>' : '') +
+      (job.odd && job.odd.length ? '<p class="hint"><b>Breaks in the file the book cannot keep, not filled:</b> ' + esc(job.odd.map(function (o) { return name(o.id) + ' ' + short(o.day) + ' ' + tmHHMM(o.from) + ' to ' + tmHHMM(o.to); }).join(', ')) + '. Set a break for them by hand on the day.</p>' : '');
     var linkedIds = {}, linkOff = off || !!job.linking;
     (job.links || []).forEach(function (l) { linkedIds[l.id] = 1; });
     var choices = tmPeople().filter(function (p) { return !linkedIds[p.id]; });
@@ -22723,7 +22729,7 @@
     var idle = job.plan.idle.length ? '<p class="hint">Not on any service, not filled: ' + esc(job.plan.idle.map(function (x) { return name(x.id) + ' ' + when(x); }).join(', ')) + '.</p>' : '';
     var n = tmRsDrafts().length, rsBusy = svOf('rs') === 'busy';
     var saveAll = n || svOf('rs') ? '<div class="btn-row tm-roster-save">' + svButton({ k: 'rs', p: 'tm-roster-saveall', idle: 'Save the ' + n + ' filled ' + (n === 1 ? 'day' : 'days'), off: !n || off && !rsBusy, busy: rsBusy }) + '</div>' +
-      (n ? '<p class="hint">' + (job.fbrs ? 'Saves each filled day as it is, with the breaks from the file. The sous chefs then see them in Today\'s team and can change a break on the day.' : 'Saves each filled day as it is, without breaks. The sous chefs then see them in Today\'s team and set the breaks on the day.') + '</p>' : '') : '';
+      (n ? '<p class="hint">' + (job.roster.breaks ? 'Saves each filled day as it is now. The sous chefs then see them in Today\'s team and can set or change a break on the day.' : 'Saves each filled day as it is, without breaks. The sous chefs then see them in Today\'s team and set the breaks on the day.') + '</p>' : '') : '';
     saveAll += svLine('rs', rsBusy, job.saveMsg || '');
     var days = job.filled.length ? '<p class="hint"><b>' + (n ? 'Or open a day to check it first:' : 'Filled days:') + '</b></p><div class="tm-roster-days" role="group" aria-label="Days filled from the roster">' + job.filled.map(function (d) {
       return '<button type="button" class="chip" data-p="tm-roster-day" data-day="' + d + '" aria-pressed="' + (d === tmPlanDay()) + '" aria-label="' + esc(tmPlanDate(d) + ', ' + tmDayStatus(d)) + '"' + (off ? ' disabled' : '') + '>' + esc(short(d)) + ' · ' + tmDayStatus(d) + '</button>';

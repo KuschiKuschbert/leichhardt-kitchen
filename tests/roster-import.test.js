@@ -216,6 +216,13 @@ refused(buildApp(bad1(1, { meal_start: '14:30', meal_end: '14:00' })), /^Line 3 
 refused(buildApp(bad1(1, { meal_start: '09:00', meal_end: '09:30' })), /^Line 3 has a break outside its shift\.$/, 'breaks: a break before the shift starts');
 refused(buildApp(bad1(1, { meal_start: '20:45', meal_end: '21:15' })), /^Line 3 has a break outside its shift\.$/, 'breaks: a break that runs past the finish');
 refused(buildApp(bad1(0, { meal_start: '05:00', meal_end: '05:30' })), /^Line 2 has a break outside its shift\.$/, 'breaks: an early morning break on a shift that is not a late close');
+// review, 31 Dec 2026: a finish at midnight exactly, money in a meal cell, and a cell with text after its closing quote
+const mid = X.read(buildApp({ people: [['Ann Moss', 'Chef de Partie L6', { 4: '15:00-00:00' }]], meal: () => '23:30-00:00' }));
+ok(mid.ok && JSON.stringify(mid.people[0].shifts[0]) === JSON.stringify({ day: '2026-11-20', from: 900, to: 1440, brk: [1410, 1440] }), 'breaks: a break that ends at midnight with its shift reads (' + (mid.why || 'read') + ')');
+refused(buildApp(bad1(1, { meal_start: '$1', meal_end: '($2)' })), /^Line 3 is not laid out like the roster app's file\.$/, 'breaks: money in the meal cells is not read as no break');
+refused(buildApp(bad1(1, { paid_hours: '$38.00' })), /^Line 3 is not laid out/, 'roster app: a money value anywhere on a line');
+refused(buildApp().replace(/,10:00,10:00,/, ',"15:"30,15:45,'), /not a CSV file/, 'breaks: text after a closing quote is not CSV');
+ok(X.cells('a,"b"c,d\n') === null && JSON.stringify(X.cells('a,"b",d\r\n"e"')) === JSON.stringify([['a', 'b', 'd'], ['e']]), 'cells: a quoted cell ends at its closing quote, before a comma, a line end or the end of the file');
 ok(X.api === 3, 'the reader says api 3, the copy the admin panel asks for');
 
 R.forEach(r => console.log(r));

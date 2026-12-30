@@ -88,13 +88,17 @@
      Money cells are blanked here, as each cell is finished, before anything else sees them. null when it is not CSV. */
   function cells(text) {
     var rows = [], row = [], cell = '', q = false, i = 0, n = text.length, c;
-    function end() { row.push(MONEY.test(cell) ? '' : cell); cell = ''; }
+    // row.money: a cell was wiped on this line (the roster app's file has no money, so readApp() refuses the line)
+    function end() { if (MONEY.test(cell)) { row.money = true; cell = ''; } row.push(cell); cell = ''; }
     if (text.charCodeAt(0) === 0xFEFF) i = 1;
     for (; i < n; i++) {
       c = text[i];
       if (q) {
-        if (c === '"') { if (text[i + 1] === '"') { cell += '"'; i++; } else q = false; }
-        else cell += c;
+        if (c === '"') {
+          if (text[i + 1] === '"') { cell += '"'; i++; }
+          // a quoted cell ends at its closing quote: anything after it but a comma or a line end is not CSV
+          else { q = false; if (i + 1 < n && ',\r\n'.indexOf(text[i + 1]) < 0) return null; }
+        } else cell += c;
       } else if (c === '"') { if (cell !== '') return null; q = true; }
       else if (c === ',') end();
       else if (c === '\r' || c === '\n') {
@@ -133,7 +137,7 @@
     var people = [], byId = {}, byName = {};
     for (var r = 1; r < rows.length; r++) {
       var row = rows[r], line = 'Line ' + (r + 1);
-      if (row.length !== APP.length) return no(line + ' is not laid out like the roster app\'s file.');
+      if (row.length !== APP.length || row.money) return no(line + ' is not laid out like the roster app\'s file.');
       if (row[A.loc] !== loc) return no(line + ' is not for ' + loc + '.');
       if (row[A.dep] !== dep) return no(line + ' is not for the ' + dep + ' department.');
       var d = /^[0-6]$/.test(row[A.idx]) ? +row[A.idx] : -1;
@@ -156,8 +160,8 @@
         var bs = +c[1] * 60 + +c[2], be = +e[1] * 60 + +e[2];
         if (bs !== be) {   // one time twice: the roster app's shift with no meal break
           // on a late close, a time before the shift's start is the next morning, as the finish is
-          if (f > 1440 && bs < s) bs += 1440;
-          if (f > 1440 && be < s) be += 1440;
+          if (f >= 1440 && bs < s) bs += 1440;
+          if (f >= 1440 && be < s) be += 1440;
           if (be < bs) return no(line + ' has a break that ends before it starts.');
           if (bs < s || be > f) return no(line + ' has a break outside its shift.');
           shift.brk = [bs, be];
