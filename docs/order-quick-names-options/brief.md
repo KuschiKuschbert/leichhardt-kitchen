@@ -1,6 +1,6 @@
 # Clean order names and quicker buttons on Orders: council study
 
-30 December 2026. **Status: the mix is approved, without amounts or units (owner, 30 December 2026). Step 1, the buttons, is built. Step 2, the naming page, is approved and comes next.**
+30 December 2026. **Status: the mix is approved, without amounts or units (owner, 30 December 2026). Step 1, the buttons, is built. Step 2, the naming page, is built too: [Names staff see](../order-names.md) is the contract. The names are saved in their own record, not on the supplier item as drawn below, so older phones and a rollback are safe.**
 
 The pictures below were drawn before that answer and still show amounts. The built sheet has none: staff say what is needed, the head chef decides how much.
 

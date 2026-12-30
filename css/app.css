@@ -7339,3 +7339,30 @@ html:has(.tm-focus-page) {
 /* Each cook's line from the covers (js/app.js cheerSync(), 14 Dec 2026): the head chef's quiet Change under the date */
 .hm-cheer-fix { margin: 2px 0 0; font-size: .9rem; color: var(--muted); }
 .wall-h.hm-welcome.hm-say ~ .hm-cheer-fix { margin-left: var(--say-room); }
+
+/* Names staff see (30 Dec 2026, js/order-names.js): one row per ordered item. Stacked with its own labels on a phone,
+   five columns from 900 px. */
+.nb-page.on-page { height: auto; min-height: 0; padding-bottom: 1rem; max-width: 1180px; margin: 0 auto; }
+.on-link { display: inline-flex; align-items: center; margin-top: 0.6rem; }
+.on-lead { margin: 0.7rem 0; }
+.on-head { display: none; }
+.on-rows { list-style: none; margin: 0; padding: 0; }
+.on-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.5rem 0.9rem; padding: 0.8rem 0; border-bottom: 1px solid var(--line); }
+.on-row > div { min-width: 0; overflow-wrap: anywhere; }
+.on-name, .on-words, .on-sup { grid-column: 1 / -1; }
+.on-name .nb-in { width: 100%; font-weight: 700; }
+.on-l { display: block; font-size: 0.8125rem; font-weight: 600; color: var(--muted); }
+.on-act { display: flex; align-items: center; justify-content: flex-end; }
+.on-done { font-weight: 700; color: var(--done-ink); }
+.on-err { margin: 0.35rem 0; font-size: 0.9375rem; }
+.on-sup-i { font-weight: 600; }
+.on-many { display: block; margin-bottom: 0.35rem; }
+.on-pick { display: block; width: 100%; margin: 0.3rem 0; text-align: left; white-space: normal; }
+.on-found { margin: 0.35rem 0; }
+.on-page .p-x { min-height: 44px; }
+@media (min-width: 900px) {
+  .on-head, .on-row { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) minmax(0, 1.35fr) 4.5rem 9.5rem; align-items: center; }
+  .on-head { display: grid; gap: 0 0.9rem; padding: 0.4rem 0; border-bottom: 1px solid var(--line); font-size: 0.875rem; font-weight: 700; }
+  .on-row > div { grid-column: auto; }
+  .on-l { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}

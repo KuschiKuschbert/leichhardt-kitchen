@@ -999,6 +999,10 @@ service cloud.firestore {
       // events, so front of house only staff read it too (owner, 13 Dec 2026). Nothing private: names, days, times.
       allow read: if kitchenRead() || (id == 'events' && functionRead());
       allow write: if isAdmin();
+      // summary/ordnames, the names staff see on the order buttons (30 Dec 2026, docs/order-names.md): the head chef sets
+      // them on their own PIN, one version at a time. Sous chefs and staff only read them.
+      allow create, update: if id == 'ordnames' && headWrite() && nextVersion()
+        && ndk().hasOnly(['v', 'items', 'at', 'by']) && nd().items is list && nd().items.size() <= 200 && nd().at is number;
     }
     // Day digests (Plan B 2.1, 5 Nov 2026, docs/firestore-usage.md): one record per past kitchen day holding that day's
     // prep and order lines, written only by the nightly job (scripts/analysis.mjs, which already reads those days), so a

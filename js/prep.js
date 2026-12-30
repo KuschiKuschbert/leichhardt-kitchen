@@ -1984,7 +1984,7 @@
     drawings: 'drawing', drawlib: 'drawing', drawtpl: 'drawing', minutes: 'minutes', guides: 'guide', tutorials: 'guide', notes: 'ping', directnotes: 'ping',
     mail: 'mail', mailstat: 'mail', todos: 'to-do', team: 'team', shifts: 'shift', sections: 'section tally', closeLooks: 'close check',
     cleaningTasks: 'cleaning', cleaningDone: 'cleaning', cleaningActions: 'cleaning', cleaningPlan: 'cleaning', cleaningCarry: 'cleaning', cooling: 'cooling',
-    prepStandards: 'prep standard', drinks: 'drinks', learned: 'suggestion', ordlearned: 'suggestion', misses: 'suggestion', cutdone: 'supplier order tick',
+    prepStandards: 'prep standard', drinks: 'drinks', learned: 'suggestion', ordlearned: 'suggestion', summary: 'suggestion', misses: 'suggestion', cutdone: 'supplier order tick',
     config: 'setting', login: 'setting', push: 'setting', pingscreens: 'setting', proofHistory: 'admin', dashwatch: 'admin', kbsnap: 'admin', references: 'admin', training: 'admin', errors: 'admin' };
   // one save of several records is named by what the person did, and these are what it writes along the way
   var KIND_WITH = { booking: ['prep line', 'prep tick', 'order line'], 'close check': ['mail', 'to-do'], drawing: ['recipe'], 'prep line': ['prep tick'] };
@@ -2847,6 +2847,7 @@
       putAway('Delivery', function () { if (window.LK_DELIVERY) window.LK_DELIVERY.reset(); }),
       putAway('Cleaning', function () { if (window.LK_CLEANING) window.LK_CLEANING.reset(); }),
       putAway('Suppliers', function () { if (window.LK_SUP) window.LK_SUP.reset(true); }),
+      putAway('Order names', function () { if (window.LK_ORDER_NAMES) window.LK_ORDER_NAMES.reset(); }),
       putAway('Supplier list', function () { if (supplierService) supplierService.reset(); }, function () { supplierService = supplierToolsPromise = null; }),
       // an editor an older copy of its file has no drop(): it closes as before
       putAway('Recipes', function () { if (window.LK_MG && window.LK_MG.drop) window.LK_MG.drop(); }),
@@ -8052,6 +8053,8 @@
       '<h3 id="lm-h">' + esc(name) + '</h3>' + (completionWho ? '<p class="lm-who">' + esc(completionWho) + '</p>' : who.trim() ? '<p class="lm-who">' + esc(/^(from|Ordered by) /.test(who.trim()) ? who.trim() : 'Written by ' + who.trim()) + '</p>' : '') +
       fixHTML + (kind === 'p' && canLabelPrep(ln[0], line) && !line.done ? '<button type="button" class="sheet-o" data-lm="label-batch" data-id="' + esc(line.id) + '" data-day="' + esc(ln[0]) + '"><strong>Tick and label batch</strong></button>' : '') +
       (act ? '<button type="button" class="sheet-o lm-act' + (/^Remove/.test(act.textContent.trim()) ? ' lk-del' : '') + '" data-lm="act"><strong>' + esc(act.textContent.trim() === 'Remove' ? 'Remove line' : act.textContent.trim()) + '</strong></button>' : '') +
+      // the head chef fixes a bad name where they see it (docs/chef-first.md): one tap to the item on Names staff see
+      (kind === 'o' && line && !line.fn && supplierEdit() ? '<button type="button" class="sheet-o" data-lm="name" data-t="' + esc(line.text) + '"><strong>Change name</strong><small>What staff see on the order buttons</small></button>' : '') +
       '<button type="button" class="btn sheet-x" data-lm="close">Cancel</button></div>';
     // what the button does, as well as the button: the list is often drawn again while the sheet is open
     lmOpenFrom = btn; box._act = act; box._sel = act ? guestSel(act) : ''; box._line = fix ? { kind: kind, date: ln[0], id: ln[1], name: name } : null;
@@ -8139,6 +8142,11 @@
     if (a === 'label-batch' && box && box.contains(el)) {
       var date = el.dataset.day, id = el.dataset.id, epoch = accessEpoch;
       lmClose(); ovAfterBack(function () { if (epoch === accessEpoch) labelPrepTick(date, ptItem(id)); });
+      return;
+    }
+    if (a === 'name' && box && box.contains(el)) {
+      var nameOf = el.getAttribute('data-t'), nameEpoch = accessEpoch;
+      lmOpenFrom = null; lmClose(); ovAfterBack(function () { if (nameEpoch === accessEpoch && supplierEdit()) { S.ordNameWant = nameOf; location.hash = '#/order-names'; } });
       return;
     }
     if (a === 'act') {
@@ -11936,16 +11944,18 @@
   function loadOrdLearned() {
     if (!kitchenAccess() || !S.configFull) return;
     var tag = S.pin + '|' + dayNow(), run = accessEpoch;
+    if (ordNames.pin !== S.pin) ordNames = { at: 0, items: [], by: Object.create(null), pin: S.pin };
     if (!fb || S.ordLearnBusy === run || S.ordLearnFor === tag || waiting('ordLearned')) return;
-    try { var c = JSON.parse(lsGet('lk.ord.learned') || 'null'); if (c && c.tag === tag && c.list) { S.ordLearned = foldLearned(c.list); S.ordLearnFor = tag; S.ordLearnOk = true; return; } } catch (e) {}
+    try { var c = JSON.parse(lsGet('lk.ord.learned') || 'null'); if (c && String(c.tag).split('|')[0] === S.pin) ordNamesTake(c.names, c.namesAt); if (c && c.tag === tag && c.list) { S.ordLearned = foldOrd(c.list); S.ordLearnFor = tag; S.ordLearnOk = true; return; } } catch (e) {}
     S.ordLearnBusy = run;
     // the nightly summary first: 1 read instead of up to 300 (22 Oct 2026); the old read when it is missing or old
-    sumList('ordlearned').then(function (sum) {
+    S.ordLearnWait = sumList('ordlearned').then(function (sum) {
+      if (sum) ordNamesTake(sum.names, sum.namesAt);
       return sum ? sum.items : fb.fs.getDocs(fb.fs.query(colRef('ordlearned'), fb.fs.orderBy('uses', 'desc'), fb.fs.limit(ORD_LEARN_N))).then(function (sn) {
         return sn.docs.map(function (d) { var x = d.data(); x.id = d.id; return x; });
       });
     }).then(function (list) {
-      S.ordLearned = foldLearned(list.map(function (x) { return { id: x.id, text: x.text || '', uses: x.uses || 0, dow: x.dow || {}, qtys: x.qtys || {}, hidden: !!x.hidden }; }));
+      S.ordLearned = foldOrd(list.map(function (x) { return { id: x.id, text: x.text || '', uses: x.uses || 0, dow: x.dow || {}, qtys: x.qtys || {}, hidden: !!x.hidden }; }));
       S.ordLearnFor = tag; S.ordLearnOk = true; S.ordLearnBusy = false; ordLearnSave(); retryDone('ordLearned'); draw();
     }, function (e) {
       if (S.ordLearnBusy !== run) return;   // the next person's own read is out: this one is not wanted
@@ -11955,8 +11965,69 @@
       if (e && e.code === 'permission-denied') S.ordLearnFor = tag; else retrySoon('ordLearned', loadOrdLearned, e);
     });
   }
-  function ordLearnSave() { lsSet('lk.ord.learned', JSON.stringify({ tag: S.ordLearnFor, list: S.ordLearned || [] })); }
-  function ordLearnedFor(text) { var k = lkey(text), d = dupKey(text); return (S.ordLearned || []).filter(function (x) { return x.id === k || (x.ids || []).indexOf(k) >= 0 || (d && dupKey(x.text) === d); })[0] || null; }
+  function ordLearnSave() { lsSet('lk.ord.learned', JSON.stringify({ tag: S.ordLearnFor || S.pin + '|', list: S.ordLearned || [], names: ordNames.items, namesAt: ordNames.at })); }
+  /* The names staff see (30 Dec 2026, docs/order-names.md). The head chef gives an ordered item one clean name, and the
+     other words staff write for it go with it: one button, one line on the list, one row on the supplier's list. They
+     come with summary/ordlearned (no read of their own) and are kept with it in lk.ord.learned. The newest wins, so a
+     name set on this device this morning is not put back by last night's copy. ordNamed() gives the name for any words,
+     or the words as they are. What is already on a list or in the past keeps its own words. */
+  var ordNames = { at: 0, items: [], by: Object.create(null) };
+  function ordNamesTake(items, at) {
+    if (!Array.isArray(items) || !(at > ordNames.at) || !window.LK_LEARN.orderNames) return;
+    var by = Object.create(null), list = window.LK_LEARN.orderNames(items);
+    list.forEach(function (x) { [x.name].concat(x.also).forEach(function (t) { var k = dupKey(t); if (k && !by[k]) by[k] = x; }); });
+    ordNames = { at: at, items: list, by: by, pin: S.pin };
+  }
+  function ordNameOf(t) { return ordNames.by[dupKey(t)] || null; }
+  function ordNamed(t) { var x = ordNameOf(t); return x ? x.name : t; }
+  function foldOrd(list) { return foldLearned((list || []).map(function (x) { var t = ordNamed(x.text); return t === x.text ? x : Object.assign({}, x, { text: t }); })); }
+  /* What js/order-names.js (the page the head chef names items on, #/order-names, lazy) needs. The head chef or the
+     admin only; firestore.rules says the same. read(): one read each time the page opens. save(): one guarded write, the
+     next version only, so two devices never lose each other's names. */
+  function ordNamesApi() {
+    var ref = function () { return docRef('summary', 'ordnames'); };
+    return {
+      api: 1, edit: supplierEdit, state: supplierState, context: supplierContext, tools: supplierTools,
+      person: slipOwner, workLock: workLock, key: dupKey, named: ordNamed, of: ordNameOf,
+      want: function () { var t = S.ordNameWant || ''; S.ordNameWant = ''; return t; },
+      learned: function () {
+        loadOrdLearned();
+        return Promise.resolve(S.ordLearnWait).then(function () {
+          if (!S.ordLearnOk) throw { code: 'unavailable' };
+          return (S.ordLearned || []).filter(function (x) { return !x.hidden && okey(x.text); }).map(function (x) { return { text: x.text, uses: x.uses || 0 }; });
+        });
+      },
+      read: function () {
+        return sdk().then(function () { return fb.fs.getDocFromServer(ref()); }).then(function (sn) {
+          var d = sn.exists() ? sn.data() : {};
+          ordNamesTake(d.items, d.at);
+          return { v: d.v || 0, items: window.LK_LEARN.orderNames(d.items) };
+        });
+      },
+      save: function (items, v) {
+        if (!supplierEdit()) return Promise.reject({ code: 'permission-denied' });
+        var ops = [], at = 0, list = window.LK_LEARN.orderNames(items);
+        return W(ops, writeContext(), function (tx) {
+          ops.length = 0;
+          return tx.get(ref()).then(function (sn) {
+            var d = sn.exists() ? sn.data() : {};
+            if ((d.v || 0) !== v) throw { code: 'stale' };
+            at = Math.max(now(), (d.at || 0) + 1);
+            ops.push(['set', ref(), { v: v + 1, items: list, at: at }]);
+          });
+        }).then(function () {
+          var had = ordNames.items, words = function (x) { return [x.name].concat(x.also); };
+          ordNamesTake(list, at);
+          // a word that lost its name goes back to staff's own: this phone's copy is already joined, so it is read again
+          var lost = [].concat.apply([], had.map(words)).some(function (t) { return !ordNameOf(t); });
+          S.ordLearned = foldOrd(S.ordLearned); if (lost) S.ordLearnFor = '';
+          S.oRegsFor = ''; ordLearnSave();
+          return { v: v + 1, items: list };
+        });
+      }
+    };
+  }
+  function ordLearnedFor(text) { text = ordNamed(text); var k = lkey(text), d = dupKey(text); return (S.ordLearned || []).filter(function (x) { return x.id === k || (x.ids || []).indexOf(k) >= 0 || (d && dupKey(x.text) === d); })[0] || null; }
   /* The server counts order lines every night (scripts/nightly-learn.mjs). This only keeps this phone's copy in step,
      so the next suggestion already knows; nothing is written. */
   function ordLearn(text, qty) {
@@ -11966,7 +12037,7 @@
     var qk = lkey(qty).slice(0, 40), data = { text: String(text).trim().slice(0, 120) };
     // keep this phone's copy in step, so the next suggestion already knows
     var e = ordLearnedFor(text);
-    if (!e) { e = { id: k, text: data.text, uses: 0, dow: {}, qtys: {} }; (S.ordLearned = S.ordLearned || []).push(e); }
+    if (!e) { e = { id: k, text: ordNamed(data.text), uses: 0, dow: {}, qtys: {} }; (S.ordLearned = S.ordLearned || []).push(e); }
     e.uses++; e.dow[dw] = (e.dow[dw] || 0) + 1;
     if (qty && qk) { e.qtys[qk] = e.qtys[qk] || { q: qty, n: 0 }; e.qtys[qk].n++; }
     if (S.ordLearnFor) ordLearnSave();
@@ -11984,8 +12055,10 @@
     // an empty Add puts the cursor in the box, as on the prep list (it did nothing at all before, 5 Nov 2026)
     if (!t && !reg && can('add')) { focusK('o-text'); return; }
     if (!t || !can('add') || !nightBookCanSave('orders')) return;
-    var typed = t, pr = proofread(t); t = (pr.text || t).slice(0, 120);
+    // a name the head chef gave is right as it is: the spelling fix would make it miss its row on the supplier's list
+    var named = ordNameOf(t), typed = t, pr = named && okey(named.name) === okey(t) ? { text: named.name, changes: [] } : proofread(t); t = (pr.text || t).slice(0, 120);
     var hit = ingredientFor(t), p = me(), ref = fb.fs.doc(ordCol(S.ordDate));
+    if (!hit && named) named.also.some(function (w) { return (hit = ingredientFor(w)); });   // the recipes know it by staff's old words
     var oFix = pr.changes.map(function (c) { return c[0] + ' to ' + c[1]; }).join(', ');
     /* Already on the list (13 Nov 2026, docs/smart-book-options/brief.md, I2): an open request for the same item is not
        added a second time (staff cannot take one off). The slip says so, with Add anyway, like the prep list, and the
@@ -12076,7 +12149,13 @@
   function ordSuggest() {
     var q = okey(S.otext); if (q.length < 2) return [];
     var seen = {}, out = [], pool = [];
-    function add(t) { var k = okey(t); if (k) pool.push(t); if (k && !seen[k] && (k.indexOf(q) === 0 || k.indexOf(' ' + q) >= 0)) { seen[k] = 1; out.push(t); } }
+    // staff's old words still find an item, and what is offered is its name (30 Dec 2026)
+    function add(t) {
+      var w = okey(t), n = ordNamed(t), k = okey(n); if (!k) return;
+      pool.push(t); if (n !== t) pool.push(n);
+      if (!seen[k] && [w, k].some(function (x) { return x.indexOf(q) === 0 || x.indexOf(' ' + q) >= 0; })) { seen[k] = 1; out.push(n); }
+    }
+    ordNames.items.forEach(function (x) { [x.name].concat(x.also).forEach(add); });
     (S.ordLearned || []).filter(function (x) { return !x.hidden; }).slice().sort(function (a, b) { return b.uses - a.uses; }).forEach(function (x) { add(x.text); });
     // the usual items too (the last 14 days): their buttons make room while words are typed
     (S.oregs || []).concat(S.ordHist || []).forEach(function (x) { add(x.text); });
@@ -12084,7 +12163,8 @@
     var idx = ingIndex(); Object.keys(idx).forEach(function (k) { add(idx[k].name); });
     // the item typed in full comes first and stays a button, so nothing takes its place under a finger (30 Dec 2026)
     var full = out.filter(function (t) { return okey(t) === q; });
-    return out.length ? full.concat(out.filter(function (t) { return okey(t) !== q; })).slice(0, 6) : nearTexts(pool, q, 6);
+    if (out.length) return full.concat(out.filter(function (t) { return okey(t) !== q; })).slice(0, 6);
+    return nearTexts(pool, q, 6).map(ordNamed).filter(function (t, i, a) { return a.indexOf(t) === i; });
   }
   function ordSuggHTML() {
     var l = ordSuggest(); S.osugg = l; if (l.length) sg('otype', 's');
@@ -12109,8 +12189,8 @@
      No reads: today's lines are the live list. One write for the add, one for each Low or Out. */
   // today's line for an item, an open one first. openOnly: not one already ordered
   function oLineOn(t, openOnly) {
-    var k = dupKey(t), closing = nightFormBinding('orders');
-    var l = k ? (S.ordLines || []).filter(function (x) { return !(closing && x.station && lineSec(x) !== closing.name) && !x.deleted && !x._leaving && dupKey(x.text) === k && !(openOnly && x.ordered); }) : [];
+    var k = dupKey(ordNamed(t)), closing = nightFormBinding('orders');
+    var l = k ? (S.ordLines || []).filter(function (x) { return !(closing && x.station && lineSec(x) !== closing.name) && !x.deleted && !x._leaving && dupKey(ordNamed(x.text)) === k && !(openOnly && x.ordered); }) : [];
     return l.filter(function (x) { return !x.ordered; })[0] || l[0] || null;
   }
   function oChipIn(t) {
@@ -12631,10 +12711,10 @@
   }
   function oRegList() {
     var dn = T.dow(), m = {}, have = {};
-    (S.ordLines || []).forEach(function (x) { if (!x.deleted) have[okey(x.text)] = 1; });
+    (S.ordLines || []).forEach(function (x) { if (!x.deleted) have[okey(ordNamed(x.text))] = 1; });
     S.ordHist.forEach(function (x) {
-      var k = okey(x.text); if (!k || have[k]) return;
-      var e = m[k] = m[k] || { text: x.text, days: {} };
+      var t = ordNamed(x.text), k = okey(t); if (!k || have[k]) return;
+      var e = m[k] = m[k] || { text: t, days: {} };
       e.days[x.date] = 1;
     });
     var list = Object.keys(m).map(function (k) {
@@ -12746,7 +12826,9 @@
       (onToday ? cutOrdHTML() : '') + '<div class="o-work">' +
       (can('add') || S.ordDate !== today ? '' : '<p class="hint o-ro">You can read the order list but not write in it.</p>') +
       closeoutHTML(null, S.ordDate) +
-      '<div class="o-cols"><div class="nb-body o-main">' + body + (S.ordState === 'error' ? '' : combined) + removedBox + '</div>' + (orderedBox ? '<div class="o-ordered">' + orderedBox + '</div>' : '') + '</div></div></section>' +
+      '<div class="o-cols"><div class="nb-body o-main">' + body + (S.ordState === 'error' ? '' : combined) + removedBox +
+      // the head chef's way to the clean names (30 Dec 2026), under the list so it takes no line from it
+      (onToday && supplierEdit() ? '<a class="nb-link on-link" href="#/order-names">Names staff see</a>' : '') + '</div>' + (orderedBox ? '<div class="o-ordered">' + orderedBox + '</div>' : '') + '</div></div></section>' +
       // the add form as a sheet (3 Nov 2026), like Add a line on the prep list
       (add && S.oLog ? '<div class="sheet-bg" data-p="o-log-close"></div><div class="sheet o-sheet" role="dialog" aria-modal="true" aria-labelledby="o-log-h"><div class="sheet-grip" aria-hidden="true"></div><h3 id="o-log-h">Add request</h3>' + nightBookLabel('orders') + add +
         '<button type="button" class="btn sheet-x" data-p="o-log-close">Close</button></div>' : '');
@@ -23376,7 +23458,7 @@
   }
   function draftsForUpdate(skipPageReview, o) {
     function asks(form, editor) { return !!editor && formAsks(form, function () { return editor.dirty(); }, o); }
-    return asks('Cleaning', window.LK_CLEANING) || asks('Delivery', window.LK_DELIVERY) || asks('Recipes', window.LK_MG) || asks('Functions', window.LK_FE) || asks('Suppliers', window.LK_SUP) ||
+    return asks('Cleaning', window.LK_CLEANING) || asks('Delivery', window.LK_DELIVERY) || asks('Recipes', window.LK_MG) || asks('Functions', window.LK_FE) || asks('Suppliers', window.LK_SUP) || asks('Order names', window.LK_ORDER_NAMES) ||
       typedParts(skipPageReview).some(function (part) { return formAsks('Prep pages', part, o); });
   }
   function dirtyForUpdate(readable) {
@@ -23936,6 +24018,7 @@
     nightBooks: { snapshot: nightBookSnapshot, canAdd: nightBookCanAdd, open: nightBookOpen, leave: nightBookLeave, watch: nightBookWatch, returnReady: nightBookReturnReady },
     book: bookApi,
     supplier: supplierApi,
+    orderNames: ordNamesApi,
     chefMenu: chefMenu,
     chefOpen: chefOpen,
     // Settings (3 Nov 2026, docs/settings-options/brief.md): the person's role and permissions, the kitchen's settings

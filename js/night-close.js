@@ -94,7 +94,7 @@
   function busy() {
     return (
       P.nightBusy() ||
-      [window.LK_FE, window.LK_MG, window.LK_SUP, window.LK_CLEANING, window.LK_DELIVERY].some(function (m) {
+      [window.LK_FE, window.LK_MG, window.LK_SUP, window.LK_CLEANING, window.LK_DELIVERY, window.LK_ORDER_NAMES].some(function (m) {
         return (
           m &&
           P.formAsks('Night close', function () {

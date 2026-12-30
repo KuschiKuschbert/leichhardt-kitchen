@@ -281,7 +281,24 @@ const LT = await listTimes(), yl = LT.lists.days[shift(today, -1)];
 console.log("Tomorrow's list: " + (LT.lists.usual >= 0 ? 'usually from ' + hhmm(LT.lists.usual) : 'not clocked yet') + ' (' + LT.lists.n + ' of the last ' + LIST_DAYS + ' nights). ' +
   'Last night: ' + (yl && yl.m >= 0 ? 'from ' + hhmm(yl.m) + ', ' + yl.n + ' lines' : 'no list found') + '. ' + LT.read + ' nights read again.');
 const nL = await listSummary('learned', LEARN_TOP, ['text', 'uses', 'typed', 'picked', 'dow', 'secs', 'qtys', 'lastUsed', 'hidden'], { lists: LT.lists });
-const nO = await listSummary('ordlearned', ORD_TOP, ['text', 'uses', 'dow', 'qtys', 'hidden']);
+/* The names staff see on the order buttons (30 Dec 2026, docs/order-names.md): the head chef's record summary/ordnames
+   goes along in summary/ordlearned, so a phone reads nothing more for them. One read a night. Only names and staff's own
+   words are copied (LEARN.orderNames). A record that cannot be read keeps last night's names (one more read). */
+async function orderNames() {
+  const S = K.collection('summary');
+  try {
+    const sn = await S.doc('ordnames').get();
+    if (!sn.exists) return {};
+    const d = sn.data();
+    if (!Array.isArray(d.items) || typeof d.at !== 'number') throw new Error('shape');
+    return { names: LEARN.orderNames(d.items), namesAt: d.at };
+  } catch (e) {
+    console.error('Order names not read, last night\'s kept (' + String((e && (e.code || e.name)) || 'error') + ').'); process.exitCode = 1;
+    const old = (await S.doc('ordlearned').get()).data() || {};
+    return Array.isArray(old.names) ? { names: LEARN.orderNames(old.names), namesAt: +old.namesAt || 0 } : {};
+  }
+}
+const nO = await listSummary('ordlearned', ORD_TOP, ['text', 'uses', 'dow', 'qtys', 'hidden'], await orderNames());
 console.log('Summaries for the phones: ' + nL + ' prep items, ' + nO + ' order items.');
 
 // Repair the index for transfers logged by a phone running the previous app.
