@@ -791,7 +791,7 @@ row('js/prep.js saveNote(): a new Everyone ping', { ok: CHEFS, asks: CHEFS,
 row('js/prep.js saveNote(): a new personal ping to Ann (directnotes)', { ok: CHEFS, asks: CHEFS,
   run: (db, w, r) => W(r, [['set', 'directnotes/' + MINE(r), { text: 'Ann, pastry cream first', tag: 'none', start: TODAY, until: TODAY, dows: [], tm: 839, removed: false, upd: Date.now(), at: Date.now(), author: w, to: 'ann' }]]) });
 // an edit (Edit this ping, then Save): merged onto the ping as Sam wrote it, author and at kept, by the one who saves
-const pingEdit = to => Object.assign({ text: 'Fryer 2 is out until 16:00', tag: 'safety', start: TODAY, until: TODAY, dows: [], tm: 845, removed: false, upd: Date.now() }, to ? { to } : {});
+const pingEdit = to => Object.assign({ text: 'Fryer 2 is out until 16:00', tag: 'safety', start: TODAY, until: TODAY, dows: [], tm: 845, upd: Date.now() }, to ? { to } : {});
 row('js/prep.js saveNote(): change an Everyone ping Sam wrote (notes merge)', { ok: CHEFS, asks: CHEFS,
   prep: r => put({ ['notes/e-' + r]: ping() }), run: (db, w, r) => W(r, [['set', 'notes/e-' + r, pingEdit(), true]]) });
 row('js/prep.js saveNote(): change a personal ping to Ann that Sam wrote (directnotes merge)', { ok: CHEFS, asks: CHEFS,
