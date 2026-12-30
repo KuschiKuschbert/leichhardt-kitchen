@@ -15049,8 +15049,18 @@
       if (svRec.n === turn) { svStop('n'); S.nSaving = false; if (ok) remember(); }
       return true;
     }
-    function write() { sset(ref, data, !!id).then(function () {
+    var epoch = accessEpoch, removed = false, acked = false;
+    // removed elsewhere: the words go back in the box as a new ping, not saved yet. Never over other words typed since
+    function tellRemoved() {
+      if (gone() || epoch !== accessEpoch) return;
+      if (S.nf !== f && nfDirty()) S.nMsg = errMsg('The ping you changed had been removed, so nobody will see it: ' + slipName(text) + '.');
+      else { svStop('n'); S.nf = f; f.id = ''; S.nfLast = null; S.nfSnap = ''; S.nOpen = true; S.nMsg = errMsg(NOTE_REMOVED); }
+      loadNotes(true); draw();
+    }
+    sset(ref, data, !!id).then(function () {
       if (dropped(true)) return;
+      acked = true;
+      if (removed) { S.nSaving = false; tellRemoved(); return; }
       if (noteOn(data, t) || (was && noteOn(was, t))) { markPings(); noteJust(sid, nk); }
       // Saved on the button for 1.2 s (saved as it stands, so leaving asks nothing), then the editor closes as before;
       // the list is read again straight away, as before. Anything changed since the tap keeps it open
@@ -15066,18 +15076,12 @@
       if (dropped()) return;
       S.nSaving = false; S.nMsg = errMsg(e && e.code === 'permission-denied' ? 'Not saved. Only the head chef and the sous chefs write pings. If you are one, sign in again with your PIN.' : 'Could not save. Check the connection and try again.');
       svFail('n', S.nf === f && S.nOpen, function () { S.nMsg = ''; }); draw();
-    }); }
-    if (!id) { write(); return; }
-    /* A change to a ping first asks the server whether it was removed elsewhere: one read, only on such a Save. No
-       answer (weak signal): the change goes as before, and a removed ping still stays removed */
-    var late, asked = Promise.race([fb.fs.getDocFromServer(ref), new Promise(function (resolve, reject) { late = setTimeout(reject, 6000); })]).finally(function () { clearTimeout(late); });
-    asked.then(function (sn) { return !!(sn.exists() && sn.data().removed); }, function () { return false; }).then(function (removed) {
-      if (dropped()) return;
-      if (!removed) { write(); return; }
-      svStop('n'); S.nSaving = false;
-      // the words stay as a new ping, not saved yet
-      if (S.nf === f) { f.id = ''; S.nfLast = null; S.nMsg = errMsg(NOTE_REMOVED); }
-      loadNotes(true); draw();
+    });
+    /* Was a changed ping removed elsewhere? One server read, only on such a Save, asked beside the write so it never
+       holds or drops it (31 Dec 2026). The merge leaves a removed ping removed. No answer: the list's own copy says */
+    if (id) fb.fs.getDocFromServer(ref).then(function (sn) { return !!(sn.exists() && sn.data().removed); }, function () { return !!(was && was.removed); }).then(function (r) {
+      removed = r;
+      if (r && acked) tellRemoved();
     });
   }
   function removeNote(id) {

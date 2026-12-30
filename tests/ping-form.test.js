@@ -26,7 +26,7 @@ async function save(p) { await p.click('[data-p="n-save"]', { timeout: 3000 }).c
     await p.evaluate(k => window.__fake.write(k, Object.assign({}, window.__fake.dump()[k], { removed: true })), fsKey([col, 'n1']));
     await save(p);
     let all = await docs(p, col), old = all.find(d => d.id === 'n1'), f = await form(p);
-    ok(old.removed === true && old.text === 'Old words' && all.length === 1, name + ' removed elsewhere stays removed (' + old.removed + ', ' + old.text + ')');
+    ok(old.removed === true && all.length === 1, name + ' removed elsewhere stays removed (' + old.removed + ')');
     ok(f.words === 'New words' && /This ping was removed\. Your words are still here/.test(f.msg), name + ': the words stay and the chef is told (' + f.words + ')');
     ok(await txt(p, '[data-p="n-save"]') === 'Save ping', name + ': the button says Save ping');
     await save(p);
@@ -48,6 +48,32 @@ async function save(p) { await p.click('[data-p="n-save"]', { timeout: 3000 }).c
     ok(p.errors.length === 0, 'no answer: no page errors ' + p.errors.join(' | '));
     await p.context().close();
   }
+
+  // the removed check never holds or drops a save: it stalls, and a lock lands straight after Save changes
+  const at4 = L.NOW + 14 * 3600000;   // 04:00 tomorrow, when the daily lock falls
+  for (const [name, o, wait] of [['daily lock', { clock: at4 - 20000 }, 30000], ['idle lock', {}, 3600000]]) {
+    p = await editor(b, Object.assign({ deviceMode: 'shared', extra: { [fsKey(['notes', 'n1'])]: ping({ until: '2027-01-05' }) } }, o));
+    await p.click('[data-p="n-edit"]'); await L.settle(p, 200);
+    await p.fill('[data-k="n-text"]', 'New words');
+    await p.evaluate(() => { window.__fake.stall = /notes\/n1$/; });
+    await p.click('[data-p="n-save"]');
+    await p.clock.fastForward(wait); await L.settle(p, 800);
+    const one = (await docs(p, 'notes'))[0];
+    ok(await p.evaluate(() => window.LK_PREP.state.privacyLocked), name + ': the screen locked');
+    ok(one.text === 'New words', name + ' with the check stalled: the correction was sent (' + one.text + ')');
+    ok(p.errors.length === 0, name + ': no page errors ' + p.errors.join(' | '));
+    await p.context().close();
+  }
+
+  p = await editor(b, { extra: { [fsKey(['notes', 'n1'])]: ping() } });
+  await p.click('[data-p="n-edit"]'); await L.settle(p, 200);
+  await p.fill('[data-k="n-text"]', 'New words');
+  await p.evaluate(k => {
+    window.__fake.write(k, Object.assign({}, window.__fake.dump()[k], { removed: true }));
+  }, fsKey(['notes', 'n1']));
+  await save(p); await p.clock.runFor(3000); await L.settle(p, 500);
+  ok((await form(p)).words === 'New words', 'after Saved would have closed: the words are still in the box');
+  await p.context().close();
 
   // saved at 23:55, corrected, then Save tapped after midnight
   p = await editor(b, { clock: LATE });
