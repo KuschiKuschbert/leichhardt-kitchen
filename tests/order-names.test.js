@@ -104,6 +104,40 @@ const said = async (p, re) => L.waitFor(p, s => new RegExp(s).test((document.que
   await p.evaluate(() => LK_PREP.signOut(true)); await L.settle(p, 500);
   ok(await p.evaluate(() => !LK_ORDER_NAMES.dirty() && !document.querySelector('.on-row')), 'signing out clears the typed name and the lists');
   await p.context().close();
+  // what the review found (30 Dec 2026): Undo, words coming back, and typed words kept
+  const learnt = { [LEARNT]: { day: F.today, at: F.clock - 3600000, namesAt: F.clock - 7200000, names: [{ name: 'Lettuce, cos', also: ['Cos lettuce', 'cos'] }, { name: 'Milk', also: ['moo'] }, { name: 'Milkfish', also: [] }],
+    items: [{ id: 'cos-lettuce', text: 'Cos lettuce', uses: 28, dow: { 2: 6 } }, { id: 'cos', text: 'cos', uses: 12, dow: { 2: 4 } }, { id: 'chips', text: 'chips', uses: 26, dow: { 2: 5 } }, { id: 'milkfish', text: 'Milkfish', uses: 40, dow: {} }, { id: 'moo', text: 'moo', uses: 3, dow: {} }] },
+    [NAMES]: { v: 3, at: F.clock - 7200000, by: 'bo', items: [{ name: 'Lettuce, cos', also: ['Cos lettuce', 'cos'] }, { name: 'Milk', also: ['moo'] }, { name: 'Milkfish', also: [] }] } };
+  p = await open(b, '#/order-names', { extra: F.extra(learnt) }); await names(p);
+  await row(p, 'Lettuce, cos').locator('[data-on="off-open"]').click(); await p.locator('[data-on="off"][data-w="cos"]').click(); await said(p, /cos is no longer/);
+  ok(await row(p, 'Cos').count() === 1 && /12$/.test(await row(p, 'Cos').locator('.on-uses').textContent()) && /28$/.test(await row(p, 'Lettuce, cos').locator('.on-uses').textContent()), 'a word taken off is its own row again, with its own count');
+  await p.evaluate(k => { const all = window.__fake.dump(), v = all[k]; all[k] = Object.assign({}, v, { v: v.v + 1, items: v.items.concat({ name: 'Eggs', also: [] }) }); }, NAMES);
+  const slip = p.locator('.p-toast button, .toast button').filter({ hasText: 'Undo' });
+  await p.evaluate(() => { location.hash = '#/orders'; }); await L.settle(p, 300); await p.evaluate(() => { location.hash = '#/order-names'; }); await names(p);
+  if (await slip.count()) { await slip.click(); await said(p, /Not undone/); }
+  ok((await dump(p))[NAMES].items.some(x => x.name === 'Eggs'), 'Undo never takes away a name another device saved since');
+  await row(p, 'Chips').locator('[data-on-name]').fill('Chips, straight cut'); await row(p, 'Chips, straight cut').count();
+  await p.locator('[data-on="choose"]', { hasText: 'STRAIGHT' }).click(); await said(p, /is CHIP STRAIGHT CUT/);
+  ok(await p.locator('[data-on-name][value="Chips, straight cut"]').count() === 1, 'picking the supplier item keeps the name still being typed');
+  await p.locator('[data-on="save"]').click(); await said(p, /Named Chips, straight cut/);
+  ok(at(await dump(p), 'greens', 'g3').includes('Chips, straight cut'), 'the supplier item answers to the new name');
+  await row(p, 'Chips, straight cut').locator('[data-on-name]').fill(''); await p.locator('[data-on="unname"]').click(); await said(p, /has no set name now/);
+  ok(!at(await dump(p), 'greens', 'g3').includes('Chips, straight cut') && at(await dump(p), 'greens', 'g3').includes('chips') && await row(p, 'Chips').count() === 1, 'a name taken off comes off the supplier item too, staff\'s own word stays');
+  ok(p.errors.length === 0, 'no page errors here either ' + p.errors.join(' | '));
+  await p.evaluate(() => { location.hash = '#/orders'; }); await p.waitForSelector('.nb-row');
+  await p.click('[data-p="o-write"]'); await p.fill('#o-text', 'mil'); await L.settle(p, 200);
+  ok((await p.$$eval('#o-sugg .o-chip', e => e.map(x => x.getAttribute('data-t')))).indexOf('Milkfish') === 0, 'matches come most ordered first, not in the order they were named');
+  await p.fill('#o-text', 'Cos lettuce'); await p.click('.o-sheet .nb-addbtn'); await L.settle(p, 500);
+  line = Object.values(await dump(p)).filter(v => v && v.addedBy && /cos/i.test(v.text || ''));
+  ok(line.length === 1 && line[0].text === 'Lettuce, cos' && line[0].orig === 'Cos lettuce', 'an old word typed in full goes on by the name, and what was typed is kept on the line');
+  await p.click('.o-sheet .sheet-x'); await L.settle(p, 300);
+  await p.locator('.nb-row', { hasText: 'Butter' }).first().locator('[data-lm="open"]').click(); await p.click('[data-lm="name"]'); await names(p);
+  await p.evaluate(() => { location.hash = '#/orders'; }); await L.settle(p, 300); await p.click('.on-link'); await names(p);
+  ok(await p.locator('[data-on-name]').first().getAttribute('value') === 'Milkfish', 'after a Change name visit the page opens in its own order again');
+  await p.context().close();
+  p = await open(b, '#/transfers', { who: 'ann', extra: F.extra(learnt) }); await L.xLog(p); await p.fill('#tr-text', 'cos l'); await L.settle(p, 300);
+  ok(await p.locator('[data-p="tr-sugg"]', { hasText: 'Lettuce, cos' }).count() === 1, 'Transfers finds the item by staff\'s old word too');
+  await p.context().close();
   for (const mode of ['personal', 'shared']) {
     p = await open(b, '#/order-names', { deviceMode: mode, clock: CUT - 60000 }); await names(p);
     await row(p, 'Garlic').locator('[data-on-name]').fill('Garlic, peeled');

@@ -9,7 +9,7 @@
   'use strict';
   var P = window.LK_PREP, esc = window.LK_APP.esc, A = P.orderNames(), PAGE = 40, WORDS = 12;
   var generation = 0, person = '', context = '', store = null, M = blank();
-  function blank() { return { root: null, state: 'idle', base: [], names: [], v: 0, sups: [], unread: [], typed: Object.create(null), bad: null, find: null, off: '', busy: '', said: '', n: PAGE, want: '' }; }
+  function blank() { return { root: null, state: 'idle', base: [], names: [], v: 0, sups: [], unread: [], typed: Object.create(null), bad: null, find: null, off: '', busy: '', n: PAGE, want: '', focus: false }; }
   function norm(t) { return String(t == null ? '' : t).trim().toLowerCase().replace(/\s+/g, ' '); }   // as js/supplier-core.js normaliseName()
   function copy(x) { return JSON.parse(JSON.stringify(x)); }
   function clean(t) { return String(t || '').replace(/\s+/g, ' ').trim(); }
@@ -28,11 +28,11 @@
     return true;
   }
   function reset() { var root = M.root; generation++; person = context = ''; store = null; M = blank(); M.root = root; }
-  function unmount() { M.root = null; M.said = ''; M.bad = null; M.find = null; M.off = ''; }
+  function unmount() { M.root = null; M.want = ''; M.bad = null; M.find = null; M.off = ''; }
   function mount(root) {
     if (!access()) { root.innerHTML = ''; return; }
     var first = M.root !== root; M.root = root;
-    var want = A.want(); if (want) M.want = want;
+    var want = A.want(); if (want) { M.want = want; M.focus = true; }
     draw();
     if (first || M.state === 'idle') load();
   }
@@ -44,9 +44,12 @@
       M.sups = r[0].slice(); M.unread = r[0].bad || []; M.v = r[1].v; M.names = r[1].items;
       // the order of the rows is set when the page opens, so nothing moves under a finger while names are given
       M.base = r[2].slice().sort(function (a, b) { return b.uses - a.uses; });
-      M.state = 'ok'; draw(); if (M.want) focusBox(rows()[0]);
+      M.state = 'ok'; tidy(); draw(); if (M.focus) { M.focus = false; focusBox(rows()[0]); }
     }, function () { if (g === generation) { M.state = 'error'; draw(); } });
   }
+
+  // words typed in a box that is not on the page any more (its row has another name now) are not unsaved work
+  function tidy() { Object.keys(M.typed).forEach(function (k) { if (!rowAt(k)) delete M.typed[k]; }); }
 
   // ---------- the rows: what staff order, joined under its name ----------
   function nameOf(t) { var k = A.key(t); return M.names.filter(function (x) { return [x.name].concat(x.also).some(function (w) { return A.key(w) === k; }); })[0] || null; }
@@ -77,10 +80,13 @@
 
   // ---------- saving ----------
   // sets: { supplier id: { item id: its matching names } }. names: the whole list, or null when only a supplier item changes
-  function commit(key, sets, names, say, undo) {
-    if (M.busy || M.state !== 'ok' || !access()) return;
-    var g = generation, back = { sets: {}, names: names ? copy(M.names) : null };
-    M.busy = key; M.bad = null; M.said = ''; draw();
+  // o.typed: the words in the box are what is being saved. o.undo: this is an Undo
+  function commit(key, sets, names, say, o) {
+    o = o || {};
+    if (M.busy || !access()) return;
+    if (M.state !== 'ok') { load(); return; }   // signed in again since: read first
+    var g = generation, v = M.v, saved = {}, undo = o.undo, back = { sets: {}, names: names ? copy(M.names) : null };
+    M.busy = key; M.bad = null; draw();
     var run = Object.keys(sets).reduce(function (p, sid) {
       return p.then(function () {
         if (g !== generation) throw { code: 'context' };
@@ -91,17 +97,20 @@
           (back.sets[sid] = back.sets[sid] || {})[i.id] = (i.aliases || []).slice();
           return Object.assign({}, i, { aliases: sets[sid][i.id] });
         });
-        return store.saveCatalogue(sid, s.v, { items: items }, { itemId: ids.length === 1 ? ids[0] : '', action: undo ? 'alias-undo' : 'alias' }).then(function (saved) {
-          if (g === generation) M.sups = M.sups.map(function (x) { return x.id === sid ? saved : x; });
+        return store.saveCatalogue(sid, s.v, { items: items }, { itemId: ids.length === 1 ? ids[0] : '', action: undo ? 'alias-undo' : 'alias' }).then(function (now) {
+          saved[sid] = now.v;
+          if (g === generation) M.sups = M.sups.map(function (x) { return x.id === sid ? now : x; });
         });
       });
     }, Promise.resolve());
-    run.then(function () { return names ? A.save(names, M.v) : null; }).then(function (r) {
+    run.then(function () { if (g !== generation) throw { code: 'context' }; return names ? A.save(names, v) : null; }).then(function (r) {
       if (g !== generation) return;
       if (r) { M.v = r.v; M.names = r.items; }
-      M.busy = ''; M.find = null; M.off = ''; delete M.typed[key];
-      M.said = say; draw();
-      if (P.toast) P.toast(say, undo ? null : { label: 'Undo', fn: function () { if (g === generation && M.root) commit(key, back.sets, back.names, 'Put back as it was.', true); else if (P.toast) P.toast('Open Names staff see to change it.'); } });
+      M.busy = ''; M.find = null; M.off = ''; if (o.typed) delete M.typed[key];
+      tidy(); draw();
+      // Undo puts the whole record back, so it is refused once anything in it was saved again, here or elsewhere
+      var after = M.v, still = function () { return M.state === 'ok' && !M.busy && M.v === after && M.sups.every(function (s) { return !saved[s.id] || saved[s.id] === s.v; }); };
+      if (P.toast) P.toast(say, undo ? null : { label: 'Undo', fn: function () { if (g === generation && M.root && still()) commit(key, back.sets, back.names, 'Put back as it was.', { undo: true }); else if (P.toast) P.toast('Not undone: something changed since. Change it on Names staff see.'); } });
     }, function (e) {
       if (g !== generation) return;
       var code = e && e.code || '';
@@ -142,7 +151,7 @@
     var at = M.names.indexOf(other || mine), next = M.names.filter(function (y) { return y !== mine && y !== other; });
     if (at < 0) next.push(x); else next.splice(Math.min(at, next.length), 0, x);
     if (next.length > window.LK_LEARN.NAMES) { M.bad = { key: r.key, msg: 'That is 200 names, as many as the book keeps. Take one off first.' }; draw(); return; }
-    commit(r.key, sets, next, (join ? 'Joined to ' : 'Named ') + x.name + '. Staff see it on this device now, on the others from tomorrow morning.');
+    commit(r.key, sets, next, (join ? 'Joined to ' : 'Named ') + x.name + '. Staff see it on this device now, on the others from tomorrow morning.', { typed: true });
   }
   // which supplier item it is: its words go on that one and come off every other
   function choose(r, sid, iid) {
@@ -163,7 +172,12 @@
     hits([word]).forEach(function (h) { var al = (h.i.aliases || []).filter(function (a) { return norm(a) !== norm(word); }); if (al.length !== (h.i.aliases || []).length) (sets[h.s.id] = sets[h.s.id] || {})[h.i.id] = al; });
     commit(r.key, sets, M.names.map(function (y) { return y === x ? { name: x.name, also: x.also.filter(function (w) { return norm(w) !== norm(word); }) } : y; }), word + ' is no longer ' + x.name + '.');
   }
-  function unname(r) { commit(r.key, {}, M.names.filter(function (x) { return x.name !== r.name; }), r.name + ' has no set name now. Staff go back to their own words.'); }
+  // the name comes off the supplier item too, unless staff write that word themselves
+  function unname(r) {
+    var n = norm(r.name), sets = {};
+    if (!M.base.some(function (b) { return norm(b.text) === n; })) hits([r.name]).forEach(function (h) { var al = (h.i.aliases || []).filter(function (a) { return norm(a) !== n; }); if (al.length !== (h.i.aliases || []).length) (sets[h.s.id] = sets[h.s.id] || {})[h.i.id] = al; });
+    commit(r.key, sets, M.names.filter(function (x) { return x.name !== r.name; }), r.name + ' has no set name now. Staff go back to their own words.', { typed: true });
+  }
 
   // ---------- drawing ----------
   function btn(act, r, text, more, cls) { return '<button type="button" class="' + (cls || 'p-x') + '" data-on="' + act + '" data-r="' + esc(r.key) + '"' + (more || '') + (M.busy ? ' disabled' : '') + '>' + text + '</button>'; }

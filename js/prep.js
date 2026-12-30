@@ -3345,7 +3345,7 @@
       // what stopping logs goes too. A boot.js from before the mark only clears the list
       if (window.LK_ERR && window.LK_ERR.leave) window.LK_ERR.leave();
       else try { var log = JSON.parse(lsGet('lk.errlog') || 'null'); if (log) { log.list = {}; lsSet('lk.errlog', JSON.stringify(log)); } } catch (e) { lsSet('lk.errlog', ''); }
-      S.learned = []; S.lists = null; S.ordLearned = null; S.sections = []; S.learnFor = S.ordLearnFor = S.secFor = '';
+      S.learned = []; S.lists = null; S.ordLearned = S.ordRaw = null; S.sections = []; S.learnFor = S.ordLearnFor = S.secFor = '';
       // kept for sending later (searches, cards opened, counts): the old kitchen's, never sent to the next
       ['lk.miss', 'lk.views', 'lk.daily', 'lk.daily.out'].forEach(function (k) { lsSet(k, ''); }); dailyMem = null;
       if (location.hash === '#/prep') draw(); else location.hash = '#/prep';
@@ -11946,7 +11946,7 @@
     var tag = S.pin + '|' + dayNow(), run = accessEpoch;
     if (ordNames.pin !== S.pin) ordNames = { at: 0, items: [], by: Object.create(null), pin: S.pin };
     if (!fb || S.ordLearnBusy === run || S.ordLearnFor === tag || waiting('ordLearned')) return;
-    try { var c = JSON.parse(lsGet('lk.ord.learned') || 'null'); if (c && String(c.tag).split('|')[0] === S.pin) ordNamesTake(c.names, c.namesAt); if (c && c.tag === tag && c.list) { S.ordLearned = foldOrd(c.list); S.ordLearnFor = tag; S.ordLearnOk = true; return; } } catch (e) {}
+    try { var c = JSON.parse(lsGet('lk.ord.learned') || 'null'); if (c && String(c.tag).split('|')[0] === S.pin) ordNamesTake(c.names, c.namesAt); if (c && c.tag === tag && c.list) { S.ordRaw = c.list; S.ordLearned = foldOrd(S.ordRaw); S.ordLearnFor = tag; S.ordLearnOk = true; return; } } catch (e) {}
     S.ordLearnBusy = run;
     // the nightly summary first: 1 read instead of up to 300 (22 Oct 2026); the old read when it is missing or old
     S.ordLearnWait = sumList('ordlearned').then(function (sum) {
@@ -11955,7 +11955,8 @@
         return sn.docs.map(function (d) { var x = d.data(); x.id = d.id; return x; });
       });
     }).then(function (list) {
-      S.ordLearned = foldOrd(list.map(function (x) { return { id: x.id, text: x.text || '', uses: x.uses || 0, dow: x.dow || {}, qtys: x.qtys || {}, hidden: !!x.hidden }; }));
+      S.ordRaw = list.map(function (x) { return { id: x.id, text: x.text || '', uses: x.uses || 0, dow: x.dow || {}, qtys: x.qtys || {}, hidden: !!x.hidden }; });
+      S.ordLearned = foldOrd(S.ordRaw);
       S.ordLearnFor = tag; S.ordLearnOk = true; S.ordLearnBusy = false; ordLearnSave(); retryDone('ordLearned'); draw();
     }, function (e) {
       if (S.ordLearnBusy !== run) return;   // the next person's own read is out: this one is not wanted
@@ -11965,7 +11966,7 @@
       if (e && e.code === 'permission-denied') S.ordLearnFor = tag; else retrySoon('ordLearned', loadOrdLearned, e);
     });
   }
-  function ordLearnSave() { lsSet('lk.ord.learned', JSON.stringify({ tag: S.ordLearnFor || S.pin + '|', list: S.ordLearned || [], names: ordNames.items, namesAt: ordNames.at })); }
+  function ordLearnSave() { lsSet('lk.ord.learned', JSON.stringify({ tag: S.ordLearnFor || S.pin + '|', list: S.ordRaw || [], names: ordNames.items, namesAt: ordNames.at })); }
   /* The names staff see (30 Dec 2026, docs/order-names.md). The head chef gives an ordered item one clean name, and the
      other words staff write for it go with it: one button, one line on the list, one row on the supplier's list. They
      come with summary/ordlearned (no read of their own) and are kept with it in lk.ord.learned. The newest wins, so a
@@ -11979,7 +11980,10 @@
     ordNames = { at: at, items: list, by: by, pin: S.pin };
   }
   function ordNameOf(t) { return ordNames.by[dupKey(t)] || null; }
+  function ordWords(t) { var x = ordNameOf(t); return x ? [x.name].concat(x.also) : [t]; }
   function ordNamed(t) { var x = ordNameOf(t); return x ? x.name : t; }
+  // S.ordRaw keeps staff's own words, so a name taken off or joined differently gives each word its own count back
+  function ordRefold() { if (S.ordRaw) S.ordLearned = foldOrd(S.ordRaw); S.oRegsFor = ''; ordLearnSave(); }
   function foldOrd(list) { return foldLearned((list || []).map(function (x) { var t = ordNamed(x.text); return t === x.text ? x : Object.assign({}, x, { text: t }); })); }
   /* What js/order-names.js (the page the head chef names items on, #/order-names, lazy) needs. The head chef or the
      admin only; firestore.rules says the same. read(): one read each time the page opens. save(): one guarded write, the
@@ -11991,16 +11995,16 @@
       person: slipOwner, workLock: workLock, key: dupKey, named: ordNamed, of: ordNameOf,
       want: function () { var t = S.ordNameWant || ''; S.ordNameWant = ''; return t; },
       learned: function () {
-        loadOrdLearned();
+        delete S.retryAt.ordLearned; loadOrdLearned();   // Try again means now, not after the 5-minute wait
         return Promise.resolve(S.ordLearnWait).then(function () {
           if (!S.ordLearnOk) throw { code: 'unavailable' };
-          return (S.ordLearned || []).filter(function (x) { return !x.hidden && okey(x.text); }).map(function (x) { return { text: x.text, uses: x.uses || 0 }; });
+          return (S.ordRaw || []).filter(function (x) { return !x.hidden && okey(x.text); }).map(function (x) { return { text: x.text, uses: x.uses || 0 }; });
         });
       },
       read: function () {
         return sdk().then(function () { return fb.fs.getDocFromServer(ref()); }).then(function (sn) {
           var d = sn.exists() ? sn.data() : {};
-          ordNamesTake(d.items, d.at);
+          ordNamesTake(d.items, d.at); ordRefold();
           return { v: d.v || 0, items: window.LK_LEARN.orderNames(d.items) };
         });
       },
@@ -12016,12 +12020,7 @@
             ops.push(['set', ref(), { v: v + 1, items: list, at: at }]);
           });
         }).then(function () {
-          var had = ordNames.items, words = function (x) { return [x.name].concat(x.also); };
-          ordNamesTake(list, at);
-          // a word that lost its name goes back to staff's own: this phone's copy is already joined, so it is read again
-          var lost = [].concat.apply([], had.map(words)).some(function (t) { return !ordNameOf(t); });
-          S.ordLearned = foldOrd(S.ordLearned); if (lost) S.ordLearnFor = '';
-          S.oRegsFor = ''; ordLearnSave();
+          ordNamesTake(list, at); ordRefold();
           return { v: v + 1, items: list };
         });
       }
@@ -12036,10 +12035,11 @@
     qty = String(qty || '').trim().slice(0, 40);
     var qk = lkey(qty).slice(0, 40), data = { text: String(text).trim().slice(0, 120) };
     // keep this phone's copy in step, so the next suggestion already knows
-    var e = ordLearnedFor(text);
-    if (!e) { e = { id: k, text: ordNamed(data.text), uses: 0, dow: {}, qtys: {} }; (S.ordLearned = S.ordLearned || []).push(e); }
+    var f = ordLearnedFor(text), raw = S.ordRaw = S.ordRaw || [], e = raw.filter(function (x) { return x.id === (f ? f.id : k); })[0];
+    if (!e) { e = { id: k, text: data.text, uses: 0, dow: {}, qtys: {} }; raw.push(e); }
     e.uses++; e.dow[dw] = (e.dow[dw] || 0) + 1;
     if (qty && qk) { e.qtys[qk] = e.qtys[qk] || { q: qty, n: 0 }; e.qtys[qk].n++; }
+    S.ordLearned = foldOrd(raw);
     if (S.ordLearnFor) ordLearnSave();
   }
   /* a line that rolled onto a later day is shown once, as its newest copy */
@@ -12055,8 +12055,9 @@
     // an empty Add puts the cursor in the box, as on the prep list (it did nothing at all before, 5 Nov 2026)
     if (!t && !reg && can('add')) { focusK('o-text'); return; }
     if (!t || !can('add') || !nightBookCanSave('orders')) return;
-    // a name the head chef gave is right as it is: the spelling fix would make it miss its row on the supplier's list
-    var named = ordNameOf(t), typed = t, pr = named && okey(named.name) === okey(t) ? { text: named.name, changes: [] } : proofread(t); t = (pr.text || t).slice(0, 120);
+    // an item the head chef named goes on by that name, whichever of staff's words was typed, with no spelling fix: one
+    // item is one line, and it finds its row on the supplier's list
+    var named = ordNameOf(t), typed = t, pr = named ? { text: named.name, changes: [] } : proofread(t); t = (pr.text || t).slice(0, 120);
     var hit = ingredientFor(t), p = me(), ref = fb.fs.doc(ordCol(S.ordDate));
     if (!hit && named) named.also.some(function (w) { return (hit = ingredientFor(w)); });   // the recipes know it by staff's old words
     var oFix = pr.changes.map(function (c) { return c[0] + ' to ' + c[1]; }).join(', ');
@@ -12155,8 +12156,9 @@
       pool.push(t); if (n !== t) pool.push(n);
       if (!seen[k] && [w, k].some(function (x) { return x.indexOf(q) === 0 || x.indexOf(' ' + q) >= 0; })) { seen[k] = 1; out.push(n); }
     }
-    ordNames.items.forEach(function (x) { [x.name].concat(x.also).forEach(add); });
-    (S.ordLearned || []).filter(function (x) { return !x.hidden; }).slice().sort(function (a, b) { return b.uses - a.uses; }).forEach(function (x) { add(x.text); });
+    var hid = Object.create(null);
+    (S.ordLearned || []).slice().sort(function (a, b) { return b.uses - a.uses; }).forEach(function (x) { if (x.hidden) hid[okey(x.text)] = 1; else ordWords(x.text).forEach(add); });
+    ordNames.items.forEach(function (x) { if (!hid[okey(x.name)]) ordWords(x.name).forEach(add); });
     // the usual items too (the last 14 days): their buttons make room while words are typed
     (S.oregs || []).concat(S.ordHist || []).forEach(function (x) { add(x.text); });
     (S.ordLines || []).concat(S.ordAll || []).forEach(function (x) { add(x.text); });
@@ -13685,10 +13687,11 @@
   function xSuggest() {
     var q = okey(S.xf.text); if (q.length < 2) return [];
     var seen = Object.create(null), out = [], pool = [];
-    function add(t) { t = xStr(t, 80); var k = okey(t); if (k) pool.push(t); if (k && !seen[k] && k !== q && (k.indexOf(q) === 0 || k.indexOf(' ' + q) >= 0)) { seen[k] = 1; out.push(t); } }
+    // as: the name staff see for it, offered when one of its other words is typed (docs/order-names.md)
+    function add(t, as) { t = xStr(t, 80); as = as || t; var w = okey(t), k = okey(as); if (k) pool.push(as); if (w && k && !seen[k] && k !== q && (w.indexOf(q) === 0 || w.indexOf(' ' + q) >= 0)) { seen[k] = 1; out.push(as); } }
     ((S.xSum && S.xSum.items) || []).forEach(function (x) { add(x && x.t); });
     xLive().forEach(function (x) { add(x.text); });
-    (S.ordLearned || []).forEach(function (x) { if (!x.hidden && x.text) add(x.text); });
+    (S.ordLearned || []).forEach(function (x) { if (!x.hidden && x.text) ordWords(x.text).forEach(function (w) { add(w, x.text); }); });
     var idx = ingIndex(); Object.keys(idx).forEach(function (k) { add(idx[k].name); });
     return out.length ? out.slice(0, 6) : nearTexts(pool, q, 6);
   }

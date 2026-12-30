@@ -11,7 +11,7 @@
 - A name another item has is refused in words. **It is the same item as ...** joins the two instead.
 - **Staff also write** lists the other spellings. **Take one off** splits a wrong one out again. An empty name box offers **Take the name off**.
 - **On the supplier list as** shows the item a request will match. Nothing found: **Find it**. More than one: the page asks which one is ordered.
-- Every save says what it did, with Undo.
+- Every save says what it did, with Undo. Undo is refused once a name or that supplier item was saved again, here or on another device.
 
 A name shows on this device at once and on the others from the next morning, after the nightly job. Lines already on a list, and past orders, keep their own words.
 
@@ -27,7 +27,7 @@ The council's brief had the name as a field on the supplier item. It is not: an 
 
 The nightly job copies names and words only (`orderNames()` in `js/learn.js`) into `summary/ordlearned` as `names` and `namesAt`. Phones read that record once a day already, so the names cost them no read. If `summary/ordnames` cannot be read, last night's names stay and the job shows red. On the phone the names are kept in `lk.ord.learned`; the newest `namesAt` wins, so last night's copy never undoes a name set this morning.
 
-`ordNamed()` in `js/prep.js` gives the name for any spelling. It is used by the usual buttons, the matches, "already on the list" and the order learning. A tapped name skips the spelling fix, so it still matches its supplier row.
+`ordNamed()` in `js/prep.js` gives the name for any spelling. It is used by the usual buttons, the matches, "already on the list" and the order learning. Transfers finds an item by the old words too. A named item always goes on the list by its name, whichever word was typed, with no spelling fix, so it matches its supplier row; what was typed stays on the line as `orig`. `S.ordRaw` keeps staff's own words, so a word taken off a name gets its own count back.
 
 ## Reads and rules
 

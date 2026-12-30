@@ -81,6 +81,11 @@ async function check(b, hash, o, name, see, then) {
   const b = await L.start();
   await check(b, '#/prep', { who: 'ann' }, 'prep list', 'Line');
   await check(b, '#/orders', { who: 'ann' }, 'order list', 'Order');
+  // the names the head chef gives ordered items (30 Dec 2026, docs/order-names.md): on staff's buttons and on their page
+  const nmx = Object.assign({}, extra, require('./order-names-fixture').extra(), { [fsKey(['summary', 'ordnames'])]: { v: 1, at: L.NOW, by: 'bo', items: [{ name: 'Name ' + P.slice(0, 30), also: ['Word ' + P] }] },
+    [fsKey(['summary', 'ordlearned'])]: { day: today, at: L.NOW, namesAt: L.NOW, names: [{ name: 'Name ' + P.slice(0, 30), also: ['Word ' + P] }], items: [{ id: 'w', text: 'Word ' + P, uses: 9, dow: { 0: 9, 1: 9, 2: 9, 3: 9, 4: 9, 5: 9, 6: 9 } }] } });
+  await check(b, '#/orders', { who: 'ann', extra: nmx }, 'order buttons with a name', 'Name', L.oLog);
+  await check(b, '#/order-names', { who: 'bo', extra: nmx }, 'Names staff see', 'Word');
   // pings on a locked kitchen screen and a missed ping (1 Dec 2026, docs/locked-pings.md): the ping's words as typed
   const screenKey = 'localStorage.setItem("lk.pingscreen.v1", ' + JSON.stringify(JSON.stringify({ uid: 'anon-test', pin: L.PIN, on: true, sound: 'off', feat: true })) + ');';
   await check(b, '#/prep', { who: '', deviceMode: 'shared', width: 768, height: 1024, init: screenKey,
