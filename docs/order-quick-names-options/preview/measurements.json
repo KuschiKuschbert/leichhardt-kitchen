@@ -1,0 +1,209 @@
+{
+ "A-390-add": {
+  "sheetHeight": 760,
+  "sheetScrolls": true,
+  "usualWhole": 10,
+  "usualDrawn": 10,
+  "firstUsualFromSheetTop": 240,
+  "smallestTarget": 44,
+  "sidewaysPx": 0
+ },
+ "A-390-typed": {
+  "sheetHeight": 702,
+  "sheetScrolls": false,
+  "usualWhole": 3,
+  "usualDrawn": 3,
+  "firstUsualFromSheetTop": 240,
+  "smallestTarget": 44,
+  "sidewaysPx": 0
+ },
+ "A-768-add": {
+  "sheetHeight": 659,
+  "sheetScrolls": false,
+  "usualWhole": 10,
+  "usualDrawn": 10,
+  "firstUsualFromSheetTop": 217,
+  "smallestTarget": 44,
+  "sidewaysPx": 0
+ },
+ "A-768-typed": {
+  "sheetHeight": 609,
+  "sheetScrolls": false,
+  "usualWhole": 3,
+  "usualDrawn": 3,
+  "firstUsualFromSheetTop": 217,
+  "smallestTarget": 44,
+  "sidewaysPx": 0
+ },
+ "A-1920-add": {
+  "sheetHeight": 659,
+  "sheetScrolls": false,
+  "usualWhole": 10,
+  "usualDrawn": 10,
+  "firstUsualFromSheetTop": 217,
+  "smallestTarget": 44,
+  "sidewaysPx": 0
+ },
+ "A-1920-typed": {
+  "sheetHeight": 609,
+  "sheetScrolls": false,
+  "usualWhole": 3,
+  "usualDrawn": 3,
+  "firstUsualFromSheetTop": 217,
+  "smallestTarget": 44,
+  "sidewaysPx": 0
+ },
+ "B-390-add": {
+  "sheetHeight": 663,
+  "sheetScrolls": false,
+  "usualWhole": 5,
+  "usualDrawn": 5,
+  "firstUsualFromSheetTop": 242,
+  "smallestTarget": 44,
+  "sidewaysPx": 0
+ },
+ "B-390-typed": {
+  "sheetHeight": 571,
+  "sheetScrolls": false,
+  "usualWhole": 3,
+  "usualDrawn": 3,
+  "firstUsualFromSheetTop": 290,
+  "smallestTarget": 44,
+  "sidewaysPx": 0
+ },
+ "B-768-add": {
+  "sheetHeight": 622,
+  "sheetScrolls": false,
+  "usualWhole": 5,
+  "usualDrawn": 5,
+  "firstUsualFromSheetTop": 219,
+  "smallestTarget": 44,
+  "sidewaysPx": 0
+ },
+ "B-768-typed": {
+  "sheetHeight": 530,
+  "sheetScrolls": false,
+  "usualWhole": 3,
+  "usualDrawn": 3,
+  "firstUsualFromSheetTop": 267,
+  "smallestTarget": 44,
+  "sidewaysPx": 0
+ },
+ "B-1920-add": {
+  "sheetHeight": 622,
+  "sheetScrolls": false,
+  "usualWhole": 5,
+  "usualDrawn": 5,
+  "firstUsualFromSheetTop": 219,
+  "smallestTarget": 44,
+  "sidewaysPx": 0
+ },
+ "B-1920-typed": {
+  "sheetHeight": 530,
+  "sheetScrolls": false,
+  "usualWhole": 3,
+  "usualDrawn": 3,
+  "firstUsualFromSheetTop": 267,
+  "smallestTarget": 44,
+  "sidewaysPx": 0
+ },
+ "C-390-list": {
+  "rowsWhole": 7,
+  "usualWhole": 0,
+  "usualDrawn": 0,
+  "sidewaysPx": 0
+ },
+ "C-390-typed": {
+  "sheetHeight": 702,
+  "sheetScrolls": false,
+  "usualWhole": 3,
+  "usualDrawn": 3,
+  "firstUsualFromSheetTop": 240,
+  "smallestTarget": 44,
+  "sidewaysPx": 0
+ },
+ "C-768-list": {
+  "rowsWhole": 8,
+  "usualWhole": 0,
+  "usualDrawn": 0,
+  "sidewaysPx": 0
+ },
+ "C-768-typed": {
+  "sheetHeight": 609,
+  "sheetScrolls": false,
+  "usualWhole": 3,
+  "usualDrawn": 3,
+  "firstUsualFromSheetTop": 217,
+  "smallestTarget": 44,
+  "sidewaysPx": 0
+ },
+ "C-1920-list": {
+  "rowsWhole": 8,
+  "usualWhole": 10,
+  "usualDrawn": 10,
+  "smallestTarget": 56,
+  "sidewaysPx": 0
+ },
+ "C-1920-typed": {
+  "sheetHeight": 609,
+  "sheetScrolls": false,
+  "usualWhole": 3,
+  "usualDrawn": 3,
+  "firstUsualFromSheetTop": 217,
+  "smallestTarget": 44,
+  "sidewaysPx": 0
+ },
+ "C-390-open": {
+  "rowsWhole": 3,
+  "usualWhole": 10,
+  "usualDrawn": 10,
+  "smallestTarget": 44,
+  "sidewaysPx": 0
+ },
+ "C-768-open": {
+  "rowsWhole": 8,
+  "usualWhole": 10,
+  "usualDrawn": 10,
+  "smallestTarget": 44,
+  "sidewaysPx": 0
+ },
+ "A-390-added": {
+  "sheetHeight": 760,
+  "sheetScrolls": true,
+  "usualWhole": 9,
+  "usualDrawn": 9,
+  "firstUsualFromSheetTop": 324,
+  "smallestTarget": 44,
+  "sidewaysPx": 0
+ },
+ "B-390-added": {
+  "sheetHeight": 760,
+  "sheetScrolls": true,
+  "usualWhole": 4,
+  "usualDrawn": 4,
+  "firstUsualFromSheetTop": 403,
+  "smallestTarget": 44,
+  "sidewaysPx": 0
+ },
+ "A-390-name": {
+  "rowsWhole": 3,
+  "usualWhole": 0,
+  "usualDrawn": 0,
+  "sidewaysPx": 0
+ },
+ "B-390-name": {
+  "sheetHeight": 760,
+  "sheetScrolls": true,
+  "usualWhole": 5,
+  "usualDrawn": 5,
+  "firstUsualFromSheetTop": 242,
+  "smallestTarget": 44,
+  "sidewaysPx": 0
+ },
+ "B-1280-setup": {
+  "rowsWhole": 0,
+  "usualWhole": 0,
+  "usualDrawn": 0,
+  "sidewaysPx": 0
+ }
+}

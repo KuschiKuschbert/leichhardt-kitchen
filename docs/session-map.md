@@ -2,6 +2,12 @@
 
 Dated entries come first. At the start of a month, move the month before last into `docs/session-map-<yyyy-mm>.md`, word for word, as `docs/head-chef-decisions.md` does. The two sections at the end, Which note to read before you change it and Every file, stay here.
 
+## Clean order names and quicker order buttons: council study, 30 December 2026
+
+The owner asked for quick order buttons in clean words from the supplier list. Round 1: Build smaller, 5 of 5, without Browse items. Round 2: A 52, B 43, C 43 of 70. The lead recommends a mix, buttons first, clean names second. The head chef decides. Nothing in the app changed.
+
+Files: `docs/order-quick-names-options/` ([brief](order-quick-names-options/brief.md), packets, reviews, previews and their scripts), `docs/reading-map.md`.
+
 ## Two tabs on one function keep the newer words, 30 December 2026
 
 `docs/device-sessions.md`, the same function open in two tabs, and Kept function drafts in `docs/code-contracts.md`: `js/fnedit.js` (`sawDraft()`, `otherDraft()`, `keptWords()`, `keep()`, `forget()`, `openId()`), loaded by `js/app.js` as `?v=20`. Tests: `tests/function-two-tabs.test.js`, `tests/function-two-tabs-fixture.cjs`, the address in `tests/editor-navigation.test.js`. Proof: `tests/proofs/function-two-tabs.proof.js`.
