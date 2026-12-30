@@ -80,37 +80,37 @@ async function openMenu(p, id) { await p.click('.nb-row[data-ln$="/' + id + '"] 
   ok(await p.evaluate(() => { const s = document.querySelector('#lm-sheet .sheet').getBoundingClientRect(); return s.top >= 0 && s.bottom <= innerHeight + 1; }) && !(await L.overflow(p)), '1280 px: the sheet fits, no sideways scroll');
   await p.context().close();
 
-  // An amount too small to show (31 Dec 2026): 0.0004 rounded to 0 was sent and refused, and the typed number was gone.
-  // Change amount and both add forms now keep it in the box and say the smallest amount
-  const tiny = /too small\. The smallest amount is 0\.01\./;
+  // Change amount rounds to three decimals (31 Dec 2026): 0.0004 became 0, was sent and refused, and the typed number was
+  // gone. Only what would be sent as 0 is refused; 0.001 by Change amount and 0.004 by the add forms still save
+  const tiny = /That amount is too small\./;
   for (const [page, id, key] of [['waste', 'a1', 'waste/' + today + '/lines/a1'], ['transfers', 't1', 'transfers/' + today + '/lines/t1']]) {
     p = await L.open(b, '#/' + page, { who: page === 'waste' ? 'ann' : 'sam', extra, wait: 1600 });
     await openMenu(p, id); await p.click('#lm-sheet [data-lm="qty"]'); await L.settle(p, 150);
     await p.fill('#lm-v', '0.0004'); await p.press('#lm-v', 'Enter'); await L.settle(p, 500);
     let line = (await store(p))[root + key];
     ok(line.amount === 2 && !line.was && !line.chgBy, page + ': Change amount 0.0004 sends nothing (' + line.amount + ')');
-    ok(!!(await p.$('#lm-v')) && await p.inputValue('#lm-v') === '0.0004' && tiny.test(await txt(p, '.p-toast') || ''), page + ': the number stays in the form, and the smallest amount is named');
+    ok(!!(await p.$('#lm-v')) && await p.inputValue('#lm-v') === '0.0004' && tiny.test(await txt(p, '.p-toast') || ''), page + ': the number stays in the form, and the book says it is too small');
     ok(await p.evaluate(() => { const t = document.querySelector('.p-toast'); if (!t) return false; const r = t.getBoundingClientRect(); return t.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)); }), page + ': the words are on top of the sheet, not behind it');
-    if (await p.$('#lm-v')) { await p.fill('#lm-v', '0.01'); await p.press('#lm-v', 'Enter'); await L.settle(p, 500); }
+    if (await p.$('#lm-v')) { await p.fill('#lm-v', '0.001'); await p.press('#lm-v', 'Enter'); await L.settle(p, 500); }
     line = (await store(p))[root + key];
-    ok(line.amount === 0.01 && !(await p.$('#lm-sheet')), page + ': 0.01 saves (' + line.amount + ')');
+    ok(line.amount === 0.001 && !(await p.$('#lm-sheet')), page + ': 0.001 still saves (' + line.amount + ')');
     ok(p.errors.length === 0, page + ' tiny amount: no page errors ' + p.errors.join(' | '));
     await p.context().close();
   }
-  const count = async (p, col) => Object.keys(await store(p)).filter(k => k.startsWith(root + col + '/' + today + '/lines/')).length;
+  const saved = async (p, col, text) => Object.entries(await store(p)).some(([k, v]) => k.startsWith(root + col + '/' + today + '/lines/') && v.text === text && v.amount === 0.004);
   p = await L.open(b, '#/waste', { who: 'ann', extra, wait: 1600 });
   await L.wLog(p);
-  let n = await count(p, 'waste');
-  await p.fill('#w-text', 'Bread'); await p.fill('#w-amt', '0.0004'); await p.click('[data-p="wreason"][data-v="expired"]');
+  await p.fill('#w-text', 'Bread'); await p.fill('#w-amt', '0.004'); await p.click('[data-p="wreason"][data-v="expired"]');
   await p.press('#w-amt', 'Enter'); await L.settle(p, 500);
-  ok(await count(p, 'waste') === n && await p.inputValue('#w-amt') === '0.0004' && tiny.test(await txt(p, '.p-toast') || ''), 'wastage add: 0.0004 logs nothing, stays typed, smallest amount named');
+  ok(await saved(p, 'waste', 'Bread'), 'wastage add: 0.004 still saves');
   await p.context().close();
   p = await L.open(b, '#/transfers', { who: 'sam', extra, wait: 1600 });
-  n = await count(p, 'transfers');
   await p.click('[data-p="tr-log"]'); await L.settle(p, 250);
-  await p.fill('#tr-venue', 'Riviera'); await p.fill('#tr-person', 'Jo'); await p.fill('#tr-text', 'Saffron'); await p.fill('#tr-amt', '0.0004');
+  await p.fill('#tr-venue', 'Riviera'); await p.fill('#tr-person', 'Jo'); await p.fill('#tr-text', 'Saffron'); await p.fill('#tr-amt', '0.004');
+  await p.click('[data-p="tr-bk-add"]'); await L.settle(p, 250);
+  await p.fill('#tr-text', 'Vanilla'); await p.fill('#tr-amt', '0.004');
   await p.press('#tr-amt', 'Enter'); await L.settle(p, 500);
-  ok(await count(p, 'transfers') === n && await p.inputValue('#tr-amt') === '0.0004' && tiny.test(await txt(p, '.p-toast') || ''), 'transfers add: 0.0004 logs nothing, stays typed, smallest amount named');
+  ok(await saved(p, 'transfers', 'Saffron') && await saved(p, 'transfers', 'Vanilla'), 'transfers add and Add another item: 0.004 still saves');
   await p.context().close();
 
   await b.close();
