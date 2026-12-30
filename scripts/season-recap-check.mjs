@@ -8,7 +8,7 @@
 import { initializeApp } from 'firebase-admin/app';
 import { getFirestore, Timestamp } from 'firebase-admin/firestore';
 import assert from 'node:assert/strict';
-import { readSeason, countSeason, writeSeason, summary, seasonLine, SEASON, ATTR_FROM, UNTIL_MS } from './season-recap.mjs';
+import { checkSaved, readSeason, countSeason, writeSeason, summary, seasonLine, SEASON, ATTR_FROM, UNTIL_MS } from './season-recap.mjs';
 if (!process.env.FIRESTORE_EMULATOR_HOST) throw new Error('Run on the Firestore emulator only.');
 const app = initializeApp({ projectId: 'demo-test' }, 'season-recap-check');
 const db = getFirestore(app), K = db.collection('kitchens').doc('535353'), put = (p, v) => db.doc(K.path + '/' + p).set(v);
@@ -80,5 +80,13 @@ const cook2 = (await K.collection('recap').doc(SEASON + '_cook').get()).data();
 assert.deepEqual({ ...cook2, at: 0, seenAt: 0 }, { ...cook1, at: 0, seenAt: 0 });
 assert.equal(cook2.note, cook1.note);
 assert.equal(cook2.seenAt, 3, 'a re-run keeps the cook\'s seen stamp');
+// --check says who is missing by count and by role, names nobody and writes nothing
+await K.collection('config').doc('main').update({ headId: 'chef' });
+const seen = await checkSaved(K, UNTIL_MS - 1);
+assert.equal(seen, 'On the list: 3. With an open recap: 3. Opened by the person: 1.\nHead chef: set yes, in the count yes, recap saved yes, open to them yes.\nKitchen\'s recap: saved yes, open yes.');
+for (const s of ['Chef X', 'Cook Y', 'New Z', 'newb']) assert.ok(!seen.includes(s), 'the check must not say ' + s);
+await K.collection('recap').doc(SEASON + '_chef').delete();
+assert.match(await checkSaved(K, UNTIL_MS - 1), /With an open recap: 2\..*\nHead chef: set yes, in the count yes, recap saved no, open to them no\./);
+assert.equal((await K.collection('recap').get()).size, 3, 'the check writes nothing');
 console.log('Season recap check: passed.');
 process.exit(0);

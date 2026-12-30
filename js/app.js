@@ -1779,11 +1779,16 @@
      else: the numbers and the head chef's line are never kept on the device (a shared screen). Out of date on the next
      kitchen day. "None" is never kept on the device (25 Dec 2026): the recaps can be saved after a phone first looked,
      so it is asked again on the next page load, one read, and a "none" kept by an older book is not used. An answer that
-     could not tell (no signal, refused) keeps nothing and shows nothing either. lk.season.off = '1'
+     could not tell (no signal, refused) keeps nothing and is asked again (seasonMiss). lk.season.off = '1'
      turns it off on one device; no screen sets it: the click tests do, so a run in the season is not changed by it. */
-  // seasonTried: a read that found none or could not tell is not asked again that day on this page load (a refused venue reads nothing more);
+  // seasonNone: a read that found none is not asked again that day on this page load. seasonMiss: a read that could not tell
+  // (weak signal as the phone wakes) is asked again, 26 Dec 2026: it gave up until the page loaded again, and most cooks
+  // never saw theirs. After 5 s, 30 s and 2 minutes, then only when the phone comes back or Home opens, at most once in
+  // 10 minutes: one read each, and none once it is answered. seasonKept: the same small record in memory, for a phone
+  // whose storage is full;
   // seasonRoute: the page the story was opened on, so it closes when the person leaves that page, not on other pages
-  var seasonAsking = '', seasonLoad = null, seasonMem = {}, seasonTried = {}, seasonRoute = '';
+  var seasonAsking = '', seasonLoad = null, seasonMem = {}, seasonNone = {}, seasonMiss = {}, seasonKept = {}, seasonRoute = '', seasonTimer = 0;
+  var SEASON_AGAIN = [5000, 30000, 120000], SEASON_LATER = 600000;
   function seasonOff() { try { return localStorage.getItem('lk.season.off') === '1'; } catch (e) { return false; } }
   function seasonDays() {
     var P = window.LK_PREP, T = window.LK_TIME, S = P && P.season;
@@ -1791,13 +1796,30 @@
     var d = T.day();
     return { offer: d >= S.from && d <= S.to, keep: d >= S.from && d <= S.keep };
   }
-  function seasonRec(id) { try { var r = JSON.parse(localStorage.getItem('lk.season.' + id) || 'null'); return r && r.has === true && r.d === window.LK_TIME.day() ? r : null; } catch (e) { return null; } }
-  function seasonKeep(id, has, seen) { try { localStorage.setItem('lk.season.' + id, JSON.stringify({ d: window.LK_TIME.day(), has: !!has, seen: !!seen })); } catch (e) { /* not kept: read again next view */ } }
+  function seasonRec(id) {
+    var r = null, ok = function (x) { return x && x.has === true && x.d === window.LK_TIME.day() ? x : null; };
+    try { r = JSON.parse(localStorage.getItem('lk.season.' + id) || 'null'); } catch (e) { /* not readable: the copy in memory */ }
+    return ok(r) || ok(seasonKept[id]);
+  }
+  function seasonKeep(id, has, seen) {
+    var r = { d: window.LK_TIME.day(), has: !!has, seen: !!seen }; seasonKept[id] = r;
+    try { localStorage.setItem('lk.season.' + id, JSON.stringify(r)); } catch (e) { /* storage full: kept in memory for this page load */ }
+  }
   // '2027-05-07' as '7 May', from the one place the dates live (LK_PREP.season)
   function seasonKeepWords() { var k = ((window.LK_PREP || {}).season || {}).keep || '', m = /^\d{4}-(\d{2})-(\d{2})$/.exec(k); return m ? +m[2] + ' ' + MONTHS[+m[1] - 1] : ''; }
   function seasonId() { var P = window.LK_PREP; return P && P.whoId && P.whoName && P.whoName() ? P.whoId() : ''; }
-  // the person has a recap this season, known today on this device (the chef hat row, no read)
-  function seasonHas() { var id = seasonId(), r = id && !seasonOff() && seasonDays().keep ? seasonRec(id) : null; return !!(r && r.has); }
+  // the chef hat row, no read: there from 25 December to 7 May unless the server said today that this person has none, so a
+  // read that did not come through never hides it (26 Dec 2026). Tapping it asks. Functions only people have no recap.
+  function seasonHas() {
+    var id = seasonId(), P = window.LK_PREP;
+    return !!id && !seasonOff() && seasonDays().keep && seasonNone[id] !== window.LK_TIME.day() && !(P.functionOnly && P.functionOnly());
+  }
+  function seasonFailed(id) {
+    var m = seasonMiss[id], n = m ? m.n + 1 : 1; seasonMiss[id] = { n: n, at: Date.now() };
+    clearTimeout(seasonTimer);
+    if (n <= SEASON_AGAIN.length) seasonTimer = setTimeout(seasonSync, SEASON_AGAIN[n - 1]);
+  }
+  function seasonWaits(id) { var m = seasonMiss[id]; return !!m && Date.now() - m.at < (SEASON_AGAIN[m.n - 1] || SEASON_LATER); }
   function seasonOfferHTML() {
     return '<section class="ys-offer" aria-labelledby="ys-offer-h"><img src="art/mascot/idle-still.png" alt="" width="48" height="48">' +
       '<div class="ys-offer-t"><b id="ys-offer-h">Your season is ready</b><span>A thank you from the kitchen. About a minute.</span></div>' +
@@ -1810,11 +1832,13 @@
     var r = seasonRec(id);
     if (!r) {
       if (slot) slot.innerHTML = '';
-      if (seasonAsking === id || seasonTried[id] === window.LK_TIME.day() || parseRoute().name !== 'landing') return;
+      if (seasonAsking === id || seasonNone[id] === window.LK_TIME.day() || seasonWaits(id) || parseRoute().name !== 'landing') return;
       seasonAsking = id;
       window.LK_PREP.seasonRead(id).then(function (rec) {
-        seasonAsking = '';
-        if (!rec) { seasonTried[id] = window.LK_TIME.day(); return; }   // none, or could not tell: nothing kept, nothing shown, not asked again on this page load
+        if (seasonAsking === id) seasonAsking = '';
+        if (rec === null) { seasonFailed(id); return; }   // could not tell: asked again
+        delete seasonMiss[id];
+        if (!rec) { seasonNone[id] = window.LK_TIME.day(); return; }   // none: nothing kept, nothing shown, not asked again on this page load
         if (seasonId() !== id) return;
         seasonMem = {}; seasonMem[id] = rec;
         seasonKeep(id, true, !!rec.seenAt);
@@ -1905,9 +1929,14 @@
     var mine = seasonMem[id] ? Promise.resolve(seasonMem[id]) : P.seasonRead(id);
     Promise.all([seasonLoad, mine, P.seasonKitchen()]).then(function (got) {
       var rec = got[1], kit = got[2];
+      if (rec === false && here()) {   // the server said there is none: say so, and the row goes
+        seasonNone[id] = window.LK_TIME.day();
+        if (P.toast) P.toast('No season is saved under your name this year.');
+        return;
+      }
       if (!rec || seasonId() !== id || !window.LK_SEASON || window.LK_SEASON.api !== 1) { fail(); return; }
       if (parseRoute().name !== from) return;   // they moved on while it loaded: do not open it over another page
-      seasonRoute = from;
+      seasonRoute = from; delete seasonMiss[id];
       seasonMem[id] = rec;
       return window.LK_SEASON.open({ who: id, name: name, mine: rec, kitchen: kit || null, keep: seasonKeepWords(), still: still,
         started: function () { var was = seasonRec(id); if (!(was && was.seen)) P.seasonSeen(id); seasonKeep(id, true, true); var sl = document.getElementById('hm-season'); if (sl) sl.innerHTML = ''; },
@@ -1917,6 +1946,9 @@
   document.addEventListener('click', function (e) { var el = e.target.closest && e.target.closest('[data-ys="open"]'); if (el) { e.preventDefault(); seasonOpen(); } });
   // the kitchen's day is known once the clock check answers: a Home drawn before it gets the offer then
   window.addEventListener('lk-clock', function () { seasonSync(); cheerSync(); });
+  // the phone or the signal came back: a recap that could not be read is asked for again (seasonWaits() spaces it)
+  window.addEventListener('online', function () { seasonMiss = {}; seasonSync(); });
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) seasonSync(); });
   /* Private tools load only on their page. A failed download leaves a Retry action.
      Protected data is fetched only after the current sign-in has been checked. */
   var deliveryLoad = null;
