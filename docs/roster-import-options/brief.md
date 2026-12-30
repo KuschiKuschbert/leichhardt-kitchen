@@ -389,3 +389,21 @@ The owner: "I would like the teams today from the Leichhardt kitchenbook to be a
 - **Used:** the week, place, department, name, day, start and finish. Its hours, roles, ids and meal times are left behind. Breaks are filled from the kitchen's usual breaks, as with Humanforce.
 - **Fails closed:** the file has no day totals, so each line's week and day number, date and day name must all agree. Changed columns, another venue or department, a week not from Monday, two shifts for a person on one day, or a name shared by two ids fill nothing. A file from before the app wrote dates is refused with what to do.
 - **Evidence:** `tests/roster-import.test.js` (the same made-up week gives the same answer from both files; the refusals), `tests/roster-import-ui.test.js` (both files save the same people, services and hours), `tests/proofs/roster-app-csv.proof.js` (both checks fail on the old book).
+
+## Breaks from the file (31 Dec 2026)
+
+The head chef: "I'd like to also have their shifts with breaks automatically imported in today's team in the kitchen book." Asked what happens to the usual break, he chose: "humanforce break replaces the usual break pre-fill". Humanforce's own report has no breaks, so the Humanforce roster extension (a browser extension the head chef runs on the Humanforce page) now downloads the week in the roster app's columns, with each shift's unpaid break in `meal_start` and `meal_end`. Same button, same file picker, so the council's quick check.
+
+`Verdict: Build (quick check, no new tab, button, pop-up, step, read or rule; the head chef chose what happens to the usual break)`
+
+- **Which files:** anything in the roster app's columns, from the roster app or the extension. `readApp()` keeps a shift's break as `brk` and the roster says `breaks: true`. The Humanforce report says nothing about breaks and behaves as before, usual breaks included.
+- **No break:** both cells empty (the extension), or one time twice (the roster app writes the shift's start in both). The rest columns are still left behind.
+- **In place of the usual break:** `tmRsAdd()` in `js/prep.js` fills the file's break and never calls `tmBrPreset()` for such a file. Someone with no break in the file gets none: the file is the truth for that shift. Before this, a roster app file's meal times were dropped and the usual break was filled in.
+- **Where it is saved:** as every break is, `{ id, sh, at, len }`, on the service whose hours hold its start (`tmBrSh()`, the rule the break line already uses). Nothing is saved until Save.
+- **What the book cannot keep is named, never changed to fit:** a length that is not one the book offers (30, 45, 60, 90 minutes, then each half hour from 2 to 4 hours), a start after midnight, or a break outside the person's hours on the kitchen's services. The card lists each with the person, day and times: "Breaks in the file the book cannot keep, not filled". The chef sets those by hand.
+- **Fails closed:** one meal cell without the other, a time that is not a time, an end before the start, or a break outside its shift fills nothing, and the message names the line.
+- **The reader is api 3, loaded as `?v=8`:** a copy left on a device that drops the breaks is refused, since the usual break would no longer be filled in its place.
+- **Taps and lines on a 390 px phone:** the same taps to choose and save. Each break shows in the person's existing break line. The card's one hint sentence changes words; one more line only when a break cannot be kept.
+- **Reads, rules, saved data:** no new read, no rules change, no new field. Rolling back drops the file's breaks and fills the usual ones again; days already saved keep their breaks.
+- **Not evidenced:** a real file from the extension has not been put through the live book. The roster app can write 75 and 105 minute meal breaks, which the book cannot keep; whether to offer those lengths is the head chef's call.
+- **Evidence:** `tests/roster-import.test.js` (breaks read, late closes, every refusal, the plan carries them), `tests/roster-import-ui.test.js` (the file's break in place of the usual one, none where the file has none, a 75 minute break named, Save keeps them), `tests/proofs/roster-file-breaks.proof.js` (all four checks fail on the old book).

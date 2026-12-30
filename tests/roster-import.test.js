@@ -161,11 +161,13 @@ ok(!lp.days['2026-11-21'].some(x => x.id === 'ann' && x.day[0] !== 660) && !Obje
 
 // ---- the roster app's own CSV (28 Dec 2026): the same week gives the same answer as the Humanforce report ----
 const app = X.read(buildApp());
-ok(app.ok && JSON.stringify(app) === JSON.stringify(good), 'roster app: the same week reads exactly as the Humanforce report does (' + (app.why || 'same') + ')');
-ok(app.ok && JSON.stringify(X.plan(app, BOOK, KIT)) === JSON.stringify(X.plan(good, BOOK, KIT)), 'roster app: it fills the same people, services and days');
-ok(app.ok && !/Chef|Commi|Demi|15:30|employee|paid/.test(JSON.stringify(app)), 'roster app: no role, hours, meal time or id comes out');
+// since 31 Dec 2026 the roster app's file also says it knows its breaks (breaks: true); the rest is the same answer
+const noBr = o => JSON.stringify(Object.assign({}, o, { breaks: undefined }));
+ok(app.ok && noBr(app) === noBr(good) && app.breaks === true && good.breaks === undefined, 'roster app: the same week reads exactly as the Humanforce report does, and only it says it knows its breaks (' + (app.why || 'same') + ')');
+ok(app.ok && noBr(X.plan(app, BOOK, KIT)) === noBr(X.plan(good, BOOK, KIT)), 'roster app: it fills the same people, services and days');
+ok(app.ok && !/Chef|Commi|Demi|employee|paid|brk/.test(JSON.stringify(app)), 'roster app: no role, hours or id comes out, and a shift with its start written twice has no break');
 ok(X.read('\uFEFF' + buildApp().replace(/\r\n/g, '\n')).ok && X.read(buildApp({ monday: '2026-12-28' })).week.to === '2027-01-03', 'roster app: a byte order mark, LF line ends and a week over New Year read');
-ok(JSON.stringify(X.read(buildApp({ people: LATE }))) === JSON.stringify(late), 'roster app: a late close reads as the report\'s does');
+ok(noBr(X.read(buildApp({ people: LATE }))) === noBr(late), 'roster app: a late close reads as the report\'s does');
 const bad1 = (n, o) => ({ edit: (r, i) => i === n ? Object.assign({}, r, o) : r });
 refused(buildApp({ head: APP.slice(0, 13) }), /does not say which week.*Save the week/, 'roster app: a file from before it had dates');
 refused(buildApp({ head: APP.slice(0, 13).concat(['week_start', 'day', 'date', 'location', 'department']) }), /columns have changed/, 'roster app: columns in another order');
@@ -186,6 +188,35 @@ refused(buildApp(bad1(1, { day_idx: 3, date: '2026-11-19', day: 'Thu' })), /seco
 refused(buildApp(bad1(4, { employee: 'Sam Kerr' })), /two people with the same name/, 'roster app: two ids with one name');
 refused(buildApp(bad1(1, { employee: 'Someone Else' })), /two people with the same name, or one person with two names/, 'roster app: one id with two names');
 refused(buildApp().replace(/,Food\r\n$/, '\r\n'), /not laid out/, 'roster app: a line cut short');
+
+// ---- breaks from the file (31 Dec 2026, head chef: "humanforce break replaces the usual break pre-fill") ----
+// the Humanforce roster extension writes the same columns: a byte order mark, CRLF, the break in meal_start and
+// meal_end, both empty when the shift has none, and the rest columns always empty
+const ext = o => '\uFEFF' + buildApp(Object.assign({ edit: (r, i) => Object.assign({}, r, { rest_start: '', rest_end: '', rest2_start: '', rest2_end: '' }, i === 0 ? { meal_start: '', meal_end: '' } : {}) }, o));
+const MEAL = (full, d, t) => t === '11:00-15:30' ? '' : t.slice(0, 2) < '16' ? '14:00-14:30' : '18:15-19:00';
+const withBr = X.read(ext({ meal: MEAL }));
+ok(withBr.ok && withBr.breaks === true, 'breaks: the extension\'s file reads, byte order mark and CRLF and all (' + (withBr.why || 'read') + ')');
+ok(withBr.ok && noBr(Object.assign({}, withBr, { people: withBr.people.map(p => Object.assign({}, p, { shifts: p.shifts.map(s => ({ day: s.day, from: s.from, to: s.to })) })) })) === noBr(good), 'breaks: the people, days and hours are the same as without them');
+ok(withBr.ok && JSON.stringify(shiftsOf(withBr, 'Ann Moss').map(s => s.brk)) === JSON.stringify([[1095, 1140], [840, 870], [840, 870], [840, 870], [840, 870]]), 'breaks: each shift keeps its own break in minutes, 18:15 to 19:00 and 14:00 to 14:30');
+ok(withBr.ok && shiftsOf(withBr, 'Sam Kerr')[0].brk === undefined && shiftsOf(withBr, 'Sam Lee')[0].brk === undefined && shiftsOf(withBr, 'Sam Kerr')[1].brk[0] === 840, 'breaks: empty meal cells, and a start written twice, are a shift with no break');
+ok(withBr.ok && !/Chef|Commi|Demi|employee|paid/.test(JSON.stringify(withBr)), 'breaks: still no role, hours or id comes out');
+const bp = withBr.ok ? X.plan(withBr, BOOK, KIT) : { days: {} }, annTue = (bp.days['2026-11-17'] || []).filter(x => x.id === 'ann');
+ok(bp.breaks === true && X.plan(good, BOOK, KIT).breaks === false, 'plan: says whether the file knows its breaks; the Humanforce report does not');
+ok(annTue.length === 3 && annTue.every(x => JSON.stringify(x.brk) === '[840,870]' && x.day[0] === 630), 'plan: every part of a shift carries the shift\'s break, like its whole roster time');
+ok(Object.values(bp.days).every(l => l.every(x => !x.brk || x.brk[0] >= x.day[0] && x.brk[1] <= x.day[1])) && (bp.days['2026-11-16'] || []).filter(x => x.id === 'ann').every(x => JSON.stringify(x.brk) === '[1095,1140]'), 'plan: every break sits inside its own shift');
+// a late close: a break after midnight follows the finish's next-morning rule
+const lateBr = X.read(buildApp({ people: [['Ann Moss', 'Chef de Partie L6', { 4: '15:00-01:00', 5: '15:00-01:00' }]], meal: (f, d) => d === 4 ? '23:45-00:15' : '00:15-00:45' }));
+ok(lateBr.ok && JSON.stringify(lateBr.people[0].shifts.map(s => s.brk)) === JSON.stringify([[1425, 1455], [1455, 1485]]), 'breaks: on a late close a break over or after midnight counts on from the shift\'s day (' + (lateBr.why || 'read') + ')');
+// fails closed: nothing comes out, and the message names the line, never a cell
+refused(buildApp(bad1(1, { meal_start: '14:00', meal_end: '' })), /^Line 3 has a break without a start and an end time\.$/, 'breaks: a start with no end');
+refused(buildApp(bad1(1, { meal_start: '', meal_end: '14:30' })), /^Line 3 has a break without/, 'breaks: an end with no start');
+refused(buildApp(bad1(1, { meal_start: '2pm', meal_end: '14:30' })), /^Line 3 has a break without/, 'breaks: a time that is not a time');
+refused(buildApp(bad1(1, { meal_start: '14:00', meal_end: '24:30' })), /^Line 3 has a break without/, 'breaks: an hour that does not exist');
+refused(buildApp(bad1(1, { meal_start: '14:30', meal_end: '14:00' })), /^Line 3 has a break that ends before it starts\.$/, 'breaks: an end before the start');
+refused(buildApp(bad1(1, { meal_start: '09:00', meal_end: '09:30' })), /^Line 3 has a break outside its shift\.$/, 'breaks: a break before the shift starts');
+refused(buildApp(bad1(1, { meal_start: '20:45', meal_end: '21:15' })), /^Line 3 has a break outside its shift\.$/, 'breaks: a break that runs past the finish');
+refused(buildApp(bad1(0, { meal_start: '05:00', meal_end: '05:30' })), /^Line 2 has a break outside its shift\.$/, 'breaks: an early morning break on a shift that is not a late close');
+ok(X.api === 3, 'the reader says api 3, the copy the admin panel asks for');
 
 R.forEach(r => console.log(r));
 const bad = R.filter(r => r.startsWith('FAIL')).length;

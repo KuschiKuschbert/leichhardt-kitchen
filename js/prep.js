@@ -22432,7 +22432,9 @@
      Department Roster Report or the roster app's CSV itself with js/roster-import.js, loaded on the tap: every money cell is wiped as the
      file is split, and the file is never sent or kept. The file's week is read once from the server (tmPlanLoad(true):
      one bounded query, up to 7 reads) and only days that came back read, with no saved plan, no draft and not past are
-     filled, as drafts, through tmAddShift() (usual sections, never a guessed one). Each day is then checked and saved as
+     filled, as drafts, through tmAddShift() (usual sections, never a guessed one). A file that says its breaks (the
+     roster app's columns, also written by the Humanforce roster extension, 31 Dec 2026) fills each shift's break in
+     place of the usual one (tmRsAdd()). Each day is then checked and saved as
      before, one dated Save at a time. Memory only (names, days and roster times); a handover clears it (tmReset()). */
   var tmRs = null;
   function adminPage(t) { return S.name === 'admin' && S.atab === t && S.level === 'owner' && ownerHere(); }
@@ -22471,9 +22473,9 @@
     draw();
     if (file.size > 1000000) { refuse('The file is too big for one week of roster.'); return; }
     // the reader loads on this tap only (fetched fresh like the other lazy files, never in the saved shell)
-    window.LK_APP.load('js/roster-import.js?v=7').then(function () {
-      // api 2 knows name links; an older copy left on the device must never import without them
-      if (!window.LK_ROSTER || window.LK_ROSTER.api !== 2) throw { code: 'missing' };
+    window.LK_APP.load('js/roster-import.js?v=8').then(function () {
+      // api 3 knows name links and the breaks in the file; an older copy left on the device must never import without them
+      if (!window.LK_ROSTER || window.LK_ROSTER.api !== 3) throw { code: 'missing' };
       return file.text();
     }).then(function (text) {
       if (stale()) return;
@@ -22515,7 +22517,7 @@
     if (!ok) { job.st = 'bad'; job.why = 'Could not check the plans already saved for that week. Check the signal and try again.'; return; }
     tmPlanKeep();
     var keepDay = tmPlan.day, today = dayNow();
-    job.filled = []; job.skip = {}; job.times = {}; job.offSkip = {}; job.brs = 0;
+    job.filled = []; job.skip = {}; job.times = {}; job.offSkip = {}; job.brs = 0; job.fbrs = 0; job.odd = [];
     job.week.days.forEach(function (d) {
       var list = job.plan.days[d] || [], e = tmPlanEntry(d);
       if (!list.length) { job.skip[d] = 'none'; return; }
@@ -22541,9 +22543,21 @@
       // kept with the plan, so every phone on the day sees who comes in when (15 Nov 2026)
       if (tmMin(x.from) !== null && tmMin(x.to) !== null && x.from < x.to) { var h = tmf.hrs = tmf.hrs || {}; (h[x.id] = h[x.id] || {})[x.sh] = [x.from, x.to, whole]; }
     });
-    // each person's usual break once their roster hours are in (9 Dec 2026), counted for the summary
+    // each person's usual break once their roster hours are in (9 Dec 2026), counted for the summary. A file that says
+    // its breaks (31 Dec 2026, head chef: "humanforce break replaces the usual break pre-fill") fills that break
+    // instead, and someone with no break in the file gets none: the file is the truth for that shift.
     var done = {};
-    list.forEach(function (x) { if (done[x.id]) return; done[x.id] = 1; if (tmBrPreset(x.id)) job.brs = (job.brs || 0) + 1; });
+    list.forEach(function (x) {
+      if (done[x.id]) return; done[x.id] = 1;
+      if (!job.roster.breaks) { if (tmBrPreset(x.id)) job.brs = (job.brs || 0) + 1; return; }
+      if (!x.brk || !tmf.on[x.id]) return;
+      // saved as every break is ({ id, sh, at, len }): a length the book keeps, starting before midnight, inside their
+      // hours, on the service that holds its start (tmBrSh()). Anything else is named for the chef, never changed to fit.
+      var at = x.brk[0], len = x.brk[1] - at, fits = tmMin(at) === at && TM_LENS.indexOf(len) >= 0 && !tmBrOutside(x.id, at, len), sh = fits ? tmBrSh(x.id, at, len) : '';
+      if (!sh) { (job.odd = job.odd || []).push({ id: x.id, day: d, from: x.brk[0], to: x.brk[1] }); return; }
+      if (tmf.br.some(function (b) { return b.id === x.id; })) return;
+      tmf.br.push({ id: x.id, sh: sh, at: at, len: len }); job.fbrs = (job.fbrs || 0) + 1;
+    });
   }
   /* Link a roster name to a person in the book (head chef, 14 Nov 2026: nicknames), or take a link away. The whole list
      is one admin-only record (config/rosterLinks), one write each time. A new link adds that person's shifts to this
@@ -22646,7 +22660,7 @@
         if (tmf === e.f) tmSnap = e.snap;
         if (d === today) tm = { day: d, rec: clean, st: 'ok', at: Date.now(), retry: 0, epoch: accessEpoch, stamp: t };
       });
-      job.saveMsg = 'Saved ' + list.length + (list.length === 1 ? ' day' : ' days') + ' at ' + clock(t) + ': ' + named + '. The sous chefs see them in Today\'s team and set the breaks.' + (dishyN ? ' Dishy picked fairly on ' + dishyN + (dishyN === 1 ? ' day' : ' days') + '.' : dishyH === false ? TM_DISHY_FAIL : '');
+      job.saveMsg = 'Saved ' + list.length + (list.length === 1 ? ' day' : ' days') + ' at ' + clock(t) + ': ' + named + '. The sous chefs see them in Today\'s team and ' + (job.fbrs ? 'can change the breaks.' : 'set the breaks.') + (dishyN ? ' Dishy picked fairly on ' + dishyN + (dishyN === 1 ? ' day' : ' days') + '.' : dishyH === false ? TM_DISHY_FAIL : '');
       // acknowledged after midnight for the day that is now today: one stamp so staff phones read it (as teamSave())
       if (!current && list.indexOf(dayNow()) >= 0) {
         var later = now(); tmOwn = later;
@@ -22674,7 +22688,7 @@
     var job = tmRs, busy = tmRsBusy(), off = busy || svOf('t') === 'busy' || svOf('rs') === 'busy' || tmLastBusy;
     var short = function (d) { return parseYmd(d).toLocaleDateString('en-AU', { weekday: 'short', day: 'numeric' }); };
     var range = function (w) { return parseYmd(w.from).toLocaleDateString('en-AU', { day: 'numeric', month: 'long' }) + ' to ' + parseYmd(w.to).toLocaleDateString('en-AU', { day: 'numeric', month: 'long' }); };
-    var tool = '<div class="tm-same"><span><b>Fill from roster file</b><small>Fills empty days from the Humanforce Weekly Department Roster Report or the roster app’s CSV. Money columns are wiped as it is read. Check, then Save each day.</small></span>' +
+    var tool = '<div class="tm-same"><span><b>Fill from roster file</b><small>Fills empty days from the Humanforce Weekly Department Roster Report or the roster app’s CSV, with the breaks when the file has them. Money columns are wiped as it is read. Check, then Save each day.</small></span>' +
       '<button type="button" class="btn" data-p="tm-roster-choose"' + (off ? ' disabled' : '') + (busy ? ' aria-busy="true">' + (job.st === 'reading' ? 'Reading the file...' : 'Checking the week...') : '>Choose roster file') + '</button>' +
       '<input type="file" class="visually-hidden" accept=".csv,text/csv" data-k="tm-roster-file" tabindex="-1" aria-hidden="true"></div>';
     var out = '<section class="tm-roster" aria-label="Fill from roster file">' + tool;
@@ -22687,7 +22701,8 @@
       job.week.days.filter(function (d) { return job.offSkip && job.offSkip[d] && job.offSkip[d].length; }).map(function (d) { return '<li>' + esc(tmPlanDate(d) + ': ' + tmNames(job.offSkip[d].map(name)) + (job.offSkip[d].length > 1 ? ' are' : ' is') + ' marked off. Not filled.') + '</li>'; }).join('');
     var when = function (s) { return short(s.day) + ' ' + tmHHMM(s.from) + ' to ' + tmHHMM(s.to); };
     var head = '<p role="status"><b>Roster ' + esc(range(job.week)) + '.</b> ' + (drafts ? drafts + (drafts === 1 ? ' day' : ' days') + ' filled as drafts, not saved yet.' + (saved ? ' ' + saved + ' saved.' : '') : saved ? (saved === job.filled.length ? 'All ' + saved + ' filled ' + (saved === 1 ? 'day is' : 'days are') + ' saved.' : saved + ' filled ' + (saved === 1 ? 'day is' : 'days are') + ' saved.') : job.filled.length ? 'The filled days are not drafts any more.' : 'Nothing was filled.') + '</p>' +
-      (skipped ? '<ul class="tm-roster-list">' + skipped + '</ul>' : '') + (job.filled.length ? '<p class="hint">' + (job.brs ? job.brs + (job.brs === 1 ? ' usual break' : ' usual breaks') + ' filled in across the filled days. Check them, and set the rest with Spread them, then Save.' : 'Breaks are not set on the filled days. Set them with Spread them, then Save.') + '</p>' : '');
+      (skipped ? '<ul class="tm-roster-list">' + skipped + '</ul>' : '') + (job.filled.length ? '<p class="hint">' + (job.roster.breaks ? (job.fbrs ? job.fbrs + (job.fbrs === 1 ? ' break' : ' breaks') + ' from the file filled in across the filled days, in place of the usual breaks. Check them, then Save.' : 'The file has no breaks for the filled days. Set them with Spread them, then Save.') : job.brs ? job.brs + (job.brs === 1 ? ' usual break' : ' usual breaks') + ' filled in across the filled days. Check them, and set the rest with Spread them, then Save.' : 'Breaks are not set on the filled days. Set them with Spread them, then Save.') + '</p>' : '') +
+      (job.odd && job.odd.length ? '<p class="hint"><b>Breaks in the file the book cannot keep, not filled:</b> ' + esc(job.odd.map(function (o) { return name(o.id) + ' ' + short(o.day) + ' ' + tmHHMM(o.from) + ' to ' + tmHHMM(o.to); }).join(', ')) + '. Set them by hand on the day.</p>' : '');
     var linkedIds = {}, linkOff = off || !!job.linking;
     (job.links || []).forEach(function (l) { linkedIds[l.id] = 1; });
     var choices = tmPeople().filter(function (p) { return !linkedIds[p.id]; });
@@ -22708,7 +22723,7 @@
     var idle = job.plan.idle.length ? '<p class="hint">Not on any service, not filled: ' + esc(job.plan.idle.map(function (x) { return name(x.id) + ' ' + when(x); }).join(', ')) + '.</p>' : '';
     var n = tmRsDrafts().length, rsBusy = svOf('rs') === 'busy';
     var saveAll = n || svOf('rs') ? '<div class="btn-row tm-roster-save">' + svButton({ k: 'rs', p: 'tm-roster-saveall', idle: 'Save the ' + n + ' filled ' + (n === 1 ? 'day' : 'days'), off: !n || off && !rsBusy, busy: rsBusy }) + '</div>' +
-      (n ? '<p class="hint">Saves each filled day as it is, without breaks. The sous chefs then see them in Today\'s team and set the breaks on the day.</p>' : '') : '';
+      (n ? '<p class="hint">' + (job.fbrs ? 'Saves each filled day as it is, with the breaks from the file. The sous chefs then see them in Today\'s team and can change a break on the day.' : 'Saves each filled day as it is, without breaks. The sous chefs then see them in Today\'s team and set the breaks on the day.') + '</p>' : '') : '';
     saveAll += svLine('rs', rsBusy, job.saveMsg || '');
     var days = job.filled.length ? '<p class="hint"><b>' + (n ? 'Or open a day to check it first:' : 'Filled days:') + '</b></p><div class="tm-roster-days" role="group" aria-label="Days filled from the roster">' + job.filled.map(function (d) {
       return '<button type="button" class="chip" data-p="tm-roster-day" data-day="' + d + '" aria-pressed="' + (d === tmPlanDay()) + '" aria-label="' + esc(tmPlanDate(d) + ', ' + tmDayStatus(d)) + '"' + (off ? ' disabled' : '') + '>' + esc(short(d)) + ' · ' + tmDayStatus(d) + '</button>';

@@ -29,8 +29,15 @@
 
   The roster app's own CSV (28 Dec 2026, head chef) is read too, with the same answer: one line for each shift, the
   column names on line 1. Only the week, the place, the name, the day, the start and the finish are used. Its hours,
-  roles, ids and meal times are left behind. It has no day totals, so each line says its date three ways (the week and
+  roles, ids and rest times are left behind. It has no day totals, so each line says its date three ways (the week and
   day number, the date, the day's name) and all three must agree.
+
+  Breaks from the file (31 Dec 2026, head chef: "humanforce break replaces the usual break pre-fill"): the same
+  columns now also come from the Humanforce roster extension, which writes each shift's unpaid break as meal_start and
+  meal_end. A shift keeps it as brk [start, end], minutes like from and to, and the roster says breaks: true, so the
+  admin panel fills that break in place of the usual one. Both cells empty, or one time twice (the roster app's way of
+  writing no meal break), is no break. One cell alone, a time that is not a time, an end before the start, or a break
+  outside its shift fills nothing. The Humanforce report has no breaks and says nothing about them.
 */
 (function () {
   'use strict';
@@ -64,7 +71,7 @@
   var APP_OLD = ['employee_id', 'employee', 'day_idx', 'start', 'meal_start', 'meal_end', 'rest_start', 'rest_end', 'finish',
     'paid_hours', 'role', 'rest2_start', 'rest2_end'];
   var APP = APP_OLD.concat(['week_start', 'date', 'day', 'location', 'department']);
-  var A = { id: 0, name: 1, idx: 2, start: 3, finish: 8, week: 13, date: 14, day: 15, loc: 16, dep: 17 };
+  var A = { id: 0, name: 1, idx: 2, start: 3, meal: 4, mealEnd: 5, finish: 8, week: 13, date: 14, day: 15, loc: 16, dep: 17 };
   var CLOCK = /^([01]\d|2[0-3]):([0-5]\d)$/;
 
   function no(why) { return { ok: false, why: why }; }
@@ -142,10 +149,24 @@
       var person = byId[id];
       if (!person) { person = byId[id] = byName[low] = personOf(name, []); people.push(person); }
       if (person.shifts.some(function (x) { return x.day === days[d]; })) return no(line + ' has a second shift on a day that person already has one.');
-      person.shifts.push({ day: days[d], from: s, to: f });
+      var shift = { day: days[d], from: s, to: f };
+      if (row[A.meal] !== '' || row[A.mealEnd] !== '') {
+        var c = CLOCK.exec(row[A.meal]), e = CLOCK.exec(row[A.mealEnd]);
+        if (!c || !e) return no(line + ' has a break without a start and an end time.');
+        var bs = +c[1] * 60 + +c[2], be = +e[1] * 60 + +e[2];
+        if (bs !== be) {   // one time twice: the roster app's shift with no meal break
+          // on a late close, a time before the shift's start is the next morning, as the finish is
+          if (f > 1440 && bs < s) bs += 1440;
+          if (f > 1440 && be < s) be += 1440;
+          if (be < bs) return no(line + ' has a break that ends before it starts.');
+          if (bs < s || be > f) return no(line + ' has a break outside its shift.');
+          shift.brk = [bs, be];
+        }
+      }
+      person.shifts.push(shift);
     }
     byDay(people);
-    return { ok: true, week: { from: days[0], to: days[6], days: days }, location: loc, department: dep, people: people };
+    return { ok: true, week: { from: days[0], to: days[6], days: days }, location: loc, department: dep, people: people, breaks: true };
   }
 
   /* read(text, want): the roster, or { ok: false, why }. want: { location, department } the file must be for
@@ -275,8 +296,9 @@
     return out;
   }
 
-  /* What the roster puts on each day: { days: { 'YYYY-MM-DD': [{ id, sh, from, to, day }] }, unmatched: [{ name,
-     looksFor, why, shifts }] }. Each kitchen shift a roster time touches gets its own part of that time (head chef,
+  /* What the roster puts on each day: { days: { 'YYYY-MM-DD': [{ id, sh, from, to, day, brk }] }, unmatched: [{ name,
+     looksFor, why, shifts }], idle, breaks }. breaks: the file says each shift's break (31 Dec 2026), and brk is that
+     shift's [start, end], the same on each of its parts like day, left out when the shift has none. Each kitchen shift a roster time touches gets its own part of that time (head chef,
      16 Nov 2026: cut to each service, so 10:00 to 21:00 is Lunch 10:00 to 15:00, All day dining 15:00 to 17:00 and
      Dinner 17:00 to 21:00); day is the whole roster time, to show once. A shift that touches none of the kitchen's
      shifts is listed in idle. Filling the book's drafts (only empty days that were read from the server) is the admin
@@ -293,18 +315,21 @@
         if (!sh.length) idle.push({ id: m.id, day: s.day, from: s.from, to: s.to });
         sh.forEach(function (id) {
           var k = (kit || []).filter(function (x) { return x && x.id === id; })[0];
-          days[s.day].push({ id: m.id, sh: id, from: Math.max(s.from, k.from), to: Math.min(s.to, k.to), day: [s.from, s.to] });
+          var part = { id: m.id, sh: id, from: Math.max(s.from, k.from), to: Math.min(s.to, k.to), day: [s.from, s.to] };
+          if (s.brk) part.brk = [s.brk[0], s.brk[1]];
+          days[s.day].push(part);
         });
       });
     });
-    return { days: days, unmatched: unmatched, idle: idle };
+    return { days: days, unmatched: unmatched, idle: idle, breaks: roster.breaks === true };
   }
 
   // api: 2 since name links (14 Nov 2026); the admin panel refuses any other copy. Each service's own part of a roster
   // time (16 Nov 2026) keeps the same shape, with day added, and a late close (6 Dec 2026) only lets a whole time run
   // past midnight, so the api stays 2. A second line and a not-worked entry (28 Dec 2026) keep the shape too, and so
-  // does the roster app's CSV (28 Dec 2026, loaded as ?v=7).
-  var R = { api: 2, read: read, services: services, match: match, plan: plan, cells: cells, key: key };
+  // does the roster app's CSV (28 Dec 2026, loaded as ?v=7). api: 3 since breaks from the file (31 Dec 2026, loaded as
+  // ?v=8): the admin panel fills them in place of the usual break, so a copy that drops them must not be used.
+  var R = { api: 3, read: read, services: services, match: match, plan: plan, cells: cells, key: key };
   if (typeof module === 'object' && module.exports) { module.exports = R; return; }
   window.LK_ROSTER = R;
 })();
