@@ -400,6 +400,15 @@ row('Function banner: a chef publishes the verified stock row on the functions f
   } });
 row('js/prep.js loadOrdHist(), ordRoll(), loadOrdStats(): a past day\'s order lines', { ok: KITCHEN, asks: KITCHEN, run: db => getDocs(C(db, `orders/${PAST}/lines`)) });
 row('js/prep.js loadOrdLearned(): summary/ordlearned get', { ok: KITCHEN, asks: KITCHEN, run: db => getDoc(D(db, 'summary/ordlearned')) });
+// Names staff see (30 Dec 2026, docs/order-names.md): the head chef's PIN or the admin saves one version at a time
+const NAMES = (v, x) => Object.assign({ v, items: [{ name: 'Paper towel', also: ['PT'] }], at: NOW }, x || {});
+const namesSave = (db, w, r, d) => runTransaction(db, async tx => { await tx.get(D(db, 'summary/ordnames')); tx.set(D(db, 'summary/ordnames'), Object.assign(d, { by: ownId(r, w) })); });
+row('js/prep.js ordNamesApi(): summary/ordnames get, on the page', { ok: KITCHEN, asks: HEAD_CHEFS, run: db => getDocFromServer(D(db, 'summary/ordnames')) });
+row('js/prep.js ordNamesApi(): the first names saved', { ok: HEAD_CHEFS, asks: HEAD_CHEFS, prep: () => put({ 'summary/ordnames': null }), run: (db, w, r) => namesSave(db, w, r, NAMES(1)) });
+row('js/prep.js ordNamesApi(): the next version of the names', { ok: HEAD_CHEFS, asks: HEAD_CHEFS, prep: () => put({ 'summary/ordnames': NAMES(4, { by: 'kit' }) }), run: (db, w, r) => namesSave(db, w, r, NAMES(5)) });
+for (const [what, d] of [['an old version', NAMES(4)], ['another field', NAMES(5, { supplier: 'x' })], ['no list', NAMES(5, { items: 'x' })], ['more than 200', NAMES(5, { items: Array(201).fill({ name: 'x', also: [] }) })]])
+  row('summary/ordnames refused on a kitchen PIN: ' + what, { ok: GOOGLE, asks: [], prep: () => put({ 'summary/ordnames': NAMES(4, { by: 'kit' }) }), run: (db, w, r) => namesSave(db, w, r, Object.assign({}, d)) });
+row('the names clause opens no other summary', { ok: GOOGLE, asks: [], run: (db, w, r) => setDoc(D(db, 'summary/ordlearned'), Object.assign(NAMES(1), { by: ownId(r, w) })) });
 row('js/prep.js loadOrdLearned(): ordlearned, the 300 most used (summary missing or old)', { ok: KITCHEN, asks: KITCHEN, run: db => getDocs(query(C(db, 'ordlearned'), orderBy('uses', 'desc'), limit(300))) });
 row('js/prep.js book().requests(): today\'s order lines not ordered yet (Supplier order)', { ok: KITCHEN, asks: CHEFS, run: db => getDocs(query(C(db, `orders/${TODAY}/lines`), where('ordered', '==', false))) });
 

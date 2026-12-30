@@ -40,7 +40,26 @@
     Object.keys(by).forEach(function (k) { if (by[k].length >= 2) dow[k] = median(by[k]); });
     return { usual: all.length >= 3 ? median(all) : -1, dow: dow, n: all.length };
   }
-  var L = { listStart: listStart, usual: usual, dowOf: dowOf, FROM: FROM, GAP: GAP, MIN: MIN };
+  /* The names the head chef gave ordered items (30 Dec 2026, docs/order-names.md): summary/ordnames, copied into
+     summary/ordlearned every night. Only a name and the other words staff write for it get through, whatever the record
+     holds, so nothing else from the supplier list can ever reach a staff phone. The first of two equal names wins. */
+  function oneLine(v, max) { return typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, max) : ''; }
+  function orderNames(v) {
+    var seen = Object.create(null), out = [];
+    (Array.isArray(v) ? v : []).slice(0, NAMES).forEach(function (x) {
+      var name = oneLine(x && x.name, 40), k = name.toLowerCase(), also = [];
+      if (!name || seen[k]) return;
+      seen[k] = 1;
+      (Array.isArray(x.also) ? x.also : []).forEach(function (a) {
+        var t = oneLine(a, 120), tk = t.toLowerCase();
+        if (t && !seen[tk] && also.length < 12) { seen[tk] = 1; also.push(t); }
+      });
+      out.push({ name: name, also: also });
+    });
+    return out;
+  }
+  var NAMES = 200;
+  var L = { listStart: listStart, usual: usual, dowOf: dowOf, orderNames: orderNames, NAMES: NAMES, FROM: FROM, GAP: GAP, MIN: MIN };
   if (typeof module === 'object' && module.exports) { module.exports = L; return; }
   window.LK_LEARN = L;
 })();

@@ -45,6 +45,12 @@ ok(u.dow['2'] === 1270 && u.dow['3'] === 1310 && u.dow['1'] == null, 'weekdays: 
 ok(N.usual({ '2026-10-21': { m: 'late' }, '2026-10-20': { m: 99999 }, '2026-10-19': null }).n === 0, 'odd values are left out');
 ok(N.dowOf('2026-10-21') === '3' && N.dowOf('2026-10-25') === '0', 'weekday of a date: Wednesday 3, Sunday 0');
 
+// the names staff see on the order buttons (30 Dec 2026, docs/order-names.md): names and staff's words only, whatever comes
+const nm = N.orderNames([{ name: ' Paper  towel ', also: ['paper towel', 'PT', 'pt', 7], supplier: 's1', itemId: 'i1' }, { name: 'paper towel', also: [] }, { name: '' }, null, { name: 'Cos', also: 'x' }]);
+ok(JSON.stringify(nm) === '[{"name":"Paper towel","also":["PT"]},{"name":"Cos","also":[]}]', 'order names: tidied, doubles and every other field dropped (' + JSON.stringify(nm) + ')');
+ok(N.orderNames(null).length === 0 && N.orderNames({}).length === 0, 'order names: nothing there is an empty list');
+ok(N.orderNames(Array.from({ length: 250 }, (_, i) => ({ name: 'n' + i, also: Array.from({ length: 20 }, (_, j) => i + '-' + j) }))).every((x, i, a) => a.length === 200 && x.also.length === 12), 'order names: at most 200, with 12 other words each');
+
 R.forEach(x => console.log(x));
 const bad = R.filter(x => x.startsWith('FAIL')).length;
 console.log(bad + ' failed of ' + R.length);

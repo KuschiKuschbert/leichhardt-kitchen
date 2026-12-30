@@ -20,7 +20,7 @@ const lantern = () => { const d = L.ymd(new Date(L.NOW)), t = hm => M.kat(d, M.h
 
 const LEFT = 'Open form not put away', LIST = 'Live list not stopped';
 // every page with a clean-up of its own, in the order a hand-over calls them
-const ALL = { LK_PREP_STANDARDS: 'reset', LK_INTELLIGENCE: 'reset', LK_PROOFREADER: 'reset', LK_DELIVERY: 'reset', LK_CLEANING: 'reset', LK_SUP: 'reset', LK_MG: 'drop', LK_FE: 'drop' };
+const ALL = { LK_PREP_STANDARDS: 'reset', LK_INTELLIGENCE: 'reset', LK_PROOFREADER: 'reset', LK_DELIVERY: 'reset', LK_CLEANING: 'reset', LK_SUP: 'reset', LK_ORDER_NAMES: 'reset', LK_MG: 'drop', LK_FE: 'drop' };
 const TYPED = {
   standards: { hash: '#/chef', field: '[data-ps-field="instruction"]', words: WORD + ' first', open: async p => {
     await p.locator('[data-p="c-group"][data-g="prep"]').click(); await L.waitFor(p, () => !!document.querySelector('[data-ps="edit"][data-id="onions"]'), null, 8000);
@@ -29,6 +29,7 @@ const TYPED = {
   // the sales reminder in the chef panel is what loads the book's own supplier list
   reminder: { hash: '#/chef', field: '[data-k="uploads-time"]', words: '10:23', open: async p => {
     await p.click('[data-p="c-group"][data-g="kitchen"]'); await p.click('[data-p="uploads-toggle"]'); await p.click('[data-p="uploads-reminder"]'); } },
+  names: { hash: '#/order-names', field: '[data-on-name]', words: WORD + ' beans' },
   delivery: { hash: '#/deliveries', field: '#dl-supplier', words: WORD + ' Foods' },
   cleaning: { hash: '#/cleaning' },
   supplier: { hash: '#/suppliers/northside', field: 'input[data-sf="qty"][data-i="t-stock"]', words: '271' },
@@ -41,6 +42,7 @@ const CASES = {
   'prep standards': { typed: 'standards', fault: breaks('LK_PREP_STANDARDS', 'reset'), form: 'Prep standards', broken: 'LK_PREP_STANDARDS' },
   'admin insights': { typed: 'prep', fault: breaks('LK_INTELLIGENCE', 'reset'), form: 'Admin insights', broken: 'LK_INTELLIGENCE' },
   'the proofreader': { typed: 'prep', fault: breaks('LK_PROOFREADER', 'reset'), form: 'Proofreader', broken: 'LK_PROOFREADER' },
+  'order names': { typed: 'names', fault: breaks('LK_ORDER_NAMES', 'reset'), form: 'Order names', broken: 'LK_ORDER_NAMES' },
   'a delivery': { typed: 'delivery', fault: breaks('LK_DELIVERY', 'reset'), form: 'Delivery', broken: 'LK_DELIVERY' },
   'a delivery, its timer': { typed: 'delivery', form: 'Delivery', fault: p => p.evaluate(words => { const was = clearTimeout; window.clearTimeout = function (x) { const at = new Error().stack; if (/deliveries\.js/.test(at) && /at leave/.test(at) && !/accessChanged|whoSync/.test(at)) throw new Error(words); return was(x); }; }, FAULT) },
   'cleaning': { typed: 'cleaning', fault: breaks('LK_CLEANING', 'reset'), form: 'Cleaning', broken: 'LK_CLEANING' },
@@ -71,12 +73,13 @@ async function enter(p, who) {
 async function prepare(b, t, store) {
   const base = F.fixture({}), main = key('config', 'main');
   const extra = Object.assign(base, { [main]: Object.assign({}, base[main], CFG), [key('functions', 'lantern')]: lantern(), [key('salesreminders', 'sam')]: { v: 1, by: 'sam', day: 0, minute: 540, enabled: true },
+    [key('ordlearned', 'beans')]: { text: 'Beans', uses: 9, dow: {}, qtys: {} },
     [key('prepStandards', 'onions')]: { sectionId: 'pans', name: 'Slice onions', aliases: ['onions'], minimum: 4, unit: 'tubs', instruction: 'Slice thin', recipe: '', archived: false, v: 1, at: L.NOW - 3600000, by: 'sam' } });
   const p = await L.open(b, t.hash, { who: 'sam', deviceMode: 'shared', extra, wait: 1400, width: t.width || 390,
     init: store ? () => { let s; Object.defineProperty(window, 'LK_SUP_STORE', { configurable: true, get: () => s, set: v => { s = Object.assign({}, v, { create() { const made = v.create.apply(v, arguments), was = made.reset; made.reset = function () { if (window.__storeBroken && /at leave/.test(new Error().stack)) throw new Error('Quokka pavlova for Sam'); return was.apply(made, arguments); }; return made; } }); } }); } : undefined });
   // the other pages too, so a page after the broken one can be seen to have its turn
   await p.evaluate(async () => { const want = [['LK_PREP_STANDARDS', 'js/prep-standards.js'], ['LK_ANALYSIS', 'js/analysis-core.js'], ['LK_INTELLIGENCE', 'js/admin-intelligence.js'], ['LK_PROOFREADER', 'js/proofreader-admin.js'], ['LK_DELIVERY', 'js/deliveries.js'], ['LK_CLEANING_SCHEDULE', 'js/cleaning-schedule.js'], ['LK_CLEANING_CORE', 'js/cleaning-core.js'],
-    ['LK_CLEANING', 'js/cleaning.js'], ['LK_SUP_CORE', 'js/supplier-core.js'], ['LK_SUP_STORE', 'js/supplier-store.js'], ['LK_SUP', 'js/suppliers.js'], ['LK_MG', 'js/manage.js'], ['LK_FE', 'js/fnedit.js']];
+    ['LK_CLEANING', 'js/cleaning.js'], ['LK_SUP_CORE', 'js/supplier-core.js'], ['LK_SUP_STORE', 'js/supplier-store.js'], ['LK_SUP', 'js/suppliers.js'], ['LK_ORDER_NAMES', 'js/order-names.js'], ['LK_MG', 'js/manage.js'], ['LK_FE', 'js/fnedit.js']];
     for (const [k, f] of want) if (!window[k]) await LK_APP.load(f); });
   if (t.open) await t.open(p);
   if (t.field) { await L.waitFor(p, s => !!document.querySelector(s), t.field, 15000); await L.reveal(p, t.field); await p.fill(t.field, t.words); await p.evaluate(() => document.activeElement.blur()); }
@@ -116,7 +119,7 @@ const out = p => p.evaluate(() => ({ who: LK_PREP.state.who || '', authed: !!LK_
       ok(!await p.evaluate(() => LK_PREP.dirtyForUpdate()), at + 'and nothing counts as unsaved for them');
       await go(p, t.hash); if (t.open) await t.open(p).catch(() => {}); await run(p, 600);
       const next = await seen(p);
-      ok(!next.includes(t.words || WORD) && (!t.field || ['standards', 'reminder'].includes(k.typed) || !!await p.$(t.field)), at + 'the page opens fresh, with nothing of the last person');
+      ok(!next.includes(t.words || WORD) && (!t.field || ['standards', 'reminder', 'names'].includes(k.typed) || !!await p.$(t.field)), at + 'the page opens fresh, with nothing of the last person');
       ok(!p.errors.some(e => /pavlova/.test(e)), at + 'no page errors ' + p.errors.join(' | ').slice(0, 500));
     } catch (e) { ok(false, at + String(e.message || e).split('\n')[0]); }
     if (p) await p.context().close();

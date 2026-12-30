@@ -58,6 +58,9 @@ const batchAt = kMins(Date.now()) >= 18 * 60 ? 16 * 60 : 21 * 60;
 const atK = (dd, m) => { const p = dd.split('-'); return Date.UTC(+p[0], p[1] - 1, +p[2]) - 10 * 3600000 + m * 60000; };
 for (let i = 0; i < 8; i++) await w(['days', y, 'items', 'n' + i], it('Night line ' + i, { addedAt: atK(y, batchAt + i) }));
 await K.collection('summary').doc('learned').set({ day: day(1), items: [], lists: { days: { [day(6)]: { m: 1250, n: 9 }, [day(7)]: { m: 1270, n: 9 }, [day(8)]: { m: 1290, n: 9 } } } });
+// the names staff see (30 Dec 2026, docs/order-names.md): anything else in the record never reaches the phones
+const namesAt = Date.now() - 1000;
+await K.collection('summary').doc('ordnames').set({ v: 1, items: [{ name: 'Plain flour', also: ['Flour'], supplier: 'secret-supplier' }], at: namesAt, by: 'hd' });
 let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fails++; };
 const out1 = run();
 ok(/Learned \d+ kitchen days/.test(out1) && !/\b0000\b/.test(out1), 'runs and prints no PIN: ' + out1.trim());
@@ -101,6 +104,7 @@ const sl = (await K.collection('summary').doc('learned').get()).data() || {}, so
 const slo = (sl.items || []).find(x => x.id === 'slice-onions') || {};
 ok(sl.day === today && slo.uses === 3 && slo.qtys && slo.qtys['2-tubs'].n === 2 && !('by' in slo), 'summary/learned: the prep items with their counts, fields the phones use only (' + JSON.stringify(slo) + ')');
 ok(so.day === today && (so.items || []).some(x => x.id === 'flour' && x.uses === 1), 'summary/ordlearned: the order items');
+ok(JSON.stringify(so.names) === '[{"name":"Plain flour","also":["Flour"]}]' && so.namesAt === namesAt, 'summary/ordlearned: the names staff see go along, names and words only (' + JSON.stringify(so.names) + ')');
 ok(/Summaries for the phones: \d+ prep items, \d+ order items/.test(out1), 'the run says how many summary items');
 ok(!(await K.collection('learned').doc('practice-thing').get()).exists, 'practice lines (tst) are not learned');
 const ls = sl.lists || {}, ly = (ls.days || {})[y] || {};
@@ -112,7 +116,11 @@ ok(/Tomorrow's list: usually from 21:10 \(4 of the last 28 nights\)/.test(out1) 
 // "__proto__" and a person "constructor", logged yesterday, are in the second run's transfer summary
 await w(['transfers', y, 'lines', 't11'], tl(1, '__proto__', { venue: 'Constructor', person: 'constructor', amount: 1, unit: 'packs' }));
 await K.collection('daily').doc(y2 + '_late').set({ day: y2, tag: 'late', sg: { ordfill: { s: 1, t: 0, d: 0, e: 1 } }, pf: {}, at: 1 });
-const out2 = run();
+await K.collection('summary').doc('ordnames').set({ v: 2, items: 'broken', at: Date.now(), by: 'hd' });
+let out2, refused = 0; try { out2 = run(); } catch (e) { refused = e.status; out2 = e.stdout; }
+const so2 = (await K.collection('summary').doc('ordlearned').get()).data() || {};
+ok(refused === 1 && JSON.stringify(so2.names) === JSON.stringify(so.names) && so2.namesAt === namesAt, 'a broken names record shows the job red and keeps the last good names');
+await K.collection('summary').doc('ordnames').delete();
 const lateUsage = ((await K.collection('summary').doc('usage').get()).data().days || {})[y2];
 ok(lateUsage && lateUsage.phones === 1 && lateUsage.sg.ordfill.e === 1, 'usage: late feedback and edited quantities are included once');
 const on2 = (await K.collection('learned').doc('slice-onions').get()).data();

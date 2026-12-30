@@ -106,7 +106,7 @@ const later = async p => (await logged(p, 'Health: Kitchen opened later')).lengt
     ['cooling', [['set', 'cooling/current', { v: 1, run: 'x', rev: 1, windowAt: 5, firstAt: 6, firstBy: 'ann', secondAt: 0, secondBy: '' }]]],
     ['cooling', [['upd', 'cooling/current', { rev: 2, secondAt: 7, secondBy: 'ann' }]]], ['cooling', [['upd', 'cooling/recorded', { run: 'x', firstAt: 7, firstBy: 'ann' }]]],
     ['prep standard', [['set', 'prepStandards/x', secret]]], ['drinks', [['set', 'drinks/x', secret]]], ['suggestion', [['set', 'learned/x', { hidden: true }, true]]],
-    ['suggestion', [['set', 'misses/x', { hidden: true }, true]]], ['supplier order tick', [['set', 'cutdone/x', { on: true }]]],
+    ['suggestion', [['set', 'misses/x', { hidden: true }, true]]], ['suggestion', [['set', 'summary/ordnames', secret]]], ['supplier order tick', [['set', 'cutdone/x', { on: true }]]],
     ['setting', [['set', 'config/main', { pingSound: 1 }, true]]], ['setting', [['set', 'config/main', { pinOpen: {} , pastEdit: {} }, true]]], ['setting', [['del', 'pingscreens/x']]],
     ['change mark', [mark]], ['change mark', [['set', 'config/admins', { mailOpened: 5 }, true]]], ['admin', [['set', 'dashwatch/main', { list: [] }]]],
     ['admin', [['upd', 'errors/x', { done: true, doneAt: 5, doneBy: 'Synthetic name' }]]],

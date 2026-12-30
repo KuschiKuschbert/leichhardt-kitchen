@@ -2,6 +2,10 @@
 
 Dated entries come first. At the start of a month, move the month before last into `docs/session-map-<yyyy-mm>.md`, word for word, as `docs/head-chef-decisions.md` does. The two sections at the end, Which note to read before you change it and Every file, stay here.
 
+## The head chef names what staff order, 30 December 2026
+
+`docs/order-names.md`: `js/order-names.js` (`#/order-names`, lazy), `js/prep.js` (`ordNamesApi()`, `ordNamed()`, `foldOrd()`), `js/app.js` (`mountOrderNames()`), `js/learn.js` (`orderNames()`), `scripts/nightly-learn.mjs`, `firestore.rules` (`summary/ordnames`, the head chef's PIN; looser, publish first), `css/app.css` (`.on-`). Tests: `tests/order-names.test.js`, `tests/order-names-fixture.js`. Proof: `tests/proofs/order-names.proof.js`.
+
 ## Add request shows the usual items as buttons, with no amounts, 30 December 2026
 
 `docs/prep-book.md`, Add request: buttons first, no amounts: `js/prep.js` (`oRegs()`, `oPick()`, `oSlotHTML()`, `oNeedSet()`, `oSheetPatch()`), `css/app.css` (`.o-slot`, `.o-chip`), `js/controls.js`, the Orders guide (`scripts/tutorials/storyboards/orders.mjs`, `js/tutorials.js`). No rules change. Tests: `tests/order-low-out.test.js`, `tests/order-learning.test.js`, a row in `tests/rules/client-shapes.test.mjs`. Proof: `tests/proofs/order-buttons.proof.js`.
@@ -1758,6 +1762,7 @@ Section prep standards, chosen 8 November 2026: `docs/prep-standards.md` records
 | `menu-survey.md` | The 120 Queensland menus behind the library (inspiration only, no prices) |
 | `js/suppliers.js`, `js/supplier-core.js`, `js/supplier-store.js` | Supplier workspace (`#/suppliers`). Lazy, for an authorised chef. `docs/supplier-workspace.md` |
 | `js/supplier-planning.js`, `js/sales-recipe-prep.js`, `js/supplier-sales-core.js`, `js/supplier-sales-report.js`, `js/supplier-portion.js` (Link from the recipe cards and Import portion map) | Lazy, supplier tools only. The optional chef planning workspace, which reported dishes use a prepared item, the portion links and sales suggestions (no reads or writes; also loaded by `js/prep.js`), and the sales file reader, which keeps only names and amounts. `docs/supplier-sales.md`. `tests/supplier-planning.test.js`, `tests/sales-recipe-*.test.js`, `tests/supplier-sales-*.test.js` |
+| `js/order-names.js` | Names staff see (`#/order-names`): the head chef's clean names for ordered items. Lazy. `docs/order-names.md` |
 | `js/deliveries.js` | Delivery received (`#/deliveries`). Lazy. `docs/delivery-received.md` |
 | `js/cleaning.js`, `js/cleaning-schedule.js` | Cleaning (`#/cleaning`), lazy API 2 workspace plus version 1 schedule drafts. Unbranded explicit imports, ordered section pack down, inline methods/checks, anchored intervals, independent recorded events and mapped Pass verification. `docs/cleaning-schedule.md`, focused Cleaning browser and rules checks |
 | `js/cleaning-core.js` | How a cleaning day reads (`LK_CLEANING_CORE`, 24 Nov 2026): due, each job's checks that day, their counts and how a finished day reads. Pure and shared with node: the Cleaning page, `cleaningDue()` in `js/prep.js` and Records' nightly count (`scripts/records-core.mjs`). Lazy, loaded with Cleaning before `js/cleaning.js`. `tests/cleaning-core.test.js` |
