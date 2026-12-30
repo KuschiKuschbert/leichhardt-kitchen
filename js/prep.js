@@ -14869,7 +14869,6 @@
      The list comes first (showing today, coming up, past notes on request). The editor opens beside it on a
      big screen and above it on a phone. Days are picked on a five week grid and every tap can be undone. */
   var NOTE_START = { off: 'Off today: ', special: 'Special: ', 'function': 'Function: ', delivery: 'Delivery: ', safety: 'Safety: ', allergen: 'Allergen alert: ' };
-  var NOTE_REMOVED = 'This ping was removed. Your words are still here. Tap Save ping to send them as a new one.';
   /* a note being written counts as unsaved once it differs from what the editor opened with (or has any text, if that is unknown) */
   function nfDirty() { var f = S.nf; if (!f || !S.nOpen) return false; return S.nfSnap ? JSON.stringify(f) !== S.nfSnap : !!f.text.trim(); }
   // an edit not changed since it opened: Save changes is off and saveNote() refuses (28 Oct 2026), since a save moves
@@ -15049,16 +15048,8 @@
       if (svRec.n === turn) { svStop('n'); S.nSaving = false; if (ok) remember(); }
       return true;
     }
-    /* Was a changed ping removed elsewhere? One server read, only on such a Save. Nothing waits for it: the save goes at
-       once, and the merge leaves a removed ping removed. Only an answer that beats the save's own is told (31 Dec 2026) */
-    var epoch = accessEpoch, removed = false;
-    if (id) fb.fs.getDocFromServer(ref).then(function (sn) { removed = !!(sn.exists() && sn.data().removed); }, function () {});
     sset(ref, data, !!id).then(function () {
       if (dropped(true)) return;
-      // only on the form that sent it, with no lock in between: the words stay there as a new ping
-      if (removed && S.nf === f && epoch === accessEpoch) {
-        svStop('n'); S.nSaving = false; f.id = ''; S.nfLast = null; S.nfSnap = ''; S.nMsg = errMsg(NOTE_REMOVED); loadNotes(true); draw(); return;
-      }
       if (noteOn(data, t) || (was && noteOn(was, t))) { markPings(); noteJust(sid, nk); }
       // Saved on the button for 1.2 s (saved as it stands, so leaving asks nothing), then the editor closes as before;
       // the list is read again straight away, as before. Anything changed since the tap keeps it open

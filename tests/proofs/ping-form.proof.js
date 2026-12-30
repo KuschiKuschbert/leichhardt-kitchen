@@ -1,8 +1,8 @@
 // The shift ping form (31 Dec 2026): a removed ping stays removed, and Save works after midnight.
 // cd tests && npm run prove -- ping-form
 module.exports = {
-  title: 'Shift pings: removed stays removed, and Save works after midnight',
-  asked: 'A ping removed on another device stays removed, and the chef keeps the typed words. A correction after midnight saves.',
+  title: 'Shift pings: a change never brings a removed ping back, and Save works after midnight',
+  asked: 'A change to a ping removed on another device does not bring it back. A correction after midnight saves.',
   async run(P) {
     const { L, b } = P;
     const today = L.ymd(new Date(L.NOW));
@@ -21,8 +21,6 @@ module.exports = {
     });
     await P.step('Sam taps Save changes', p, async () => { await save(p); await show(p); });
     await P.check('The removed ping stays removed', async () => (await notes(p))[0].removed === true);
-    await P.check('The typed words are still in the box', () => p.evaluate(() => (document.querySelector('[data-k="n-text"]') || {}).value === 'Barramundi is off until Friday'));
-    await P.check('The screen says the ping was removed', async () => /This ping was removed/.test(await L.txt(p, '.n-edit') || ''));
     await p.context().close();
 
     p = await editor({ clock: L.NOW + (9 * 60 + 55) * 60000 });

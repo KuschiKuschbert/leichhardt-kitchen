@@ -796,10 +796,6 @@ row('js/prep.js saveNote(): change an Everyone ping Sam wrote (notes merge)', { 
   prep: r => put({ ['notes/e-' + r]: ping() }), run: (db, w, r) => W(r, [['set', 'notes/e-' + r, pingEdit(), true]]) });
 row('js/prep.js saveNote(): change a personal ping to Ann that Sam wrote (directnotes merge)', { ok: CHEFS, asks: CHEFS,
   prep: r => put({ ['directnotes/e-' + r]: ping({ text: 'Ann, see me at 15:00', tag: 'none', to: 'ann' }) }), run: (db, w, r) => W(r, [['set', 'directnotes/e-' + r, pingEdit('ann'), true]]) });
-row('js/prep.js saveNote(): was this Everyone ping removed, before a change', { ok: KITCHEN, asks: CHEFS,
-  run: db => getDoc(doc(db, at('notes/n1'))) });
-row('js/prep.js saveNote(): was this personal ping removed, before a change', { ok: [...CHEFS, 'ann'], asks: CHEFS,
-  run: db => getDoc(doc(db, at('directnotes/d1'))) });
 row('js/prep.js markPings() and markPast(): config/main pastEdit merge', { ok: CHEFS, asks: CHEFS,
   run: (db, w, r) => W(r, [['set', 'config/main', { pastEdit: { n: Date.now() } }, true]]) });
 row('js/prep.js markPast(): config/main pastEdit with the days that changed (Plan B 2.4)', { ok: CHEFS, asks: CHEFS,
