@@ -15052,7 +15052,7 @@
     var epoch = accessEpoch, removed = false, acked = false;
     // removed elsewhere: the words go back in the box as a new ping, not saved yet. Never over other words typed since
     function tellRemoved() {
-      if (gone() || epoch !== accessEpoch) return;
+      if (gone()) return;
       if (S.nf !== f && nfDirty()) S.nMsg = errMsg('The ping you changed had been removed, so nobody will see it: ' + slipName(text) + '.');
       else { svStop('n'); S.nf = f; f.id = ''; S.nfLast = null; S.nfSnap = ''; S.nOpen = true; S.nMsg = errMsg(NOTE_REMOVED); }
       loadNotes(true); draw();
@@ -15081,7 +15081,8 @@
        holds or drops it (31 Dec 2026). The merge leaves a removed ping removed. No answer: the list's own copy says */
     if (id) fb.fs.getDocFromServer(ref).then(function (sn) { return !!(sn.exists() && sn.data().removed); }, function () { return !!(was && was.removed); }).then(function (r) {
       removed = r;
-      if (r && acked) tellRemoved();
+      // answered late: not across a lock, and not while a newer save of this form is out (it has its own check)
+      if (r && acked && epoch === accessEpoch && !(S.nSaving && S.nf === f)) tellRemoved();
     });
   }
   function removeNote(id) {

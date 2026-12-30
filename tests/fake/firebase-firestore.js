@@ -92,6 +92,8 @@ function refuse(kind, ref) { window.__fake.refused.push({ kind, path: key(ref.pa
 const seen = new Set();
 const cacheKey = (k, appName) => !appName || appName === '[DEFAULT]' ? k : appName + '|' + k;
 function remember(k, appName) { seen.add(cacheKey(k, appName)); }
+const heldReads = [];
+window.__fake.releaseReads = function (n) { heldReads.splice(0, n === undefined ? heldReads.length : n).forEach(f => f()); };
 window.__fake.release = function () { const h = held.splice(0); pendingKeys.clear(); h.forEach(f => f()); notify(); };
 // the held writes' answers come back as a failure instead (11 Dec 2026): 'unavailable' for one the server could not take,
 // 'permission-denied' for a refusal. The writes stay in the store (they were applied when made): read only the answer.
@@ -452,6 +454,9 @@ export function getDocFromServer(ref) {
   window.__fake.reads.push(k);
   // __fake.stall = /regex/: a read from the server that never answers, like a half-dropped connection
   if (window.__fake.stall && window.__fake.stall.test(k)) return new Promise(() => {});
+  // __fake.holdReads = /regex/: such a read waits for __fake.releaseReads(n), which answers the first n (all of them
+  // with no n) with what the server holds by then
+  if (window.__fake.holdReads && window.__fake.holdReads.test(k)) return new Promise(res => heldReads.push(() => res(result(ref))));
   if (window.__fake.mode === 'hold' || window.__fake.mode === 'fail' || cold(ref) || readFails(ref)) return Promise.reject({ code: 'unavailable' });
   if (spent(ref)) return SPENT();
   if (readRefused(ref)) return refuse('server', ref);

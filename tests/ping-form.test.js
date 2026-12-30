@@ -75,6 +75,54 @@ async function save(p) { await p.click('[data-p="n-save"]', { timeout: 3000 }).c
   ok((await form(p)).words === 'New words', 'after Saved would have closed: the words are still in the box');
   await p.context().close();
 
+  // the check answers late. Each case: Save changes with the check held, the ping removed elsewhere
+  const n1 = fsKey(['notes', 'n1']);
+  const late = async o => {
+    const q = await editor(b, Object.assign({ extra: { [n1]: ping({ until: '2027-01-05' }) } }, o));
+    await q.click('[data-p="n-edit"]'); await L.settle(q, 200);
+    await q.fill('[data-k="n-text"]', 'New words');
+    await q.evaluate(k => { window.__fake.holdReads = /notes\/n1$/; window.__fake.write(k, Object.assign({}, window.__fake.dump()[k], { removed: true })); }, n1);
+    return q;
+  };
+  const run = async (q, ms) => { await q.clock.runFor(ms || 600); await L.settle(q, 500); };
+  const btn = q => q.evaluate(() => { const e = document.querySelector('[data-p="n-save"]'); return e ? e.textContent.trim() + (e.disabled ? ' (off)' : '') : 'no form'; });
+  const told = async q => /This ping was removed\./.test((await form(q)).msg);
+
+  p = await late();
+  await save(p); await run(p, 3000);
+  await p.evaluate(() => window.__fake.releaseReads()); await run(p);
+  ok((await form(p)).words === 'New words' && await told(p), 'answer after the form closed: the words come back and the chef is told (' + await btn(p) + ')');
+  ok(p.errors.length === 0, 'late answer: no page errors ' + p.errors.join(' | '));
+  await p.context().close();
+
+  p = await late();
+  await save(p);
+  await p.fill('[data-k="n-text"]', 'Newer words');
+  await p.evaluate(() => { window.__fake.mode = 'hold'; });
+  await save(p);
+  await p.evaluate(() => { window.__fake.mode = 'ok'; window.__fake.releaseReads(1); }); await run(p);
+  await p.evaluate(() => window.__fake.release()); await run(p);
+  await p.evaluate(() => window.__fake.releaseReads()); await run(p);
+  ok(!/Saving/.test(await btn(p)) && (await form(p)).words === 'Newer words' && await told(p), 'first answer while a second save is out: not stuck on Saving, told by the second (' + await btn(p) + ')');
+  await save(p);
+  ok((await docs(p, 'notes')).some(d => d.id !== 'n1' && d.text === 'Newer words'), 'and Save sends the words as a new ping');
+  ok(p.errors.length === 0, 'second save: no page errors ' + p.errors.join(' | '));
+  await p.context().close();
+
+  // removed, the write still out, a lock, the same chef back, then the write's answer
+  p = await late({ deviceMode: 'shared' });
+  await p.evaluate(() => { window.__fake.mode = 'hold'; });
+  await p.click('[data-p="n-save"]'); await run(p);
+  await p.evaluate(() => { window.__fake.mode = 'ok'; window.__fake.releaseReads(); }); await run(p);
+  await p.evaluate(() => window.LK_PREP.nightLock()); await run(p);
+  await p.fill('#pf1', '1111'); await run(p, 3000);
+  await p.evaluate(() => window.__fake.release()); await run(p, 3000);
+  await p.evaluate(() => { location.hash = '#/prep'; }); await run(p);
+  if (!await p.$('.n-edit')) { await L.chef(p, 'pings'); await run(p); }
+  ok(!/Saving/.test(await btn(p)) && (await form(p)).words === 'New words' && await told(p), 'lock and back before the answer: the words are there, told, not on Saving (' + await btn(p) + ', ' + (await form(p)).words + ')');
+  ok(p.errors.length === 0, 'lock: no page errors ' + p.errors.join(' | '));
+  await p.context().close();
+
   // saved at 23:55, corrected, then Save tapped after midnight
   p = await editor(b, { clock: LATE });
   await p.click('[data-p="n-new"]'); await p.fill('[data-k="n-text"]', 'Fryer two is out'); await save(p);
