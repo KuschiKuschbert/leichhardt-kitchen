@@ -14210,7 +14210,7 @@
       var last = S.nfLast;
       if (last && readAt >= last.at) {
         var kept = S.notes.filter(function (n) { return n.id === last.id; })[0];
-        if (kept && kept.removed) S.nfLast = null;
+        if (kept && kept.removed) { S.nfLast = null; if (S.nf === last.form && nfDirty()) S.nMsg = errMsg(NOTE_REMOVED); }
       }
       S.notesFor = today; S.notesAt = Date.now(); S.notesRead = readAt; S.notesBusy = false; S.notesErr = false;
       if (personalFailed) { S.notesAt = Date.now() - NOTE_STALE + 5 * 60000; retrySoon('notes', function () { loadNotes(true); }); } else retryDone('notes');
@@ -14869,6 +14869,7 @@
      The list comes first (showing today, coming up, past notes on request). The editor opens beside it on a
      big screen and above it on a phone. Days are picked on a five week grid and every tap can be undone. */
   var NOTE_START = { off: 'Off today: ', special: 'Special: ', 'function': 'Function: ', delivery: 'Delivery: ', safety: 'Safety: ', allergen: 'Allergen alert: ' };
+  var NOTE_REMOVED = 'This ping was removed. Your words are still here. Tap Save ping to send them as a new one.';
   /* a note being written counts as unsaved once it differs from what the editor opened with (or has any text, if that is unknown) */
   function nfDirty() { var f = S.nf; if (!f || !S.nOpen) return false; return S.nfSnap ? JSON.stringify(f) !== S.nfSnap : !!f.text.trim(); }
   // an edit not changed since it opened: Save changes is off and saveNote() refuses (28 Oct 2026), since a save moves
@@ -14991,7 +14992,7 @@
       '<div class="n-schedule-fields" id="n-schedule-fields"' + (S.nScheduleOpen ? '' : ' hidden') + '>' +
       '<div class="field"><span class="label">Choose a day or range</span><div class="nt-chips"><button type="button" class="chip" data-p="n-mode" data-v="one" aria-pressed="' + single + '">One day</button><button type="button" class="chip" data-p="n-mode" data-v="run" aria-pressed="' + !single + '">Several days</button></div>' +
       '<span class="hint">' + (single ? 'Tap a day to schedule the ping ahead of time.' : 'Tap the first day, then the last day. Tap the last day again to take it back.') + '</span>' + dayGridHTML(f) +
-      '<details class="n-more"' + (f.start > shift(t, 34) || (f.until && f.until > shift(t, 34)) ? ' open' : '') + '><summary>A date further ahead</summary><div class="nt-dates"><label class="nt-dl">From<input type="date" class="p-dateinput" data-k="n-start" value="' + esc(f.start) + '"' + (f.id ? '' : ' min="' + t + '"') + '></label><label class="nt-dl">Until (optional)<input type="date" class="p-dateinput" data-k="n-until" value="' + esc(f.until) + '"' + (f.start ? ' min="' + esc(f.start) + '"' : '') + '></label></div></details></div>' +
+      '<details class="n-more"' + (f.start > shift(t, 34) || (f.until && f.until > shift(t, 34)) ? ' open' : '') + '><summary>A date further ahead</summary><div class="nt-dates"><label class="nt-dl">From<input type="date" class="p-dateinput" data-k="n-start" value="' + esc(f.start) + '"></label><label class="nt-dl">Until (optional)<input type="date" class="p-dateinput" data-k="n-until" value="' + esc(f.until) + '"' + (f.start ? ' min="' + esc(f.start) + '"' : '') + '></label></div></details></div>' +
       '<div class="field"><span class="label">Repeat every week on (optional)</span><div class="nt-chips" role="group" aria-label="Weekdays">' + dows + (f.dows.length ? '<button type="button" class="chip" data-p="n-dowclr">Clear weekdays</button>' : '') + '</div><span class="hint">With weekdays picked and no last day, the ping comes back every week until you remove it.</span></div>' +
       '<div class="field"><label class="label" for="n-tm">Pop up at (optional)</label><div class="nt-chips"><input id="n-tm" type="time" class="p-dateinput" data-k="n-tm" value="' + esc(f.tm || '') + '">' + (f.tm ? '<button type="button" class="chip" data-p="n-tmclr">No set time</button>' : '') + '</div><span class="hint">The default is 10:30. Pings stay on screen for 30 minutes. A ping saved for today after its set time pops up straight away.</span></div>' +
       '<div class="field"><span class="label">How it will look</span><div id="n-prev" class="n-prev">' + draftPreviewHTML(f) + '</div></div><p class="hint">A recipe name links to its card.</p>' +
@@ -15022,8 +15023,12 @@
     if (!re.test(start || '') || !re.test(until)) { S.nMsg = errMsg('Pick the first day.'); S.nScheduleOpen = true; draw(); return; }
     if (until < start) { S.nMsg = errMsg('The last day cannot be before the first day.'); S.nScheduleOpen = true; draw(); return; }
     if (f.tm && nfTm(f) == null) { S.nMsg = errMsg('Pick a time, or tap No set time.'); S.nScheduleOpen = true; draw(); return; }
+    // a new ping for days already gone would never show. One being changed keeps its days
+    if (!id && until < dayNow()) { S.nMsg = errMsg('That day has passed. Pick today or a later day.'); S.nScheduleOpen = true; draw(); return; }
     // tm is always written (null for no set time), so an edit that takes the time away clears it
-    var data = { text: text.slice(0, 400), tag: f.tag, start: start, until: until, dows: f.dows.slice().sort(), tm: nfTm(f), removed: false, upd: now() };
+    var data = { text: text.slice(0, 400), tag: f.tag, start: start, until: until, dows: f.dows.slice().sort(), tm: nfTm(f), upd: now() };
+    // removed is only sent for a new ping: the merge of a change never brings a removed ping back
+    if (!id) data.removed = false;
     // author is who wrote the ping and never changes; by is who saved it last (the rules need by to be the writer)
     if (!id) { data.at = now(); data.author = S.who || ''; }
     if (f.to) data.to = f.to;
@@ -15044,7 +15049,7 @@
       if (svRec.n === turn) { svStop('n'); S.nSaving = false; if (ok) remember(); }
       return true;
     }
-    sset(ref, data, !!id).then(function () {
+    function write() { sset(ref, data, !!id).then(function () {
       if (dropped(true)) return;
       if (noteOn(data, t) || (was && noteOn(was, t))) { markPings(); noteJust(sid, nk); }
       // Saved on the button for 1.2 s (saved as it stands, so leaving asks nothing), then the editor closes as before;
@@ -15061,6 +15066,18 @@
       if (dropped()) return;
       S.nSaving = false; S.nMsg = errMsg(e && e.code === 'permission-denied' ? 'Not saved. Only the head chef and the sous chefs write pings. If you are one, sign in again with your PIN.' : 'Could not save. Check the connection and try again.');
       svFail('n', S.nf === f && S.nOpen, function () { S.nMsg = ''; }); draw();
+    }); }
+    if (!id) { write(); return; }
+    /* A change to a ping first asks the server whether it was removed elsewhere: one read, only on such a Save. No
+       answer (weak signal): the change goes as before, and a removed ping still stays removed */
+    var late, asked = Promise.race([fb.fs.getDocFromServer(ref), new Promise(function (resolve, reject) { late = setTimeout(reject, 6000); })]).finally(function () { clearTimeout(late); });
+    asked.then(function (sn) { return !!(sn.exists() && sn.data().removed); }, function () { return false; }).then(function (removed) {
+      if (dropped()) return;
+      if (!removed) { write(); return; }
+      svStop('n'); S.nSaving = false;
+      // the words stay as a new ping, not saved yet
+      if (S.nf === f) { f.id = ''; S.nfLast = null; S.nMsg = errMsg(NOTE_REMOVED); }
+      loadNotes(true); draw();
     });
   }
   function removeNote(id) {
