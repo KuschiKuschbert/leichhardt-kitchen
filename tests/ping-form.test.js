@@ -36,6 +36,19 @@ async function save(p) { await p.click('[data-p="n-save"]', { timeout: 3000 }).c
     await p.context().close();
   }
 
+  // no answer to the removed check (weak signal): a change still saves, and a removed ping still stays removed
+  for (const gone of [false, true]) {
+    p = await editor(b, { extra: { [fsKey(['notes', 'n1'])]: ping() } });
+    await p.click('[data-p="n-edit"]'); await L.settle(p, 200);
+    await p.fill('[data-k="n-text"]', 'New words');
+    await p.evaluate(k => { window.__fake.failReads = /notes\/n1$/; if (k) window.__fake.write(k, Object.assign({}, window.__fake.dump()[k], { removed: true })); }, gone ? fsKey(['notes', 'n1']) : '');
+    await save(p);
+    const one = (await docs(p, 'notes'))[0];
+    ok(one.text === 'New words' && one.removed === gone, 'no answer to the check, ' + (gone ? 'removed elsewhere: it stays removed' : 'not removed: the change saves') + ' (' + one.text + ', ' + one.removed + ')');
+    ok(p.errors.length === 0, 'no answer: no page errors ' + p.errors.join(' | '));
+    await p.context().close();
+  }
+
   // saved at 23:55, corrected, then Save tapped after midnight
   p = await editor(b, { clock: LATE });
   await p.click('[data-p="n-new"]'); await p.fill('[data-k="n-text"]', 'Fryer two is out'); await save(p);
