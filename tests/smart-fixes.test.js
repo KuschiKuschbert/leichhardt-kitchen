@@ -27,8 +27,8 @@ const csv = async (p, sel) => { const pending = p.waitForEvent('download'); awai
   ok(await orderLines(p, 'Milk') === 2, 'orders: Add anyway adds it');
   await p.fill('#o-text', 'Milk bun'); await p.click('.o-sheet .nb-addbtn'); await L.settle(p, 300);
   ok(await orderLines(p, 'Milk bun') === 1, 'orders: Milk bun is its own item and is added');
-  await p.fill('#o-text', 'Brioche buns'); await p.fill('#o-qty', '10 packs'); await p.click('.o-sheet .nb-addbtn'); await L.settle(p, 300);
-  ok(await orderLines(p, 'Brioche buns') === 2, 'orders: the same item with a different amount is added');
+  await p.fill('#o-text', 'Brioche buns'); await p.click('.o-sheet .nb-addbtn'); await L.settle(p, 300);
+  ok(await orderLines(p, 'Brioche buns') === 1, 'orders: an item already on the list with an amount is not added again');
   ok(p.errors.length === 0, 'orders: no page errors ' + p.errors.join(' | '));
   await p.context().close();
 

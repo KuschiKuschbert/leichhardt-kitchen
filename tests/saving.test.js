@@ -66,10 +66,9 @@ const { R, ok } = L.results(), { txt } = L;
   p = await L.open(b, '#/orders', { wait: 1500 });
   await p.evaluate(() => { window.__fake.mode = 'fail'; });
   await p.fill('#o-text', 'Cream');
-  await p.fill('#o-qty', '4 L');
   await p.press('#o-text', 'Enter');
   await L.settle(p, 400);
-  ok(await p.inputValue('#o-text') === 'Cream' && await p.inputValue('#o-qty') === '4 L', 'orders: failed line goes back in the box');
+  ok(await p.inputValue('#o-text') === 'Cream', 'orders: failed line goes back in the box');
   await p.context().close();
 
   // waste: no answer and no signal to look, so it may be there. It is named and stays out of the form (23 Dec 2026, #1211):

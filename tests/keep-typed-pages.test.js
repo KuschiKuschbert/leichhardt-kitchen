@@ -40,17 +40,16 @@ const rvBo = { [fsKey(['waste', today])]: { avoidable: 'Over-portioned chips', c
     p = await L.open(b, '#/orders', { who: 'ann', extra: hist, wait: 1500 });
     await L.waitFor(p, () => !!document.querySelector('[data-p="o-write"]'), null, 8000); await L.oLog(p);   // the regulars are in the Add a line sheet
     await L.waitFor(p, () => !!document.querySelector('[data-p="oreg"]'), null, 8000);
-    await p.fill('#o-text', 'Lemons');
-    await p.fill('#o-qty', '2 kg');
+    await p.fill('#o-text', 'L');
     await p.click('[data-p="oreg"]'); await L.settle(p, 400);
-    const box = await S(p, () => ({ t: document.querySelector('#o-text').value, q: document.querySelector('#o-qty').value, st: window.LK_PREP.state.otext }));
+    const box = await S(p, () => ({ t: document.querySelector('#o-text').value, st: window.LK_PREP.state.otext }));
     const lines = Object.entries(await store(p)).filter(([k, v]) => k.indexOf(fsKey(['orders', today, 'lines'])) === 0 && v && !v.deleted).map(([, v]) => v.text + ' ' + v.qty);
-    ok(/^Cream\b/.test(await txt(p, '.o-sheet .just-l:last-child .just-n') || '') && lines.indexOf('Cream 2 L') >= 0 && lines.indexOf('Lemons 2 kg') < 0, 'regular: Cream goes on with its usual amount, Lemons is not saved yet (' + JSON.stringify(lines) + ')');
-    ok(box.t === 'Lemons' && box.q === '2 kg' && box.st === 'Lemons', 'regular: the half-typed Lemons and 2 kg stay in the boxes (' + JSON.stringify(box) + ')');
+    ok(/^Cream\b/.test(await txt(p, '.o-sheet .just-l:last-child .just-n') || '') && lines.indexOf('Cream ') >= 0 && lines.indexOf('Lemons ') < 0, 'regular: Cream goes on, Lemons is not saved yet (' + JSON.stringify(lines) + ')');
+    ok(box.t === 'L' && box.st === 'L', 'regular: the letter typed stays in the box (' + JSON.stringify(box) + ')');
     ok(await asks(p), 'regular: Lemons still typed, a reload asks first');
-    await p.press('#o-text', 'Enter'); await L.settle(p, 500);
+    await p.fill('#o-text', 'Lemons'); await p.press('#o-text', 'Enter'); await L.settle(p, 500);
     const after = Object.values(await store(p)).filter(v => v && v.text === 'Lemons' && !v.deleted);
-    ok(after.length === 1 && after[0].qty === '2 kg', 'regular: Add then saves Lemons with its 2 kg (' + JSON.stringify(after.map(v => v.qty)) + ')');
+    ok(after.length === 1, 'regular: Add then saves Lemons (' + JSON.stringify(after.map(v => v.qty)) + ')');
     ok(!(await asks(p)), 'regular: the boxes empty again, a reload does not ask');
     ok(p.errors.length === 0, 'regular: no page errors ' + p.errors.join(' | '));
     await p.context().close();
@@ -64,10 +63,10 @@ const rvBo = { [fsKey(['waste', today])]: { avoidable: 'Over-portioned chips', c
       await L.waitFor(p, () => !!document.querySelector('[data-p="o-write"]'), null, 8000); await L.oLog(p);   // the regulars are in the Add a line sheet
       await L.waitFor(p, () => !!document.querySelector('[data-p="oreg"]'), null, 8000);
       await p.fill('#o-text', typed);
-      await p.click('[data-p="oreg"]'); await L.settle(p, 400);
+      await p.click('.o-sheet [data-p="osugg"][data-t="Cream"]'); await L.settle(p, 400);   // typing shows its match in the same place
       ok(await p.inputValue('#o-text') === '' && !(await asks(p)), 'regular ' + typed + ': tapped over "' + typed + '", the box empties and a reload does not ask');
       await p.press('#o-text', 'Enter'); await L.settle(p, 500);
-      ok(JSON.stringify(await creams(p)) === JSON.stringify(['Cream|2 L']), 'regular ' + typed + ': Enter then adds nothing more: one Cream line (' + JSON.stringify(await creams(p)) + ')');
+      ok(JSON.stringify(await creams(p)) === JSON.stringify(['Cream|']), 'regular ' + typed + ': Enter then adds nothing more: one Cream line (' + JSON.stringify(await creams(p)) + ')');
       await p.context().close();
     });
   }
@@ -78,7 +77,7 @@ const rvBo = { [fsKey(['waste', today])]: { avoidable: 'Over-portioned chips', c
     await L.waitFor(p, () => !!document.querySelector('[data-p="oreg"]'), null, 8000);
     await S(p, () => { window.__fake.mode = 'fail'; });
     await p.click('[data-p="oreg"]'); await L.settle(p, 800);
-    ok(await p.inputValue('#o-text') === '' && await p.inputValue('#o-qty') === '', 'regular refused: the boxes stay empty');
+    ok(await p.inputValue('#o-text') === '', 'regular refused: the box stays empty');
     await p.context().close();
   });
 

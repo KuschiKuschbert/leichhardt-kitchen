@@ -1,6 +1,8 @@
 # Clean order names and quicker buttons on Orders: council study
 
-30 December 2026. **Status: the council's advice, for the head chef to decide. Nothing in the app has changed.**
+30 December 2026. **Status: the mix is approved, without amounts or units (owner, 30 December 2026). Step 1, the buttons, is built. Step 2, the naming page, is approved and comes next.**
+
+The pictures below were drawn before that answer and still show amounts. The built sheet has none: staff say what is needed, the head chef decides how much.
 
 The owner asked whether the order list should have quick buttons in clean language, made from the supplier list, so staff do not write everything by hand. They agreed that staff may see a clean name, unit and group for supplier items, and that only the head chef sets the names, and asked for the council and designs first.
 

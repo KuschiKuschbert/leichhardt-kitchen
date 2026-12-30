@@ -248,7 +248,6 @@ const slowHead = (p, ms) => p.context().route(u => u.href === L.BASE + 'index.ht
     await p.context().setOffline(true);
     await hold(p);
     await p.fill('#o-text', 'Cream');
-    await p.fill('#o-qty', '4 L');
     await p.press('#o-text', 'Enter');
     await L.waitFor(p, () => !!document.querySelector('.nb-unsent'), null, 3000).catch(() => {});
     ok(await unsent(p, 'Cream') === 'shown', 'orders at 390: the waiting line shows Not sent (' + await unsent(p, 'Cream') + ')');
@@ -317,7 +316,6 @@ const slowHead = (p, ms) => p.context().route(u => u.href === L.BASE + 'index.ht
     await L.settle(p, 700);
     ok(await p.evaluate(() => window.LK_PREP.state.ordState) === 'offline', 'orders first opened with no signal: not loaded yet, not empty');
     await p.fill('#o-text', 'Lemons');
-    await p.fill('#o-qty', '2 kg');
     await p.press('#o-text', 'Enter');
     await L.waitFor(p, () => !!document.querySelector('.nb-unsent'), null, 3000).catch(() => {});
     const t = await txt(p, '#prep-root') || '';
@@ -341,7 +339,7 @@ const slowHead = (p, ms) => p.context().route(u => u.href === L.BASE + 'index.ht
   // offline here, so the strip stays up and only the row patch can take the mark away.
   const addLine = {
     '#/prep': async p => { await p.fill('#p-text', 'Zest limes'); await p.press('#p-text', 'Enter'); return 'Zest limes'; },
-    '#/orders': async p => { await p.fill('#o-text', 'Limes'); await p.fill('#o-qty', '1 kg'); await p.press('#o-text', 'Enter'); return 'Limes'; },
+    '#/orders': async p => { await p.fill('#o-text', 'Limes'); await p.press('#o-text', 'Enter'); return 'Limes'; },
     '#/waste': async p => {
       await L.wLog(p);
       await p.fill('#w-text', 'Bread'); await p.fill('#w-amt', '2');

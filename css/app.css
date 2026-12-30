@@ -4347,6 +4347,20 @@ span.ux-inline-pair { width: var(--ux-pair-width); }
 .just-u { flex: none; min-height: 44px; padding: 0 1rem; }
 .just-l.is-undone .just-n { color: var(--faint); text-decoration: line-through; }
 .just-gone { flex: none; font-weight: 600; color: var(--faint); }
+/* Add request, buttons first (30 Dec 2026, docs/order-quick-names-options/brief.md): every button shows, wrapped, and is
+   wide enough for its own "on the list", so none moves when one is tapped. The added line's room is always there. */
+.o-slot { box-sizing: border-box; min-height: 116px; margin: .35rem 0 .25rem; padding: .35rem .75rem .7rem; border-radius: var(--r-act); background: var(--beige); }
+.o-slot .just-r { margin: 0; padding: 0; border: 0; background: none; }
+.o-slot .hint { margin: .5rem 0 0; }
+.o-slot .seg { margin-top: .1rem; }
+.o-slot .o-no { box-sizing: border-box; min-height: 48px; margin: 0; padding: .2rem 0 .3rem; font-size: .875rem; font-weight: 600; line-height: 1.35; color: var(--accent-ink); }
+.o-sheet .nb-add-row { flex-wrap: nowrap; }
+.o-sheet .nb-add-row .nb-in-text { flex: 1 1 0; min-width: 0; }
+.o-sheet .w-often { margin: .5rem 0; }
+.o-sheet .w-often .nb-ql { align-self: flex-start; }
+.o-sheet .nb-sugg, .o-sheet .chiprow { flex-wrap: wrap; overflow: visible; -webkit-mask-image: none; mask-image: none; }
+.o-chip { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; min-width: 7rem; max-width: 100%; height: auto; min-height: 44px; padding-top: 0; padding-bottom: 0; line-height: 1.15; }
+.o-st { font-size: .75rem; font-weight: 600; color: var(--ink-2, var(--ink)); }
 .cut-done { margin: .5rem 0 0; font-weight: 600; color: var(--ink); }
 .sv-line.p-err, .sv-slow { display: block; margin: 0; }
 .sv-slow { font-size: .875rem; font-weight: 600; color: var(--ink); }

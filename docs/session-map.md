@@ -2,9 +2,13 @@
 
 Dated entries come first. At the start of a month, move the month before last into `docs/session-map-<yyyy-mm>.md`, word for word, as `docs/head-chef-decisions.md` does. The two sections at the end, Which note to read before you change it and Every file, stay here.
 
+## Add request shows the usual items as buttons, with no amounts, 30 December 2026
+
+`docs/prep-book.md`, Add request: buttons first, no amounts: `js/prep.js` (`oRegs()`, `oPick()`, `oSlotHTML()`, `oNeedSet()`, `oSheetPatch()`), `css/app.css` (`.o-slot`, `.o-chip`), `js/controls.js`, the Orders guide (`scripts/tutorials/storyboards/orders.mjs`, `js/tutorials.js`). No rules change. Tests: `tests/order-low-out.test.js`, `tests/order-learning.test.js`, a row in `tests/rules/client-shapes.test.mjs`. Proof: `tests/proofs/order-buttons.proof.js`.
+
 ## Clean order names and quicker order buttons: council study, 30 December 2026
 
-The owner asked for quick order buttons in clean words from the supplier list. Round 1: Build smaller, 5 of 5, without Browse items. Round 2: A 52, B 43, C 43 of 70. The lead recommends a mix, buttons first, clean names second. The head chef decides. Nothing in the app changed.
+The owner asked for quick order buttons in clean words from the supplier list. Round 1: Build smaller, 5 of 5, without Browse items. Round 2: A 52, B 43, C 43 of 70. The lead recommends a mix, buttons first, clean names second. Approved by the owner without amounts or units; the entry above is step 1.
 
 Files: `docs/order-quick-names-options/` ([brief](order-quick-names-options/brief.md), packets, reviews, previews and their scripts), `docs/reading-map.md`.
 

@@ -161,13 +161,13 @@ async function captureCopy(p) {
   ok(!(await L.overflow(p)) && p.errors.length === 0, 'exact empty-unit history journey fits a phone without page errors ' + p.errors.join(' | '));
   await p.context().close();
 
-  // The existing staff free-text order list continues accepting a plain number independently of supplier sheets.
+  // The staff order list asks for no amount (30 Dec 2026); a number typed with the words stays in the words.
   p = await L.open(b, '#/orders', { who: 'ann', extra: F.fixture(), wait: 1500 });
-  await p.fill('#o-text', 'TEST plain number request'); await p.fill('#o-qty', '3');
+  await p.fill('#o-text', 'TEST plain number request 3');
   await p.click('[data-p-form="oadd"] .nb-addbtn');
-  await L.waitFor(p, () => Object.values(window.__fake.dump()).some(x => x.text === 'TEST plain number request' && x.qty === '3'), null, 10000);
-  const request = Object.values(await dump(p)).find(x => x.text === 'TEST plain number request' && x.qty === '3');
-  ok(request.qn === 3 && request.qu === '', 'general order requests still retain plain-number quantities without guessed units');
+  await L.waitFor(p, () => Object.values(window.__fake.dump()).some(x => x.text === 'TEST plain number request 3'), null, 10000);
+  const request = Object.values(await dump(p)).find(x => x.text === 'TEST plain number request 3');
+  ok(request.qty === '' && !('qn' in request), 'general order requests keep a typed number in the words, never guessed into an amount');
   ok(p.errors.length === 0, 'staff numeric order request: no page errors ' + p.errors.join(' | '));
   await p.context().close();
 

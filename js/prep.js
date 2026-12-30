@@ -186,7 +186,7 @@
     items: [], itemsState: 'idle', showRemoved: false,
     section: '', text: '', qty: '', recipeSearch: '', recipeOpen: false, recipeAll: false, tab: '',
     authed: false, tok: '', pinStep: '', pinOff: false, pinData: null, pf1: '', pf2: '', pinMsg: '',
-    sections: [], activity: [], hideDone: false, rolledFor: '', learned: [], pickedText: '', staffOpen: false, exporting: '', moving: false, moveMsg: '', newPin: '', atab: startTab(), ordDate: dayNow(), ordLines: [], ordState: 'idle', otext: '', oqty: '', oneed: '', ordAll: [], ordAllAt: 0, ordBusy: false, osugg: [],
+    sections: [], activity: [], hideDone: false, rolledFor: '', learned: [], pickedText: '', staffOpen: false, exporting: '', moving: false, moveMsg: '', newPin: '', atab: startTab(), ordDate: dayNow(), ordLines: [], ordState: 'idle', otext: '', oSel: '', oNeedNo: null, ordAll: [], ordAllAt: 0, ordBusy: false, osugg: [],
     retryAt: {}, wDate: dayNow(), wLines: [], wState: 'idle', rvDate: '', wReview: null, wReviewFor: '', wLog: false, wRv: false, wAgain: {}, xLog: false, pLog: false, oLog: false, oDoneOpen: false, oCutOpen: false, oCutMore: false, oCutLead: '', startN: {}, wf: { text: '', amt: '', unit: 'kg', reason: '', sec: '', act: '' }, wSum: null, wsugg: [], wNote: null, wNoteFor: '', wStats: null, xDate: dayNow(), xLines: [], xState: 'idle', xf: xBlank(), xSum: null, xsugg: [], xStats: null, misses: null, heat: 'w', hist: {}, notes: null, notesFor: '', notesAt: 0, notesBusy: false, notesOpen: false, nf: null, nMsg: '', nSaving: false,
     mins: null, minsFor: '', minsAt: 0, minsBusy: false, mmine: {}, msigns: {}, mSel: '', mf: null, mMsg: '', mSaving: false, mSigning: '', minOpen: false, mErr: '',
     guides: null, guidesFor: '', guidesAt: 0, gBusy: false, gRetry: 0, gq: '', gcat: 'all', gSel: '', gf: null, gfSnap: '', gMsg: '',
@@ -735,6 +735,8 @@
   function justDrop(ids) {
     var gone = [].concat(ids), on = function (act) { return !!act && gone.indexOf(act.line) >= 0; };
     justList = justList.filter(function (x) { return gone.indexOf(x.id) < 0; });
+    // the Add request sheet goes back to the line added before it
+    if (gone.indexOf(S.oSel) >= 0) S.oSel = (justList.filter(function (x) { return x.pg === 'o' && x.t >= justOpenAt && !x.undone; }).pop() || {}).id || '';
     gone.forEach(function (id) { delete justAt[id]; delete flashAt[id]; });
     if (on(S.toastAct) || S.toast && gone.indexOf(S.toastLine) >= 0) { clearTimeout(toastTimer); S.toast = ''; S.toastAct = null; }
     if (S.toastOld && on(S.toastOld.act)) { clearTimeout(toastOldTimer); S.toastOld = null; }
@@ -2427,7 +2429,7 @@
      After the 10 minute lock, the prep list, orders and wastage still show. A tap that writes (tick, add, urgent, order,
      log waste) asks "Who are you?" first, then does that same thing once the PIN is right, so nobody taps twice. What was
      typed in the add boxes stays. Reading needs only the kitchen PIN, as before; every write still needs a person's PIN. */
-  var GUEST_WRITES = { oreg: 1, tick: 1, urgent: 1, del: 1, restore: 1, 'add-recipe': 1, quick: 1, fnneed: 1, 'toast-act': 1, ogroup: 1, otick: 1, odel: 1, orestore: 1, wdel: 1, wrestore: 1, wreview: 1, 'tr-del': 1, 'tr-restore': 1, 'tr-return': 1, 'tr-return-all': 1, 'tr-unreturn': 1 };
+  var GUEST_WRITES = { oreg: 1, osugg: 1, oneed: 1, tick: 1, urgent: 1, del: 1, restore: 1, 'add-recipe': 1, quick: 1, fnneed: 1, 'toast-act': 1, ogroup: 1, otick: 1, odel: 1, orestore: 1, wdel: 1, wrestore: 1, wreview: 1, 'tr-del': 1, 'tr-restore': 1, 'tr-return': 1, 'tr-return-all': 1, 'tr-unreturn': 1 };
   function guest() { return false; }
   function guestAsk(pend) { S.pending = pend; S.picking = true; S.who = ''; draw(); window.scrollTo(0, 0); }
   function guestSel(el) {
@@ -2827,7 +2829,7 @@
     S.ctab = 'dashboard'; S.cgLast = {}; S.cDate = ''; chefHistoryClear(); fdLast = [];
     S.mSigning = S.mErr = ''; prepTickFaults.clear(); accessEpoch++; digestMem = null;   // the day digests read for the person before
     stopLive(); putAway('Cooling', function () { if (coolingController) coolingController.stop(); }, function () { coolingController = null; }); clearPrivateCache();
-    S.text = S.qty = S.otext = S.oqty = ''; S.wf = { text: '', amt: '', unit: 'kg', reason: '', sec: '', act: '' }; S.xf = xBlank();
+    S.text = S.qty = S.otext = ''; S.wf = { text: '', amt: '', unit: 'kg', reason: '', sec: '', act: '' }; S.xf = xBlank();
     if (mlf) mlf.text = '';
     S.config = null; S.configFull = false; S.configState = 'idle'; S.past = []; S.pastFor = ''; S.week = null; S.ordHist = []; S.ordHistFor = ''; S.wSum = S.xSum = S.wStats = S.xStats = S.wNote = null;
     // the next person's reads go for them straight away, not after this person's failed read (28 Oct 2026: every wait
@@ -4076,7 +4078,7 @@
     return kitSecs().find(function (s) { return s.id === sectionId; }) || null;
   }
   function nightBookDirty(book) {
-    if (book === 'orders') return !!(S.otext.trim() || S.oqty.trim() || S.oneed);
+    if (book === 'orders') return !!S.otext.trim();
     if (book === 'prep') return !!(S.text.trim() || S.qty.trim() || S.recipeOpen);
     return !!(S.wf.text.trim() || String(S.wf.amt).trim() || S.wf.reason || S.wf.act.trim());
   }
@@ -5479,12 +5481,12 @@
      Orders, the units as chips, like Wastage and Transfers. The box still reads "2 tubs" typed. A chip puts its unit
      after the number in the box ("2" becomes "2 tubs", "2 kg" becomes "2 tubs") and lights while the box says that
      unit; with no number yet the unit goes in with the cursor before it, so the number is typed next. */
-  var P_UNITS = ['tubs', 'L', 'kg', 'batch', 'portions'], O_UNITS = ['L', 'kg', 'box', 'packs', 'bunches'];
+  var P_UNITS = ['tubs', 'L', 'kg', 'batch', 'portions'];
   function unitKey(u) { return String(u || '').trim().toLowerCase().replace(/(es|s)$/, ''); }
   function qtySplit(q) { var m = /^\s*([\d.,\/\u00bc-\u00be]+(?:\s*[-\u2013]\s*[\d.,\/\u00bc-\u00be]+)?)?\s*(.*?)\s*$/.exec(String(q || '')); return { n: m && m[1] || '', u: m && m[2] || '' }; }
   function unitChipsHTML(kind, q) {
     var cur = unitKey(qtySplit(q).u);
-    return '<span class="nb-ql" id="' + kind + '-unit-l">Unit</span><div class="seg" role="radiogroup" aria-labelledby="' + kind + '-unit-l">' + (kind === 'o' ? O_UNITS : P_UNITS).map(function (u) {
+    return '<span class="nb-ql" id="' + kind + '-unit-l">Unit</span><div class="seg" role="radiogroup" aria-labelledby="' + kind + '-unit-l">' + P_UNITS.map(function (u) {
       return '<button type="button" class="seg-b" role="radio" data-p="' + kind + 'unit" data-v="' + u + '" aria-checked="' + (!!cur && unitKey(u) === cur) + '">' + u + '</button>';
     }).join('') + '</div>';
   }
@@ -8040,7 +8042,9 @@
     var ln = (row.getAttribute('data-ln') || '').split('/'), kind = S.name === 'orders' ? 'o' : S.name === 'waste' ? 'w' : S.name === 'transfers' ? 'x' : 'p', line = lineOf(kind, ln[0], ln[1]);
     var wx = kind === 'w' || kind === 'x', fix = line && (wx ? wxFixOk(kind, line) : lineFixOk(line, ln[0]));
     var fixHTML = fix ? '<button type="button" class="sheet-o lm-fix" data-lm="qty"><strong>Change amount</strong><small>' + esc(wx ? num(+line.amount || 0) + ' ' + line.unit : line.qty || 'No amount yet') + '</small></button>' +
-      (kind === 'p' ? '<button type="button" class="sheet-o lm-fix" data-lm="sec"><strong>Move to section</strong><small>' + esc(lineSec(line) || 'No section yet') + '</small></button>' : '') : '';
+      (kind === 'p' ? '<button type="button" class="sheet-o lm-fix" data-lm="sec"><strong>Move to section</strong><small>' + esc(lineSec(line) || 'No section yet') + '</small></button>' : '') +
+      // Low and Out after the sheet has closed (30 Dec 2026): a second tap on the one that is set takes it off
+      (kind === 'o' ? ['low', 'out'].map(function (n) { var set = needOf(line) === n; return '<button type="button" class="sheet-o" data-lm="need" data-v="' + n + '" aria-pressed="' + set + '"><strong>' + O_NEED_SAY[n] + '</strong>' + (set ? '<small>Set. Tap to take it off</small>' : '') + '</button>'; }).join('') : '') : '';
     var box = document.createElement('div');
     box.id = 'lm-sheet';
     box.innerHTML = '<div class="sheet-bg" data-lm="close"></div><div class="sheet lm-sheet" role="dialog" aria-modal="true" aria-labelledby="lm-h"><div class="sheet-grip" aria-hidden="true"></div>' +
@@ -8142,6 +8146,19 @@
       var act = box && box._act, sel = box && box._sel; lmOpenFrom = null; lmClose();
       if (!(act && document.body.contains(act))) act = sel && S.root ? S.root.querySelector(sel) : null;
       if (act) act.click(); else toast('That line has changed. Try again.');
+      return;
+    }
+    if (a === 'need') {
+      var nl = box && box._line, nx = nl && lineOf('o', nl.date, nl.id), nv = el.getAttribute('data-v');
+      lmClose();
+      if (!nx || !lineFixOk(nx, nl.date) || !O_NEED.hasOwnProperty(nv)) { toast('That line has changed. Try again.'); return; }
+      var had = needOf(nx), to = had === nv ? '' : nv;
+      oNeedSet(nx, to);
+      toast(slipName(nx.text) + (to ? ': ' + O_NEED_SAY[to] : ': ' + O_NEED_SAY[had] + ' taken off'), { label: 'Undo', fn: function () {
+        var y = lineOf('o', nl.date, nl.id);
+        if (!y || !lineFixOk(y, nl.date) || needOf(y) !== to) { toast('That line has changed. Try again.'); return; }
+        oNeedSet(y, had);
+      } });
       return;
     }
     if (a === 'qty' || a === 'sec') { if (box) lmFixView(box, a); return; }
@@ -8594,43 +8611,9 @@
     if (w && w.n >= 2) out += (out ? ' ' : '') + 'Logged as waste ' + w.n + ' times in 14 days (mostly ' + reasonName(w.top).toLowerCase() + '). Think about a smaller batch.';
     return out;
   }
-  /* The usual order amount (22 Oct 2026, review F2): when the name typed is an item the order list knows and its usual
-     amount is clear (the same amount at least twice, and half the times or more), the amount box fills with it and the
-     hint says so. Typing in the amount box, or a name that no longer matches, takes the filled amount away again; an
-     amount someone typed is never changed. The box is selected on tap (FILLED), so typing replaces it. */
-  function oUsual(t) {
-    if (!t || t.trim().length < 3 || !ordLearnedFor(t)) return '';
-    var l = ordQtyList(t), tot = 0;
-    l.forEach(function (x) { tot += x.n; });
-    return l.length && l[0].n >= 2 && l[0].n / tot >= 0.5 ? l[0].q : '';
-  }
-  function oAutoQty() {
-    var box = S.root && S.root.querySelector('[data-k="o-qty"]'), oh = S.root && S.root.querySelector('#o-hint');
-    // typed by a person: left alone
-    if (!S.oqty.trim() || S.oqty === S.oqtyAuto) {
-      var want = oUsual(S.otext) || '';
-      if (want !== S.oqty) { S.oqty = want; if (box) box.value = want; if (want) sg('ordfill', 's'); }
-      S.oqtyAuto = want;
-    }
-    if (oh) oh.textContent = oHintFull();
-    oFillPatch();
-  }
-  // the usual amount the book filled is said right under the box, with a USUAL tag in it (filled for you, 13 Nov 2026)
-  function oHintFull() { return oHintText(S.otext); }
-  function oFilled() { return !!S.oqtyAuto && S.oqty === S.oqtyAuto; }
-  function oFillNoteHTML() {
-    if (!oFilled()) return '';
-    var top = ordQtyList(S.otext)[0], n = top && top.q === S.oqtyAuto ? top.n : 0;
-    return '<p><b>Filled with the usual amount:</b> ' + esc(S.oqtyAuto) + (n >= 2 ? ' (ordered ' + n + ' times with this amount)' : '') + '. Change it if you need more or less.</p>';
-  }
-  function oFillPatch() {
-    var box = S.root && S.root.querySelector('[data-k="o-qty"]'); if (!box) return;
-    fbSet(box, oFilled()); if (oFilled()) box.setAttribute('aria-describedby', 'o-fill'); else box.removeAttribute('aria-describedby');
-    noteSet(S.root.querySelector('#o-fill'), oFillNoteHTML());
-  }
   function oHintText(t) {
     var w = t && t.trim().length > 2 ? wasteFor(t, ['expired']) : null;
-    return w ? 'Expired stock logged ' + w.n + (w.n === 1 ? ' time' : ' times') + ' in 14 days. Order a little less?' : '';
+    return w ? 'Expired stock logged ' + w.n + (w.n === 1 ? ' time' : ' times') + ' in 14 days.' : '';
   }
   var doneHistoryOpenFor = '';
   // Delay marks can change without redrawing the notebook. Keep each outstanding tick in the closed list.
@@ -11864,7 +11847,7 @@
       ordSnap.cold = cold;
       nightSourceChanged('orders', snap, ordSnap);
       S.ordLines = fnOffMark(snapLines(snap, S.ordDate), 'o');
-      if (k === 'same' && !coldChanged) { patchOrDraw(function () { patchLines(S.ordLines); }); return; }
+      if (k === 'same' && !coldChanged) { patchOrDraw(function () { patchLines(S.ordLines); oSheetPatch(); }); return; }
       S.ordState = k === 'wait' ? 'offline' : 'ok'; draw();
     }, function (e) {
       if (unsubOrd !== u) return;
@@ -11987,30 +11970,14 @@
     if (qty && qk) { e.qtys[qk] = e.qtys[qk] || { q: qty, n: 0 }; e.qtys[qk].n++; }
     if (S.ordLearnFor) ordLearnSave();
   }
-  /* amounts ordered for an item before: the learned record and the last 14 days, most used first */
-  function ordQtyList(text) {
-    var k = lkey(String(text || '').trim()), out = {}, lx = ordLearnedFor(text);
-    if (!k) return [];
-    Object.keys((lx && lx.qtys) || {}).forEach(function (q) { var v = lx.qtys[q]; if (v && v.q) amtAdd(out, v.q, v.n || 0); });
-    var d = dupKey(text);
-    (S.ordHist || []).forEach(function (x) { if ((lkey(x.text) === k || (d && dupKey(x.text) === d)) && x.qty) amtAdd(out, x.qty, lx ? 0 : 1); });
-    return Object.keys(out).map(function (q) { return out[q]; }).sort(function (a, b) { return b.n - a.n; });
-  }
-  function oQtyChipsHTML() {
-    if (S.oqty.trim() || S.otext.trim().length < 3) return '';
-    var l = ordQtyList(S.otext).slice(0, 3);
-    if (!l.length) return '';
-    sg('usual', 's');
-    // "Add 5 L", like the prep list (3 Nov 2026, work pages redesign S6): a usual chip adds the line in one tap, with Undo
-    return '<span class="nb-ql">Usual amount</span>' + l.map(function (x) { return '<button type="button" class="chip sq nb-qc" data-p="oqset" data-v="' + esc(x.q) + '" aria-label="' + esc('Add ' + S.otext.trim() + ', ' + x.q) + '">Add ' + esc(x.q) + '</button>'; }).join('');
-  }
   /* a line that rolled onto a later day is shown once, as its newest copy */
   function ordNewest(list) {
     var gone = {}; list.forEach(function (x) { if (x.from) gone[x.from] = 1; });
     return list.filter(function (x) { return !gone[x.id]; });
   }
-  /* reg: a regular tapped in "Usually ordered" (oRegsHTML()), added with its own words and amount. What is typed in the
-     boxes stays there (28 Oct 2026: the regular went through the boxes, so a half-typed line went with no Undo). */
+  /* reg: a button tapped in the sheet, added with its own words: a usual item (oRegsHTML()), when what is typed stays in
+     the box (28 Oct 2026), or a match while typing (reg.typed), which takes the place of what was typed. No amount is
+     asked for or saved (owner, 30 Dec 2026): the head chef decides how much to order. */
   function addOrder(oneTapAdd, reg) {
     var t = (reg ? String(reg.text || '') : S.otext).trim();
     // an empty Add puts the cursor in the box, as on the prep list (it did nothing at all before, 5 Nov 2026)
@@ -12019,14 +11986,14 @@
     var typed = t, pr = proofread(t); t = (pr.text || t).slice(0, 120);
     var hit = ingredientFor(t), p = me(), ref = fb.fs.doc(ordCol(S.ordDate));
     var oFix = pr.changes.map(function (c) { return c[0] + ' to ' + c[1]; }).join(', ');
-    var q = (reg ? String(reg.q || '') : S.oqty).trim().slice(0, 40), need = reg ? '' : needOf({ need: S.oneed });
-    /* Already on the list (13 Nov 2026, docs/smart-book-options/brief.md, I2): an open request for the same item, with
-       the same amount or none, is not added a second time (staff cannot take one off). The slip says so, with Add anyway,
-       like the prep list. Only a list that loaded is checked: a list still loading never reads as "not there". */
+    /* Already on the list (13 Nov 2026, docs/smart-book-options/brief.md, I2): an open request for the same item is not
+       added a second time (staff cannot take one off). The slip says so, with Add anyway, like the prep list, and the
+       sheet shows that line, to say it is low or out. Only a list that loaded is checked: a list still loading never
+       reads as "not there". */
     if (!S.oDupOk && S.ordDate === dayNow() && S.ordState === 'ok') {
-      var closingOrder = nightFormBinding('orders');
-      var odk = dupKey(t), odq = qtyKey(q), otw = odk && S.ordLines.filter(function (x) { return !(closingOrder && x.station && lineSec(x) !== closingOrder.name) && !x.deleted && !x.ordered && dupKey(x.text) === odk && (!odq || !qtyKey(x.qty) || qtyKey(x.qty) === odq); })[0];
+      var otw = oLineOn(t, true);
       if (otw) {
+        S.oSel = otw.id;
         var oWho = [otw.qty, otw.addedBy].filter(Boolean).join(', ');
         toast(slipName(otw.text) + ' is already on the list' + (oWho ? ' (' + oWho + ')' : '') + '.', { label: 'Add anyway', fn: function () { S.oDupOk = true; try { addOrder(oneTapAdd, reg); } finally { S.oDupOk = false; } } });
         if (!reg) focusK('o-text');
@@ -12035,25 +12002,23 @@
     }
     // a regular tapped over its own name typed, or the start of it ("Cre" for Cream): the boxes empty too, or Add put it
     // on the list twice (29 Oct 2026). Anything else half typed stays for its own Add.
-    var own = !!reg && !!okey(S.otext) && okey(reg.text).indexOf(okey(S.otext)) === 0;
-    if (!reg || own) {
-      if (!reg && S.oqtyAuto && S.oqty === S.oqtyAuto) sg('ordfill', 't');   // added with the filled-in amount as it was
-      S.otext = ''; S.oqty = ''; S.oqtyAuto = ''; S.oneed = '';
-    }
+    var own = !!reg && (!!reg.typed || !!okey(S.otext) && okey(reg.text).indexOf(okey(S.otext)) === 0);
+    if (!reg || own) S.otext = '';
+    S.oSel = ref.id; S.oNeedNo = null;
     draw();
-    ordLearn(t, q);
+    ordLearn(t, '');
     // a typed line that was not saved goes back in its box; a regular is still in its row to tap again
     var binding = nightFormBinding('orders'), station = binding ? {station: binding.name} : {};
-    var ordered = sset(ref, practiceOn(amtOn(Object.assign({ text: t, qty: q, recipes: hit ? hit.ids : [], addedBy: p ? p.name : '', addedById: p ? p.id : '', addedAt: now(), ordered: false, deleted: false, orig: t !== typed ? typed.slice(0, 120) : '' }, station, need ? { need: need } : {}))));
+    var ordered = sset(ref, practiceOn(Object.assign({ text: t, qty: '', recipes: hit ? hit.ids : [], addedBy: p ? p.name : '', addedById: p ? p.id : '', addedAt: now(), ordered: false, deleted: false, orig: t !== typed ? typed.slice(0, 120) : '' }, station)));
     nightBookAck('orders', ordered);
     ordered.then(ordReload, function () {});
-    ordered.key = JSON.stringify([t, q, need]);
-    addWatch(ordered, 'o', ref, t, reg ? undefined : function () { if (S.otext.trim() || S.oqty.trim() || S.oneed) return false; S.otext = typed; S.oqty = q; S.oneed = need; });
+    ordered.key = JSON.stringify([t, '', '']);
+    addWatch(ordered, 'o', ref, t, reg && !reg.typed ? undefined : function () { if (S.otext.trim()) return false; S.otext = typed; });
     /* like the prep list: Undo takes the line back, or after a spelling fix puts back what was typed */
     if (oFix) toast('Added, corrected ' + oFix, { label: 'Undo', line: ref.id, fn: function () { keepWords(pr.changes); supd(ref, { text: typed.slice(0, 120), orig: '' }).then(ordReload, failed); } });
     var oUndo = function () { supd(ref, { deleted: true, deletedBy: (me() || {}).name || '', deletedAt: now() }).then(ordReload, failed); };
-    if (oFix) justAdd('o', ref.id, t, q, 'Added ' + slipName(t) + ' to the order list', oUndo);
-    else addSay('o', ref.id, t, q, 'Added ' + slipName(t) + ' to the order list', oUndo);
+    if (oFix) justAdd('o', ref.id, t, '', 'Added ' + slipName(t) + ' to the order list', oUndo);
+    else addSay('o', ref.id, t, '', 'Added ' + slipName(t) + ' to the order list', oUndo);
     justMark(ref.id);
     if (oneTapAdd) return;
     var el = S.root && S.root.querySelector('[data-k="o-text"]'); if (el) el.focus();
@@ -12110,15 +12075,19 @@
   function ordSuggest() {
     var q = okey(S.otext); if (q.length < 2) return [];
     var seen = {}, out = [], pool = [];
-    function add(t) { var k = okey(t); if (k) pool.push(t); if (k && !seen[k] && k !== q && (k.indexOf(q) === 0 || k.indexOf(' ' + q) >= 0)) { seen[k] = 1; out.push(t); } }
+    function add(t) { var k = okey(t); if (k) pool.push(t); if (k && !seen[k] && (k.indexOf(q) === 0 || k.indexOf(' ' + q) >= 0)) { seen[k] = 1; out.push(t); } }
     (S.ordLearned || []).filter(function (x) { return !x.hidden; }).slice().sort(function (a, b) { return b.uses - a.uses; }).forEach(function (x) { add(x.text); });
+    // the usual items too (the last 14 days): their buttons make room while words are typed
+    (S.oregs || []).concat(S.ordHist || []).forEach(function (x) { add(x.text); });
     (S.ordLines || []).concat(S.ordAll || []).forEach(function (x) { add(x.text); });
     var idx = ingIndex(); Object.keys(idx).forEach(function (k) { add(idx[k].name); });
-    return out.length ? out.slice(0, 6) : nearTexts(pool, q, 6);
+    // the item typed in full comes first and stays a button, so nothing takes its place under a finger (30 Dec 2026)
+    var full = out.filter(function (t) { return okey(t) === q; });
+    return out.length ? full.concat(out.filter(function (t) { return okey(t) !== q; })).slice(0, 6) : nearTexts(pool, q, 6);
   }
   function ordSuggHTML() {
     var l = ordSuggest(); S.osugg = l; if (l.length) sg('otype', 's');
-    return l.map(function (t, i) { var uq = (ordQtyList(t)[0] || {}).q; return '<button type="button" class="chip sq nb-sg" data-p="osugg" data-i="' + i + '">' + esc(t) + (uq ? ' <span class="nb-uq">' + esc(uq) + '</span>' : '') + '</button>'; }).join('') + oQtyChipsHTML();
+    return l.map(function (t, i) { return oChipHTML('osugg', i, t); }).join('');
   }
   function recipeChips(x) {
     var ids = x.recipes && x.recipes.length ? x.recipes : ((ingredientFor(x.text) || {}).ids || []);
@@ -12131,10 +12100,81 @@
   var O_NEED = { low: 'Low', out: 'Out' };
   function needOf(x) { var n = x && x.need; return typeof n === 'string' && O_NEED.hasOwnProperty(n) ? n : ''; }
   function needTag(x) { var n = needOf(x); return n ? ' <span class="o-need o-need-' + n + '">' + O_NEED[n] + '</span>' : ''; }
-  function needChipsHTML() {
-    return '<div class="w-pick o-needs" id="o-need"><span class="nb-ql" id="o-need-l">How urgent?</span><div class="seg" role="group" aria-labelledby="o-need-l">' + ['low', 'out'].map(function (n) {
-      return '<button type="button" class="seg-b" data-p="oneed" data-v="' + n + '" aria-pressed="' + (S.oneed === n) + '">' + (n === 'out' ? 'Out now' : 'Running low') + '</button>';
-    }).join('') + '</div></div>';
+  /* ---------- the Add request sheet: buttons first (owner, 30 Dec 2026, docs/order-quick-names-options/brief.md) ----------
+     One tap on a usual item, or on a match while typing, adds it. Its button stays where it is and says how the line is:
+     on the list (with a tick once the server has it) or not sent. The added line has its own room right under the box,
+     kept while it is empty, so no button moves under a second tap. Low and Out are said there, after the add, and only
+     there, so they cannot be left on for the next item. A tap on a button already on the list brings that line back.
+     No reads: today's lines are the live list. One write for the add, one for each Low or Out. */
+  // today's line for an item, an open one first. openOnly: not one already ordered
+  function oLineOn(t, openOnly) {
+    var k = dupKey(t), closing = nightFormBinding('orders');
+    var l = k ? (S.ordLines || []).filter(function (x) { return !(closing && x.station && lineSec(x) !== closing.name) && !x.deleted && !x._leaving && dupKey(x.text) === k && !(openOnly && x.ordered); }) : [];
+    return l.filter(function (x) { return !x.ordered; })[0] || l[0] || null;
+  }
+  function oChipIn(t) {
+    var x = oLineOn(t);
+    return esc(t) + (x ? '<span class="o-st">' + (unsentOn(x) ? 'not sent' : x.ordered ? '\u2713 ordered' : (x._unsent ? '' : '\u2713 ') + 'on the list') + '</span>' : '');
+  }
+  function oChipHTML(act, i, t) { return '<button type="button" class="chip sq nb-sg o-chip" data-p="' + act + '" data-i="' + i + '" data-t="' + esc(t) + '">' + oChipIn(t) + '</button>'; }
+  /* An item already ordered today can be asked for again. A tapped match empties the box, and the usual items come back
+     where it was: a second tap of the same double tap is not a choice, so it is left out. */
+  var oPickAt = -1000;
+  function oPick(e) {
+    if (performance.now() - oPickAt < 500) return;
+    if (e.typed) oPickAt = performance.now();
+    var on = S.ordDate === dayNow() && oLineOn(e.text, true);
+    if (!on) { addOrder(true, e); return; }
+    S.oSel = on.id; S.oNeedNo = null;
+    if (e.typed) S.otext = '';
+    liveSay(on.text + ' is on the list'); draw();
+  }
+  function oSlotHTML() {
+    var id = S.oSel, x = id ? lineOf('o', S.ordDate, id) : null, e = id ? justList.filter(function (y) { return y.pg === 'o' && y.id === id; }).pop() : null;
+    var gone = !!(e && e.undone || x && x.deleted);
+    if (!x && !e || gone && !e) return '<p class="hint">Running low or out? Add it first, then say so here.</p>';
+    var need = needOf(x), wait = !!x && unsentOn(x), no = S.oNeedNo && S.oNeedNo.id === id ? S.oNeedNo : null;
+    var how = gone ? '' : wait ? '<b class="o-wait">not sent yet</b>' : x && x.ordered ? 'ordered' : e ? 'added' : 'on the list' + (x.addedBy ? ' (' + esc(x.addedBy) + ')' : '');
+    // a refused Low or Out takes the name's room (it names the line), so the buttons below stay where they are
+    return (no && !gone ? '<p class="o-no">' + esc(no.msg) + '</p>' : '<div class="just-r"><div class="just-l' + (gone ? ' is-undone' : '') + '"><span class="just-n"><b>' + esc(slipName((x || e).text)) + '</b>' + (how ? ' ' + how : '') + '</span>' +
+      (gone ? '<span class="just-gone">Undone</span>' : e && justUndoOk(e) ? '<button type="button" class="btn just-u" data-p="just-undo" data-id="' + esc(id) + '" aria-label="' + esc('Undo ' + e.text) + '">Undo</button>' : '') + '</div></div>') +
+      (!gone && x && lineFixOk(x, x.date) ? '<div class="seg" id="o-need" role="group" aria-label="' + esc('How urgent is ' + x.text) + '">' + ['low', 'out'].map(function (n) {
+        return '<button type="button" class="seg-b" data-p="oneed" data-id="' + esc(id) + '" data-v="' + n + '" aria-pressed="' + (need === n) + '">' + O_NEED_SAY[n] + '</button>';
+      }).join('') + '</div>' : '');
+  }
+  // from two letters the usual items make room for the matches, and nothing else on the page is drawn again
+  function oTyping() { return okey(S.otext).length >= 2; }
+  function oPickPatch() {
+    var og = S.root && S.root.querySelector('#o-sugg'), rg = S.root && S.root.querySelector('#o-regs'), oh = S.root && S.root.querySelector('#o-hint');
+    if (og) { og.innerHTML = ordSuggHTML(); if (rg) rg.hidden = oTyping(); }
+    if (oh) oh.textContent = oHintText(S.otext);
+  }
+  // the server answered and only that changed: the added line and the buttons say so in place
+  function oSheetPatch() {
+    if (!S.oLog || !S.root) return;
+    var sl = S.root.querySelector('#o-slot'), ae = document.activeElement, back = sl && sl.contains(ae) ? guestSel(ae) : '', h = oSlotHTML(), probe;
+    if (sl) { probe = document.createElement('div'); probe.innerHTML = h; if (probe.innerHTML !== sl.innerHTML) { sl.innerHTML = h; if (back) focusSel(back); } }
+    S.root.querySelectorAll('.o-chip').forEach(function (b) { var c = oChipIn(b.getAttribute('data-t')); if (b.innerHTML !== c) b.innerHTML = c; });
+  }
+  /* Low, Out or neither on a line already on the list. The rules let anyone ticked for Add change it, as they do its
+     amount. A refusal is about the mark, not the line, and says so: beside the buttons in the open sheet, else on a slip.
+     A line whose own add was refused is gone, and its slip has said so. A later tap on the same line wins. */
+  var O_NEED_SAY = { low: 'Running low', out: 'Out now' }, oNeedTap = {};
+  function oNeedSet(x, v) {
+    var id = x.id, was = needOf(x), tap = oNeedTap[id] = (oNeedTap[id] || 0) + 1, what = O_NEED_SAY[v || was] || '', nm = slipName(x.text);
+    S.oNeedNo = null;
+    supd(ordRef(x.date, id), { need: v }).then(ordReload, function (e) {
+      var y = lineOf('o', x.date, id);
+      if (e && e.terminalWork) return;
+      if (!y || y.deleted) { if (e && e.told) e.told.quiet = true; return; }
+      sendMiss++; if (bandSt === 'ok') bandHide();
+      if (tap !== oNeedTap[id]) { if (e && e.told) e.told.quiet = true; return; }
+      var msg = !v ? (lostAnswer(e) ? what + ' may still be on ' + nm + '. Check it once the signal is back.' : what + ' not taken off. ' + nm + ' is still marked. Tap ' + what + ' to try again.') :
+        lostAnswer(e) ? what + ' may not be saved. ' + nm + ' is still on the list. Check it once the signal is back.' :
+        what + ' not saved. ' + nm + ' is still on the list. Tap ' + what + ' to try again.';
+      if (S.oLog && S.oSel === id && !(e && e.told)) { S.oNeedNo = { id: id, msg: msg }; liveSay(msg); draw(); } else toast(msg, null, 0, 'bad');
+    });
+    liveSay(v ? x.text + ': ' + what : what + ' taken off ' + x.text); draw();
   }
   /* Functions ahead of time, step 3 (head chef, 10 Nov 2026, docs/function-ahead-options/brief.md): a confirmed
      function's own stock line on today's list, still to tick, says Order today on its order day and Not ordered yet
@@ -12579,29 +12619,38 @@
       draw();
     });
   }
-  function oRegsHTML() {
-    if (!S.ordHist || S.ordDate !== dayNow()) return '';
-    var dn = T.dow(), dname = parseYmd(dayNow()).toLocaleDateString('en-AU', { weekday: 'long' }), m = {}, have = {};
+  // while the sheet is open its buttons keep their places: the list is worked out once, then only when what it is made
+  // from has loaded. What is on the list when it opens is left out; what goes on after that stays, and says so.
+  function oRegs() {
+    var key = S.oLog ? [justOpenAt, dayNow(), S.ordState, S.ordHistFor, S.ordHist.length, S.ordLearnFor].join('|') : '';
+    if (key && S.oRegsFor === key) return S.oregs;
+    S.oregs = oRegList(); S.oRegsFor = key;
+    if (S.oregs.length) sg('oreg', 's');
+    return S.oregs;
+  }
+  function oRegList() {
+    var dn = T.dow(), m = {}, have = {};
     (S.ordLines || []).forEach(function (x) { if (!x.deleted) have[okey(x.text)] = 1; });
     S.ordHist.forEach(function (x) {
       var k = okey(x.text); if (!k || have[k]) return;
-      var e = m[k] = m[k] || { text: x.text, days: {}, q: {} };
+      var e = m[k] = m[k] || { text: x.text, days: {} };
       e.days[x.date] = 1;
-      if (x.qty) e.q[x.qty] = (e.q[x.qty] || 0) + 1;
     });
     var list = Object.keys(m).map(function (k) {
       var e = m[k], same = Object.keys(e.days).filter(function (d) { return parseYmd(d).getDay() === dn; }).length, nd = Object.keys(e.days).length;
-      return { text: e.text, same: same, nd: nd, q: Object.keys(e.q).sort(function (a, b) { return e.q[b] - e.q[a]; })[0] || '' };
+      return { text: e.text, same: same, nd: nd };
     }).filter(function (e) { return e.same >= 2 || e.nd >= 5; }).sort(function (a, b) { return b.same - a.same || b.nd - a.nd; }).slice(0, 10);
     // and what the book has learned is ordered on this weekday (3 or more times), beyond the last 14 days
     var inL = {}; list.forEach(function (e) { inL[okey(e.text)] = 1; });
     (S.ordLearned || []).filter(function (x) { var k = okey(x.text); return !x.hidden && k && !have[k] && !inL[k] && (x.dow[dn] || 0) >= 3; })
       .sort(function (a, b) { return (b.dow[dn] || 0) - (a.dow[dn] || 0); })
-      .forEach(function (x) { if (list.length < 10) list.push({ text: x.text, same: x.dow[dn], nd: x.uses, q: (ordQtyList(x.text)[0] || {}).q || '' }); });
-    S.oregs = list;
-    if (!list.length) return '';
-if (list.length) sg('oreg', 's');
-        return '<div class="w-often"><span class="nb-ql">Usually ordered on a ' + esc(dname) + ' or often. Tap to add</span><div class="chiprow">' + list.map(function (e, i) { return '<button type="button" class="chip sq" data-p="oreg" data-i="' + i + '">' + esc(e.text) + (e.q ? ' <span class="nb-uq">' + esc(e.q) + '</span>' : '') + '</button>'; }).join('') + '</div></div>';
+      .forEach(function (x) { if (list.length < 10) list.push({ text: x.text, same: x.dow[dn], nd: x.uses }); });
+    return list;
+  }
+  function oRegsHTML() {
+    if (!S.ordHist || S.ordDate !== dayNow()) return '';
+    var list = oRegs(); if (!list.length) return '';
+    return '<div class="w-often"><span class="nb-ql">Usual on a ' + esc(parseYmd(dayNow()).toLocaleDateString('en-AU', { weekday: 'long' })) + '. Tap to add</span><div class="chiprow">' + list.map(function (e, i) { return oChipHTML('oreg', i, e.text); }).join('') + '</div></div>';
   }
   /* The finished order list (owner, 15 Dec 2026; the council's Orders verdict, docs/mascot-voice-options/brief.md): the
      mascot stands still beside the page's own words "Everything on this list has been ordered." Only when the list has
@@ -12663,10 +12712,10 @@ if (list.length) sg('oreg', 's');
     var tabs = br ? '<div class="nb-nav o-nav"><span class="o-dayctl">' + dayNavHTML(S.ordDate, 'oday', 'otoday', 'o-day') + '</span>' +
       (onToday ? '<a class="chip o-deliv" href="#/deliveries">Delivery received</a>' : '') + '</div>' : '';
     var add = can('add') && S.ordDate === today ?
-      '<form class="nb-add" data-p-form="oadd"><div class="nb-add-row"><label class="visually-hidden" for="o-text">Item to order</label><input id="o-text" class="nb-in nb-in-text" data-k="o-text" enterkeyhint="done" autocomplete="off" placeholder="What do we need to order?" maxlength="120" value="' + esc(S.otext) + '">' +
-      '<label class="visually-hidden" for="o-qty">Amount</label>' + fbHTML('nb-in-qty', '<input id="o-qty" class="nb-in" data-k="o-qty" enterkeyhint="done" autocomplete="off" placeholder="Amount" maxlength="40" value="' + esc(S.oqty) + '"' + (oFilled() ? ' aria-describedby="o-fill"' : '') + '>', 'Usual', oFilled()) + '<button type="submit" class="nb-addbtn">Add</button></div>' +
-      '<div class="lk-fillnote" id="o-fill" role="status"' + (oFilled() ? '' : ' hidden') + '>' + oFillNoteHTML() + '</div>' + justHTML('o') +
-      '<div class="w-pick nb-units" id="o-units">' + unitChipsHTML('o', S.oqty) + '</div>' + needChipsHTML() + '<div class="nb-sugg" id="o-sugg">' + ordSuggHTML() + '</div><p class="nb-hint" id="o-hint" aria-live="polite">' + esc(oHintFull()) + '</p>' + oRegsHTML() + '</form>' : '';
+      '<form class="nb-add" data-p-form="oadd"><div class="nb-add-row"><label class="visually-hidden" for="o-text">Item to order</label><input id="o-text" class="nb-in nb-in-text" data-k="o-text" enterkeyhint="done" autocomplete="off" placeholder="What do we need?" maxlength="120" value="' + esc(S.otext) + '">' +
+      '<button type="submit" class="nb-addbtn">Add</button></div>' +
+      '<p class="nb-hint" id="o-hint" aria-live="polite">' + esc(oHintText(S.otext)) + '</p><div class="o-slot" id="o-slot">' + oSlotHTML() + '</div>' +
+      '<div class="nb-sugg" id="o-sugg">' + ordSuggHTML() + '</div><div id="o-regs"' + (oTyping() ? ' hidden' : '') + '>' + oRegsHTML() + '</div></form>' : '';
     var byAdded = function (a, b) { return (a.addedAt || 0) - (b.addedAt || 0); };
     // Chef requests stay together: Out first, then oldest source day, then creation time. Completion is deliberately
     // absent from this sort, so the existing ten-minute Undo hold keeps a ticked row under the finger. Staff use entry order.
@@ -12699,7 +12748,7 @@ if (list.length) sg('oreg', 's');
       '<div class="o-cols"><div class="nb-body o-main">' + body + (S.ordState === 'error' ? '' : combined) + removedBox + '</div>' + (orderedBox ? '<div class="o-ordered">' + orderedBox + '</div>' : '') + '</div></div></section>' +
       // the add form as a sheet (3 Nov 2026), like Add a line on the prep list
       (add && S.oLog ? '<div class="sheet-bg" data-p="o-log-close"></div><div class="sheet o-sheet" role="dialog" aria-modal="true" aria-labelledby="o-log-h"><div class="sheet-grip" aria-hidden="true"></div><h3 id="o-log-h">Add request</h3>' + nightBookLabel('orders') + add +
-        (canBrowse() ? '' : '<p class="hint nb-who">Only the head chef or a sous chef ticks a line as ordered or removes it. Wrote the wrong thing? Undo it straight away, or ask them.</p>') + '<button type="button" class="btn sheet-x" data-p="o-log-close">Close</button></div>' : '');
+        '<button type="button" class="btn sheet-x" data-p="o-log-close">Close</button></div>' : '');
   }
 
 
@@ -13198,14 +13247,14 @@ if (list.length) sg('oreg', 's');
     S.wLog = which === 'log'; S.wRv = which === 'rv'; S.xLog = which === 'xlog'; S.pLog = which === 'plog'; S.oLog = which === 'olog';
     S.pLogDay = S.pLog ? S.date : '';   // the day the add sheet writes to (addDayOk())
     if (S.pLog) tmrPlanLoad();   // tonight's list: what is planned for tomorrow, for the double-up check (tmrTwin())
-    justOpenAt = Date.now();
+    justOpenAt = Date.now(); S.oSel = ''; S.oNeedNo = null;
     ovPush('wsheet', function () { wSheetDone(true); });
     draw(); focusK(which === 'log' ? 'w-text' : which === 'rv' ? 'w-ra' : which === 'plog' ? 'p-text' : which === 'olog' ? 'o-text' : S.xf.venue ? 'tr-text' : 'tr-venue');
   }
-  /* The cook closed a sheet (Close, Escape, the phone's back). In the close's Prep and Wastage visits the sheet stays open
+  /* The cook closed a sheet (Close, Escape, the phone's back). In the close's Prep, Wastage and Orders visits the sheet stays open
      line after line (8 Dec 2026), so closing it with nothing typed and nothing waiting is the way back to Night close. */
   function wSheetDone(noBack) {
-    var book = S.pLog && S.name === 'prep' ? 'prep' : S.wLog && S.name === 'waste' ? 'waste' : '';
+    var book = S.pLog && S.name === 'prep' ? 'prep' : S.wLog && S.name === 'waste' ? 'waste' : S.oLog && S.name === 'orders' ? 'orders' : '';
     var closing = book && nightBookTrip && nightBookTrip.book === book && !nightBookDirty(book) && !sendingNow();
     wSheetClose(noBack);
     if (closing) window.dispatchEvent(new CustomEvent('lk:night-book-done', { detail: { book: book } }));
@@ -16160,7 +16209,7 @@ if (list.length) sg('oreg', 's');
   var G_PLAY = '<svg viewBox="0 0 64 64" width="40" height="40" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="12" width="52" height="40" rx="6"/><path d="M27 23l14 9-14 9z" fill="currentColor"/></svg>';
   function gVids() {
     if (G_VIDS || gvLoading || gvFailed || !window.LK_APP || !window.LK_APP.load) return G_VIDS || [];
-    gvLoading = window.LK_APP.load('js/tutorials.js?v=2').then(function () {
+    gvLoading = window.LK_APP.load('js/tutorials.js?v=3').then(function () {
       var T = window.LK_TUTORIALS;
       if (!T || !Array.isArray(T.list)) throw { code: 'workspace-version' };
       G_VIDS = T.list.map(function (t) {
@@ -19491,7 +19540,7 @@ if (list.length) sg('oreg', 's');
       return;
     }
     if (a === 'o-done-toggle') { e.preventDefault(); S.oDoneOpen = !S.oDoneOpen; draw(); return; }
-    if (a === 'osugg') { var st = (S.osugg || [])[i]; if (st) { sg('otype', 't'); S.otext = st; if (!S.oqty.trim()) S.oqty = (ordQtyList(st)[0] || {}).q || ''; draw(); var oe = S.root.querySelector('[data-k="o-text"]'); if (oe) { oe.focus(); try { oe.setSelectionRange(oe.value.length, oe.value.length); } catch (x) {} } } return; }
+    if (a === 'osugg') { var st = (S.osugg || [])[i]; if (st) { sg('otype', 't'); oPick({ text: st, typed: true }); } return; }
     if (a === 'who') { pickName(id); return; }
     if (a === 'who-change') { S.shiftPin = ''; S.shiftNext = null; whoChange(e); return; }
     if (a === 'shift-name') { shiftTap(id); return; }
@@ -19554,7 +19603,7 @@ if (list.length) sg('oreg', 's');
     if (a === 'af-reset') { S.af = { sec: '', who: '', dow: '', reason: '', venue: '' }; afSave(); draw(); return; }
     if (a === 'cal-day') { S.date = el.getAttribute('data-d'); S.tab = ''; watchItems(); location.hash = '#/prep'; return; }
     if (a === 'close-hide') { lsSet('lk.closeout', dayNow()); draw(); return; }
-    if (a === 'oreg') { var orr = (S.oregs || [])[i]; if (orr) { sg('oreg', 't'); addOrder(true, orr); } return; }
+    if (a === 'oreg') { var orr = (S.oregs || [])[i]; if (orr) { sg('oreg', 't'); oPick(orr); } return; }
     // Last 7 days always counts today from the live list, whatever day was being browsed; the past days come from the day cache
     if (a === 'wunit') { S.wf.unit = el.getAttribute('data-v'); if (S.wf.fill) { if (S.wf.fill.unit) sg('wfill', 'e'); S.wf.fill.unit = ''; wFillTidy(); } draw(); return; }
     if (a === 'w-unfill') { sg('wfill', 'd'); wUnfill(true); S.wf.noFill = okey(S.wf.text); S.wf.emptied = true; wFillPatch(); return; }
@@ -19597,20 +19646,18 @@ if (list.length) sg('oreg', 's');
     }
     if (a === 'w-refresh') { loadWStats(true); if (whState().view === 'summary') loadStats(true); draw(); return; }
     if (a === 'miss-hide') { var mq = ((S.misses || []).filter(function (x) { return x.id === id; })[0] || {}).q || id, mWas = S.misses; if (S.misses) { S.misses = S.misses.filter(function (x) { return x.id !== id; }); draw(); } toast('Hidden: "' + slipName(mq) + '". It no longer shows here.'); sset(docRef('misses', id), { hidden: true, q: mq }, true).then(function () { loadMisses(true); }, function (e) { S.misses = mWas; failed(e); draw(); }); return; }
-    // "Add 5 L": the usual amount goes in and the line is added in the same tap, on the prep list and the order list
-    if (a === 'qset' || a === 'oqset') sg('usual', 't');
-    if (a === 'oneed') { var nv = el.getAttribute('data-v'); S.oneed = O_NEED.hasOwnProperty(nv) && S.oneed !== nv ? nv : ''; var nb = S.root.querySelector('#o-need'); if (nb) nb.outerHTML = needChipsHTML(); return; }
-    if (a === 'punit' || a === 'ounit') {
-      var ou = a === 'ounit', uv = el.getAttribute('data-v');
-      if ((ou ? O_UNITS : P_UNITS).indexOf(uv) < 0) return;
-      var uq = withUnit(ou ? S.oqty : S.qty, uv);
-      if (ou) { S.oqty = uq; S.oqtyAuto = ''; } else S.qty = uq;
+    // "Add 5 L": the usual amount goes in and the line is added in the same tap, on the prep list
+    if (a === 'qset') sg('usual', 't');
+    if (a === 'oneed') { var nl = lineOf('o', dayNow(), id), nv = el.getAttribute('data-v'); if (!nl || !lineFixOk(nl, nl.date)) { draw(); toast('That line has changed. Try again.'); return; } oNeedSet(nl, needOf(nl) === nv ? '' : nv); return; }
+    if (a === 'punit') {
+      var uv = el.getAttribute('data-v');
+      if (P_UNITS.indexOf(uv) < 0) return;
+      var uq = S.qty = withUnit(S.qty, uv);
       draw();
-      var ub = S.root.querySelector(ou ? '#o-qty' : '#p-qty');
+      var ub = S.root.querySelector('#p-qty');
       if (ub) { ub.focus(); var ua = qtySplit(uq).n ? uq.length : 0; try { ub.setSelectionRange(ua, ua); } catch (e) {} }
       return;
     }
-    if (a === 'oqset') { S.oqty = el.getAttribute('data-v') || ''; if (S.otext.trim()) addOrder(); else { draw(); var to = S.root.querySelector('[data-k="o-text"]'); if (to) to.focus(); } return; }
     if (a === 'qset') { S.qty = el.getAttribute('data-v') || ''; if (S.text.trim()) addTyped(); else { draw(); var tq = S.root.querySelector('[data-k="p-text"]'); if (tq) tq.focus(); } return; }
     if (a === 'goto') { gotoRow(id); return; }
     if (a === 'history-fold') { syncDoneHistory(el.getAttribute('aria-expanded') !== 'true'); return; }
@@ -19858,8 +19905,7 @@ if (list.length) sg('oreg', 's');
     }
     if (k === 'pf2') { var p2 = S.pf2.length; S.pf2 = el.value.replace(/\D/g, '').slice(0, 4); el.value = S.pf2; pinCells(el); if (p2 < 4 && S.pf2.length === 4 && /^\d{4}$/.test(S.pf1)) submitPin(); return; }
     if (k === 'p-text') { S.text = el.value; var hn = S.root.querySelector('#p-hint'); if (hn) hn.textContent = hintText(S.text); var suggestionBox = S.root.querySelector('#p-sugg'); if (suggestionBox) suggestionBox.innerHTML = suggestHTML(); var qs = S.root.querySelector('#p-qsugg'); if (qs) qs.innerHTML = qtyChipsHTML(); psHintPaint(); pxPaintAdd(); return; }
-    if (k === 'o-text') { S.otext = el.value; oAutoQty(); var og = S.root.querySelector('#o-sugg'); if (og) og.innerHTML = ordSuggHTML(); return; }
-    if (k === 'o-qty') { if (S.oqtyAuto && S.oqtyAuto !== el.value) sg('ordfill', 'e'); S.oqty = el.value; S.oqtyAuto = ''; var ou2 = S.root.querySelector('#o-units'); if (ou2) ou2.innerHTML = unitChipsHTML('o', S.oqty); oFillPatch(); return; }
+    if (k === 'o-text') { S.otext = el.value; oPickPatch(); return; }
     if (k === 'g-q') { S.gq = el.value; var gl = S.root.querySelector('#g-list'); if (gl) gl.innerHTML = gListHTML(); var gWrap = el.closest('.g-qwrap'); if (gWrap) gWrap.classList.toggle('has-q', !!S.gq); return; }
     if (k && k.indexOf('tv:') === 0) {
       var tvp = k.split(':');
@@ -23309,7 +23355,7 @@ if (list.length) sg('oreg', 's');
       function () { if (coolingController) coolingController.isBusy(); return false; },   // a stage on its way is sendingNow()'s
       function () { return mlf.text.trim(); }, tdDirty, tmAnyDirty, dkDirty, whReviewDirty,
       function () { return S.text.trim() || S.qty.trim(); },       // Prep
-      function () { return S.otext.trim() || S.oqty.trim(); },     // Orders
+      function () { return S.otext.trim(); },     // Orders
       function () { return S.wf.text.trim() || String(S.wf.amt).trim() || S.wf.act.trim(); },   // Wastage
       function () { return S.xf.text.trim() || String(S.xf.amt).trim() || S.xf.note.trim() || (S.xf.basket || []).length; }   // Transfers
     ].concat(draftParts());

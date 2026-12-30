@@ -24,11 +24,11 @@ const fsKey = p => ['kitchens', L.PIN].concat(p).join('/');
   ok(p.errors.length === 0, 'no page errors ' + p.errors.join(' | '));
   await p.context().close();
 
-  // orders: the read amount is saved too
+  // orders: no amount is asked for (30 Dec 2026)
   p = await L.open(b, '#/orders', { wait: 1500 });
-  await p.fill('#o-text', 'Cream'); await p.fill('#o-qty', '4L'); await p.keyboard.press('Enter'); await L.settle(p, 500);
+  await p.fill('#o-text', 'Cream'); await p.keyboard.press('Enter'); await L.settle(p, 500);
   const o = await p.evaluate(() => Object.values(window.__fake.dump()).filter(v => v && v.text === 'Cream')[0]);
-  ok(o && o.qty === '4L' && o.qn === 4 && o.qu === 'L', 'orders: 4L is saved as typed with 4 L read');
+  ok(o && o.qty === '' && !('qn' in o), 'orders: a request is saved with no amount');
   ok(p.errors.length === 0, 'orders: no page errors ' + p.errors.join(' | '));
   await p.context().close();
 

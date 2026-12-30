@@ -43,7 +43,7 @@ function riceTwice() {
   ok(/Logged as waste 2 times in 14 days \(mostly expired stock\)/.test(await L.txt(p, '#p-hint') || ''), 'prep: Rice says it was logged as waste twice (' + await L.txt(p, '#p-hint') + ')');
   await p.evaluate(() => { location.hash = '#/orders'; }); await L.settle(p, 900);
   await p.fill('#o-text', 'Rice'); await L.settle(p, 250);
-  ok(/Expired stock logged 2 times in 14 days\. Order a little less\?/.test(await L.txt(p, '#o-hint') || ''), 'orders: Rice says order a little less (' + await L.txt(p, '#o-hint') + ')');
+  ok(/Expired stock logged 2 times in 14 days\.$/.test(await L.txt(p, '#o-hint') || ''), 'orders: Rice says it was logged as waste, and no advice on how much (' + await L.txt(p, '#o-hint') + ')');
   ok(p.errors.length === 0, 'waste hints: no page errors ' + p.errors.join(' | '));
   await p.context().close();
 

@@ -370,7 +370,7 @@
     tripTimer = setTimeout(function () {
       // an open Prep or Wastage sheet with nothing typed is not busy: it stays open line after line (8 Dec 2026), so left alone it
       // comes back like any other visit (returnReady() closes it)
-      if (trip && T.now() - tripAt >= 120000 && (!busy() || ((trip === 'prep' || trip === 'waste') && !P.unsent() && P.nightBooks.returnReady(trip)))) returnTrip();
+      if (trip && T.now() - tripAt >= 120000 && (!busy() || ((trip === 'prep' || trip === 'waste' || trip === 'orders') && !P.unsent() && P.nightBooks.returnReady(trip)))) returnTrip();
     }, 120010);
   }
   function openBook(book, add) {
@@ -802,8 +802,9 @@
   });
   function afterAcceptedSave() {
     if (!savedTrip || !same(savedTrip.epoch) || P.unsent()) return;
-    // Prep and Wastage stay open for the next line, any section (owner, 8 Dec 2026): Close, or two idle minutes, comes back
-    if ((savedTrip.book === 'prep' || savedTrip.book === 'waste') && trip === savedTrip.book) {
+    // Prep and Wastage stay open for the next line, any section (owner, 8 Dec 2026): Close, or two idle minutes, comes back.
+    // Orders too (30 Dec 2026): Low and Out are said on the line once it is added
+    if ((savedTrip.book === 'prep' || savedTrip.book === 'waste' || savedTrip.book === 'orders') && trip === savedTrip.book) {
       savedTrip = null;
       armTrip();
       return;
@@ -827,7 +828,7 @@
   window.addEventListener('lk-sent', function () {
     if (savedTrip) setTimeout(afterAcceptedSave, 0);
   });
-  // the Prep or Wastage sheet closed with nothing typed: back to the close (js/prep.js wSheetDone())
+  // the Prep, Wastage or Orders sheet closed with nothing typed: back to the close (js/prep.js wSheetDone())
   window.addEventListener('lk:night-book-done', function (e) {
     if (context && trip && trip === e.detail.book) returnTrip();
   });
