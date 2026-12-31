@@ -180,6 +180,23 @@ const listBack = p => p.evaluate(() => { const S = LK_PREP.state; Object.defineP
       await p.locator('.p-name[data-id="bo"]').click(); await run(p, 300); await pin(p, '3333'); await goPrep(p); s = await look(p);
       ok(s.who === 'bo' && s.inside && !s.unsent && !/Pickled kiwi/.test(s.slip) && await sent(p, 'Pickled kiwi') === n, at + 'Bo gets in, and it is not sent again ' + JSON.stringify(s));
     });
+    // her save waits, the screen locks, she is taken off the staff list and the sign-in changes, then she types her PIN.
+    // Like the rules (onList()), the stand-in opens no session for her
+    await part('taken off the list, then her PIN', {}, async (p, at) => {
+      await add(p, 'Pickled skua'); const n = await sent(p, 'Pickled skua'); await lock(p); await p.evaluate(() => { __fake.mode = 'ok'; });   // hers stays unanswered
+      await p.evaluate(k => { const c = __fake.dump()[k]; __fake.write(k, Object.assign({}, c, { staffIds: c.staffIds.filter(x => x !== 'ann') })); }, key('config', 'main'));
+      await swap(p, 'anon-new'); await run(p, 1500);
+      const tries = () => p.evaluate(k => __fake.writes.flat().filter(w => w.path === k).length, key('tries', 'ann')), before = await tries(), box = !!await p.$('#pf1');
+      await pin(p, '2222'); let s = await look(p);
+      const opened = await p.evaluate(k => !!__fake.dump()[k], key('sessions', 'anon-new'));
+      ok(box && await tries() === before + 1 && !opened && !s.inside && s.unsent, at + 'her PIN is checked, and no session is opened for her ' + JSON.stringify({ box, opened, s }));
+      const wait = () => p.evaluate(() => /One moment/.test(document.body.innerText));
+      await run(p, 25000); s = await look(p); ok(s.lock && s.unsent && !await wait(), at + 'the screen stays locked, not on One moment ' + JSON.stringify(s));
+      for (let i = 0; i < 2; i++) { await p.locator('[data-p="who-change"]').first().click({ timeout: 4000 }); await run(p, 600); }
+      s = await look(p); ok(!s.unsent && !s.rec && !s.inside, at + 'Not me twice lets it go ' + JSON.stringify(s));
+      await p.locator('.p-name[data-id="bo"]').click(); await run(p, 300); await pin(p, '3333'); await goPrep(p); s = await look(p);
+      ok(s.who === 'bo' && s.inside && !s.unsent && await sent(p, 'Pickled skua') === n, at + 'Bo gets in, and it is not sent again ' + JSON.stringify(s));
+    });
     // an old copy of the list missed her just when the answer came. The server's own list then has her, or it has not
     for (const gone of [false, true]) await part('old staff list, ' + (gone ? 'really gone' : 'back again'), {}, async (p, at) => {
       await add(p, 'Pickled kiwi'); await p.evaluate(() => { __fake.stall = /\/items\//; }); await answer(p, 'unavailable'); const n = await sent(p, 'Pickled kiwi');
