@@ -29,7 +29,10 @@ const save = async (p, v) => { await p.locator('[data-p="tm-save"]').click(); aw
     let ann = await lens(p, 'ann'), bo = await lens(p, 'bo');
     ok(ann && ann.value === '95' && ann.label === '95 min', width + ': the picker shows the saved 95 minutes, not the first choice (' + JSON.stringify(ann) + ')');
     ok(bo && bo.value === '135' && bo.label === '2 h 15', width + ': 135 minutes reads 2 h 15, no decimal');
-    ok(await p.evaluate(() => { const l = document.querySelector('.tm-person-row[data-id="bo"] .tm-brline'), t = [...l.querySelectorAll('button, .ux-picker-trigger')].filter(e => e.offsetParent).map(e => Math.round(e.getBoundingClientRect().top)); return t.length > 1 && Math.max(...t) - Math.min(...t) < 12; }), width + ': the split, its length and + 2nd break stay on one line');
+    // The stand-in blocks the book's own font, so what fits one line depends on the computer. A split's line taking no more
+    // room than a plain break's holds in any font (in Barlow both fit at 390 px, the split at 360 px too, 31 Dec 2026).
+    const room = await p.evaluate(() => ['ann', 'bo'].map(id => [...document.querySelectorAll('.tm-person-row[data-id="' + id + '"] .tm-brline button')].filter(e => e.offsetParent).reduce((n, e) => n + e.getBoundingClientRect().width, 0)));
+    ok(room[0] > 0 && room[1] > 0 && room[1] <= room[0], width + ': a 2 h 15 split takes no more room on its line than a 95 min break (' + room.map(Math.round).join(' and ') + ')');
     ok(ann && JSON.stringify(ann.all) === JSON.stringify([...LIST, 95].sort((x, y) => x - y)), width + ': the list gains only the length this break has');
     ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), width + ': no sideways scroll');
     // a save that changes something else keeps both breaks as they were
