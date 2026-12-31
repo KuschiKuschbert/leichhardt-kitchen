@@ -3,9 +3,11 @@
    whose admin grant on this device no longer matched their PIN session, and a Functions line whose tick makes an expiry
    batch. The first part is those ticks, in a full-size kitchen. The rest is what a tick still may not do. Every refusal
    here must be a real answer: one that only ran out of steps fails the check. Made-up people and lines only.
+   Last, the write that opens a session after a PIN or a name tap (docs/device-sessions.md, A fresh PIN starts clean): a
+   refusal there would keep everyone out, so it is tried in the same full-size kitchen.
    RULES=<file> runs it against another rules file. */
 import { initializeTestEnvironment } from '@firebase/rules-unit-testing';
-import { doc, setLogLevel, writeBatch } from 'firebase/firestore';
+import { doc, getDoc, serverTimestamp, setLogLevel, Timestamp, writeBatch } from 'firebase/firestore';
 import { readFileSync } from 'node:fs';
 import { anonContext, dailySession, adminGrant } from './device-auth-fixtures.mjs';
 
@@ -77,7 +79,7 @@ function tick(who, l, { change = {}, batch = null } = {}) {
 }
 async function send(who, ops) {
   const b = writeBatch(db[who]);
-  for (const [kind, p, x] of ops) { if (kind === 'update') b.update(ref(db[who], p), x); else b.set(ref(db[who], p), x); }
+  for (const [kind, p, x] of ops) { if (kind === 'update') b.update(ref(db[who], p), x); else if (kind === 'delete') b.delete(ref(db[who], p)); else b.set(ref(db[who], p), x); }
   try { await b.commit(); return 'ok'; }
   catch (e) { return e.code !== 'permission-denied' ? 'error ' + e.message : outOfSteps(e.message) ? 'out of steps' : 'refused'; }
 }
@@ -217,6 +219,20 @@ try {
   await refused('cook: no Undo after 2 minutes', 'bo', l, [['update', l.path, { ...UNTICK, by: 'bo' }]]);
   const at = Date.now(); l = line({ x: tickOf('sam', at) });
   await refused('cook: no Undo of someone else\'s tick', 'bo', l, [['update', l.path, { ...UNTICK, by: 'bo' }]]);
-  console.log(`${fails} failed of ${n} prep tick step checks`);
+
+  /* ---------- a PIN or a name tap opens the session and takes this device's old grant off in one write ---------- */
+  const HASH = 'a'.repeat(64);
+  for (const books of [false, true]) for (const who of ['hd', 'sam', 'bo', 'fay']) for (const mode of ['personal', 'shared']) for (const g of ['none', STALE]) for (const by of ['PIN', 'name tap']) {
+    if (by === 'name tap' && (who !== 'bo' || mode !== 'shared')) continue;   // only a cook's pass on a shared screen
+    const uid = 'u-' + who, pin = by === 'PIN';
+    await put({ 'config/main': config(books), ['adminDevices/' + uid]: GRANTS[g], ['sessions/' + uid]: null, ['staffpins/' + who]: { hash: HASH }, ['tries/' + who]: pin ? { tok: HASH, uid, at: Timestamp.now() } : null,
+      [`sessions/${uid}/passes/${who}`]: pin ? null : { by: who, pinAt: 9, at: Timestamp.now(), exp: session(who).exp, v: 1 } });
+    const got = await send(who, [['set', 'sessions/' + uid, { ...session(who), mode, at: serverTimestamp(), issuedAt: serverTimestamp() }], ['delete', 'adminDevices/' + uid]]);
+    let left = '';
+    await env.withSecurityRulesDisabled(async c => { const d = c.firestore(); if (!(await getDoc(ref(d, 'sessions/' + uid))).exists()) left += ' no session'; if ((await getDoc(ref(d, 'adminDevices/' + uid))).exists()) left += ' the grant is still there'; });
+    const label = `${NAME[who]}${books ? ', the head chef books functions' : ''}, ${mode}, grant ${g}: a ${by} opens the session with no old grant`;
+    n++; if (got === 'ok' && !left) console.log('PASS ' + label); else { fails++; console.log(`FAIL ${label}: ${got}${left}`); }
+  }
+  console.log(`${fails} failed of ${n} prep tick and sign-in step checks`);
 } finally { await env.cleanup(); }
 if (fails) process.exitCode = 1;
