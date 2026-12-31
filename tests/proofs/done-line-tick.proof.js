@@ -28,7 +28,7 @@ module.exports = {
         }
         await L.settle(p, 1200);
       });
-      await P.check(where + ': nothing says it was not saved', async () => !/Not saved|Could not save/.test(await p.evaluate(() => document.body.innerText)));
+      await P.check(where + ': no message on screen says it was not saved', () => p.evaluate(() => ![...document.querySelectorAll('.p-toast, #pt-sheet .p-err')].some(e => /Not saved|Could not save/.test(e.textContent))));
       await P.check(where + ': no save refused note is sent', () => p.evaluate(() => !window.__health.includes('Save refused')));
       await P.check(where + ': no page errors', () => p.errors.length === 0);
       await p.context().close();

@@ -1448,7 +1448,8 @@
     function maybe() { var n = names('maybe'); return n ? ' ' + n + ' may not be saved. Check the list before you add it again.' : ''; }
     // it can name this cook's line, so it waits behind a lock and goes when someone else takes the screen (leave()).
     // write: the slip's words. Nothing left to name (added again meanwhile): nothing to say
-    function say(write, act, ms, kind) { if (it && !list.length) return; list.words = write; toast(write(), act, ms, kind); slipMine(it ? 1 : 0); }
+    var gone = false, shown = null;
+    function say(write, act, ms, kind) { if (gone || it && !list.length) return; list.words = write; toast(write(), act, ms, kind); slipMine(it ? 1 : 0); shown = { msg: S.toast, act: S.toastAct }; }
     function told(why) { return function () { return !it || all('no').length ? 'Not saved' + what() + '.' + why + maybe() + kept() : (maybe() + kept()).trim(); }; }
     var okay = { label: 'OK', fn: function () {} };
     dropUndo();
@@ -1468,7 +1469,12 @@
         toast('Not saved: sign in again with your PIN.' + (back ? ' Your text is kept.' : ''), okay, 0, 'bad'); slipMine(it ? 2 : 0);
       });
       sendMiss = miss;   // the PIN check is not a new round of saves (track()): what failed before it still counts
-      return;
+      /* Takes this slip back, for a refusal that proved to be no failed save (a line already ticked). Only while these
+         very words are still up, for the same person, with no failure after it and no other line named: else nothing. */
+      return function () {
+        if (it || !shown || mine !== slipOwner() || sendMiss !== miss || S.toast !== shown.msg || S.toastAct !== shown.act) return false;
+        gone = true; sendMiss--; slipClear(); draw(); return true;
+      };
     }
     if (unsure) { say(told(''), okay, 0, 'bad'); return; }
     say(it ? told(' Check the connection and try again.') : function () { return 'Not saved. Check the connection and try again.'; }, okay, 0, 'bad');
@@ -4995,7 +5001,7 @@
     if (!d || d.busy || !ptContext(d)) return;
     if (!ptSource(d) || !worker || !actor) { d.stale = true;d.error = 'The prep line or person changed. Close and try again.';ptDraw();return; }
     var at = now(), value = d.mode === 'on' ? { onBy: worker.name, onById: worker.id, onAt: at } : { done: true, doneBy: actor.name, doneById: actor.id, doneAt: at, preparedBy: worker.name, preparedById: worker.id, preparedAt: at };
-    d.selected = worker.id;d.error = '';d.busy = true;d.latest = null;d.latestServer = false;d.value = value;ptDraw();whoSync();
+    d.selected = worker.id;d.error = '';d.busy = true;d.tries = (d.tries || 0) + 1;d.latest = null;d.latestServer = false;d.value = value;ptDraw();whoSync();
     var saving = d.mode === 'on' ? supd(itemRef(d.date, d.id), value) : savePrepTick(d.date, d.before, value, d.expiryLabel);
     saving.then(function () {
       if ((pt !== d || !ptContext(d)) && !ptRetained(d)) return;
@@ -5003,19 +5009,22 @@
     }, function (error) {
       if (pt !== d || !ptContext(d)) return;
       if (d.latestServer && ptSameSave(d, d.latest)) { ptComplete(d);return; }
-      // refused: somebody may have ticked it first
-      var look = d.mode === 'tick' && error && error.code === 'permission-denied' && !error.told && !(d.latestServer && d.latest && d.latest.done) ? lineDone(itemRef(d.date, d.id)) : Promise.resolve(null);
-      look.then(function (x) {
-        if (pt !== d || !ptContext(d)) return;
-        if (x) { d.latest = Object.assign({ id: d.id }, x);d.latestServer = true; }
-        d.busy = false;
-        if (d.latestServer && d.latest && d.latest.done) { ptRestore(d, d.latest);d.stale = true;d.error = 'This line was ticked elsewhere. Close and review the list.'; }
-        else {
-          ptRestore(d);d.uncertain = !(error && error.code === 'permission-denied');
-          d.error = d.uncertain ? 'Not sure this tick was saved. Your choice is kept. Try again checks first, so it never saves twice.' : 'Could not save. The line is not ticked. Your choice is kept. Try again.';
-        }
-        draw();ptDraw();whoSync();
-        var retry = ptPop && ptPop.querySelector('[data-pt="retry"]');if (retry) retry.focus({ preventScroll: true });
+      d.busy = false;
+      if (d.latestServer && d.latest && d.latest.done) { ptRestore(d, d.latest);d.stale = true;d.error = 'This line was ticked elsewhere. Close and review the list.'; }
+      else {
+        ptRestore(d);d.uncertain = !(error && error.code === 'permission-denied');
+        d.error = d.uncertain ? 'Not sure this tick was saved. Your choice is kept. Try again checks first, so it never saves twice.' : 'Could not save. The line is not ticked. Your choice is kept. Try again.';
+      }
+      draw();ptDraw();whoSync();
+      var retry = ptPop && ptPop.querySelector('[data-pt="retry"]');if (retry) retry.focus({ preventScroll: true });
+      // said at once, as for any refusal. Then one look: somebody else's tick got there first? (1 Jan 2027)
+      if (d.mode !== 'tick' || d.stale || !error || error.code !== 'permission-denied' || error.told) return;
+      var said = d.error, tries = d.tries;
+      lineDone(itemRef(d.date, d.id)).then(function (x) {
+        // another try, or other words since (the sheet's own, once the list heard the line change): leave them
+        if (!x || pt !== d || !ptContext(d) || d.busy || d.tries !== tries || d.error !== said) return;
+        d.latest = Object.assign({ id: d.id }, x);d.latestServer = true;ptRestore(d, d.latest);
+        d.stale = true;d.error = 'This line was ticked elsewhere. Close and review the list.';draw();ptDraw();whoSync();
       });
     });
   }
@@ -5135,31 +5144,24 @@
       if (done) secSay(date, id, at, p.id, act);
     }, function (error) {
       if (epoch !== accessEpoch) return;
-      if (!done || !error || error.code !== 'permission-denied' || error.told) { lost(error); return; }
-      // somebody else's tick got there first: the line is done, so this phone only takes its own Ticked slip back
+      // said at once, as for any refusal. Then one look: somebody else's tick got there first? (1 Jan 2027)
+      var back = lost(error);
+      if (!back || !done || error.code !== 'permission-denied') return;
       lineDone(itemRef(date, id)).then(function (x) {
-        if (epoch !== accessEpoch) return;
-        if (!x) { lost(error); return; }
-        markPast('p', date);
-        if (retry && prepTickFaultDay === date) prepTickFaults.delete(id);
-        dropSlip();
+        if (x && epoch === accessEpoch && S.name === 'prep' && S.date === date && back()) markPast('p', date);
       });
     });
-    // Discard only this write's Undo. A different line may already have its own success slip.
-    function dropSlip() {
-      if (S.toastAct === act) toastAway('new');
-      else if (S.toastOld && S.toastOld.act === act) toastAway('old');
-      else draw();
-    }
     function lost(error) {
       if (!todayPrep || !done || prepTickFaultDay !== date || date !== dayNow() || !error || error.code !== 'unavailable' || error.terminalWork) {
         if (retry && prepTickFaultDay === date) prepTickFaults.delete(id);
-        failed(error);
-        return;
+        return failed(error);
       }
       prepTickFaults.set(id, 'failed');
       if (S.name === 'prep' && S.date === date) liveSay('Not saved: ' + slipName(it.text) + '. Tap the box to retry.');
-      dropSlip();
+      // Discard only this write's Undo. A different line may already have its own success slip.
+      if (S.toastAct === act) toastAway('new');
+      else if (S.toastOld && S.toastOld.act === act) toastAway('old');
+      else draw();
     }
     // the stamp's Undo means nothing once the line is ticked: the Ticked toast takes its place, not a chip above it
     if (done && S.toastAct && S.toastAct.stampFor === id) { S.toast = ''; S.toastAct = null; }

@@ -11,11 +11,17 @@ const config = { people: [actor('ann', 'Ann'), actor('bo', 'Bo')], staffIds: ['a
 const BOX = '.nb-box[data-id="t1"]';
 const FAIL = /Not saved|Could not save|Not sure this tick/;
 
-async function tickIt(b, text, shared, how, typed) {
-  const p = await L.open(b, '#/prep', { who: 'ann', settings: { shared }, width: 390, height: 844, wait: 1500, extra: {
+const slip = p => p.evaluate(() => [...document.querySelectorAll('.p-toast')].map(e => e.innerText).join(' ').replace(/\s+/g, ' '));
+async function open(b, text, shared, opts, typed) {
+  const p = await L.open(b, '#/prep', Object.assign({ who: 'ann', settings: { shared }, width: 390, height: 844, wait: 1500, extra: {
     [key('config', 'main')]: config,
-    [itemKey]: { text, qty: '2', station: 'Larder', recipe: '', addedBy: 'Ann', addedById: 'ann', addedAt: L.NOW - 3600000, done: false, deleted: false, ...(typed ? { expiryPrep: true } : {}) } } });
+    [itemKey]: { text, qty: '2', station: 'Larder', recipe: '', addedBy: 'Ann', addedById: 'ann', addedAt: L.NOW - 3600000, done: false, deleted: false, ...(typed ? { expiryPrep: true } : {}) } } }, opts));
   await L.waitFor(p, s => !!document.querySelector(s), BOX);
+  return p;
+}
+
+async function tickIt(b, text, shared, how, typed) {
+  const p = await open(b, text, shared, {}, typed);
   await p.evaluate(([k, how, at, day]) => {
     window.__health = []; const real = LK_HEALTH.report; LK_HEALTH.report = (n, d) => { window.__health.push(n + ': ' + d); return real(n, d); };
     if (how === 'refused') { __fake.deny = /items\/t1$/; return; }
@@ -87,6 +93,48 @@ async function tickIt(b, text, shared, how, typed) {
     if (shared) ok(/prep line changed|ticked elsewhere/.test(g.said), tag + ': the sheet says the line moved on (' + g.said + ')');
     else ok(g.label && g.label.open && g.label.made === today && /Not saved/.test(g.label.words), tag + ': the label stays open with what was typed, and says it was not saved (' + JSON.stringify(g.label) + ')');
     ok(!g.errors, tag + ': no page errors ' + g.errors);
+  }
+  // the same cook's second phone: while the look is out, the refusal has already said so and taken the Undo away, so
+  // nothing on screen can reopen the line the first phone saved
+  {
+    const tag = 'own phone, her own tick from her other phone, a slow look';
+    const p = await open(b, 'Slice onions', false);
+    await p.evaluate(([k, at]) => {
+      const d = __fake.dump(); d[k] = Object.assign({}, d[k], { done: true, doneBy: 'Ann', doneById: 'ann', doneAt: at, preparedBy: 'Ann', preparedById: 'ann', preparedAt: at });
+      __fake.stall = /items\/t1$/;
+    }, [itemKey, L.NOW - 1000]);
+    await p.locator(BOX).first().click();
+    await L.settle(p, 1500);
+    const said = await slip(p);
+    ok(/Not saved/.test(said) && !/Ticked|Undo/.test(said), tag + ': Not saved at once, with no Ticked and no Undo (' + said + ')');
+    await p.evaluate(() => [...document.querySelectorAll('.p-toast button')].filter(x => /Undo/.test(x.textContent)).forEach(x => x.click()));
+    await L.settle(p, 700);
+    ok((await p.evaluate(k => __fake.dump()[k], itemKey)).done === true, tag + ': the saved line stays ticked');
+    ok(!p.errors.length, tag + ': no page errors ' + p.errors.join(' | '));
+    await p.context().close();
+  }
+  // the 04:00 lock lands while the look is out: nothing comes back after the PIN
+  {
+    const tag = 'own phone, the daily lock during a slow look';
+    const p = await open(b, 'Slice onions', false, { clock: Date.parse(today + 'T04:00:00+10:00') - 60000 });
+    // close enough to 04:00 that the lock comes inside the old Ticked slip's nine seconds
+    await p.clock.runFor(57000); await L.settle(p, 300);
+    await p.evaluate(() => { __fake.deny = /items\/t1$/; __fake.stall = /items\/t1$/; });
+    await p.locator(BOX).first().click(); await L.settle(p, 300);
+    await p.clock.runFor(2500); await L.settle(p, 300);
+    ok(await p.evaluate(() => !LK_PREP.privateAccess()), tag + ': it locked');
+    await p.evaluate(() => { __fake.deny = null; __fake.stall = null; });
+    const ann = p.locator('.p-name[data-id="ann"]'); if (await ann.count() && await ann.isVisible()) await ann.click();
+    await p.evaluate(() => { window.__heard = []; const hear = () => document.querySelectorAll('.p-toast').forEach(e => { const t = e.innerText.replace(/\s+/g, ' ').trim(); if (t && !__heard.includes(t)) __heard.push(t); }); new MutationObserver(hear).observe(document.body, { subtree: true, childList: true, characterData: true }); hear(); });
+    await p.locator('#pf1').fill('2222');
+    await L.waitFor(p, () => LK_PREP.privateAccess());
+    // the PIN lands on Home: back to Prep, where the slip would be
+    await p.evaluate(() => { location.hash = '#/prep'; }); await L.settle(p, 200);
+    const said = await p.evaluate(() => __heard.join(' | '));
+    ok(!/Ticked/.test(said), tag + ': no Ticked after unlock (' + said + ')');
+    ok((await p.evaluate(k => __fake.dump()[k], itemKey)).done === false, tag + ': the line is still open');
+    ok(!p.errors.length, tag + ': no page errors ' + p.errors.join(' | '));
+    await p.context().close();
   }
   await b.close();
   L.report(R);
