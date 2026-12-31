@@ -4,7 +4,7 @@ Dated entries come first. At the start of a month, move the month before last in
 
 ## A fresh PIN clears what an earlier unlock left behind, 31 December 2026
 
-`docs/device-sessions.md`, A fresh PIN starts clean: `js/prep.js` (`sessWrite()`, `grantDrop()`; `sessTry()`, `shiftOpen()`, `sessDrop()`, `privacyLock()`, `dropGoogle()`). No rules change, no new reads. `controlWrite()` in `tests/fake/firebase-firestore.js` takes a device's own grant delete next to another write. Tests: `tests/fresh-pin-grant.test.js`, rows in `tests/rules/client-shapes.test.mjs`, `tests/rules/venues.test.mjs` and `tests/rules/prep-tick-budget.test.mjs` (the full-size kitchen).
+`docs/device-sessions.md`, A fresh PIN starts clean: `js/prep.js` (`sessWrite()`; `sessTry()`, `shiftOpen()`). No rules change, no new reads. `controlWrite()` in `tests/fake/firebase-firestore.js` takes a device's own grant delete next to another write, and `__fake.late` with `__fake.land()` sends a write late. Tests: `tests/fresh-pin-grant.test.js`, rows in `tests/rules/device-auth.test.mjs`, `tests/rules/client-shapes.test.mjs`, `tests/rules/venues.test.mjs` and `tests/rules/prep-tick-budget.test.mjs` (the full-size kitchen).
 
 ## A Prep tick is no longer lost when the rules run out of steps, 31 December 2026
 

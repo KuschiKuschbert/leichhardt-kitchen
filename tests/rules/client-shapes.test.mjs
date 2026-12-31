@@ -1554,7 +1554,7 @@ for (const left of [true, false]) {
     prep: freshPrep(left), after: freshAfter, run: openFresh(mode) });
   row('js/prep.js shiftOpen(): a name tap does the same with a shift pass, ' + say + ' (cooks only)', { ok: CREW, asks: ['tab'],
     prep: passPrep(left), after: freshAfter, run: openFresh('shared') });
-  row('js/prep.js grantDrop(): this device\'s own grant deleted at a lock or Sign out, ' + say, { ok: ALL, asks: PINS,
+  row('js/prep.js dropGoogle(): this device\'s own grant deleted when Google is signed out here, ' + say, { ok: ALL, asks: GOOGLE,
     prep: freshPrep(left), after: freshAfter, run: (db, w, r) => deleteDoc(D(db, 'adminDevices/' + UID[r])) });
 }
 row('the same batch with another device\'s grant', { ok: [], asks: [],

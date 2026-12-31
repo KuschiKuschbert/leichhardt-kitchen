@@ -1,7 +1,8 @@
-// A fresh PIN starts clean (31 Dec 2026, docs/device-sessions.md). The admin grant this device kept from an earlier unlock
-// goes with the session it belonged to: at a lock and at Sign out, with Google there or not, and, when that did not reach
-// the server, in the same write that opens the next session. Before, a grant that stayed made the server refuse some of
+// A fresh PIN starts clean (31 Dec 2026, docs/device-sessions.md). An admin grant this device kept from an earlier unlock
+// goes in the same write that opens the next session, and only there: a lock and a Sign out send no delete of their own
+// for it without Google, because one that waits for signal could land on a newer sign-in in another tab. Before, a grant that stayed made the server refuse some of
 // the head chef's changes. Nobody gets more than before: the head chef's Google still writes the new grant by itself.
+const fs = require('fs'), path = require('path');
 const L = require('./lib');
 const { R, ok } = L.results();
 const key = (...p) => ['kitchens', L.PIN].concat(p).join('/');
@@ -97,25 +98,58 @@ const adminRead = p => p.evaluate(async () => {
     ok(s.level !== 'owner' && await adminRead(p) === 'permission-denied' && !s.unsent, say + 'admin only data stays closed, and nothing waits to be sent');
   });
 
-  /* ---------- a lock and a Sign out take the grant off without Google ---------- */
-  await step('a lock with no Google', { who: 'hc', deviceMode: 'shared' }, async (p, say) => {
+  /* ---------- a lock and a Sign out with no Google leave it to the next PIN ---------- */
+  for (const how of ['lock', 'Sign out']) await step('a ' + how + ' with no Google', { who: 'hc', deviceMode: 'shared' }, async (p, say) => {
     ok(!(await state(p)).google && !!await at(p, GRANT), say + 'in on the PIN alone, with a grant left');
-    await run(p, 11 * 60000); const s = await state(p);
-    ok(s.locked && !await at(p, SESSION) && !await at(p, GRANT), say + 'the session and the grant are gone ' + JSON.stringify(s));
-  });
-  for (const mode of ['personal', 'shared']) await step('Sign out with no Google, ' + mode, { who: 'hc', deviceMode: mode }, async (p, say) => {
-    await signOut(p); const s = await state(p);
-    ok(!s.inside && !s.who && !await at(p, SESSION) && !await at(p, GRANT), say + 'the session and the grant are gone ' + JSON.stringify(s));
-  });
-  await step('the grant refused at Sign out', { who: 'hc', deviceMode: 'shared' }, async (p, say) => {
-    await p.evaluate(() => { __fake.deny = /\/adminDevices\//; }); await signOut(p); const s = await state(p);
-    ok(!s.inside && !s.who && !await at(p, SESSION), say + 'the session still ends ' + JSON.stringify(s));
-  });
-  // this screen's session is from an earlier sign-in of the device: the grant and session there now are another tab's
-  for (const how of ['lock', 'Sign out']) await step('another tab\'s grant, ' + how, { who: 'hc', deviceMode: 'shared' }, async (p, say) => {
-    await p.evaluate(() => { const s = LK_PREP.state, v = JSON.parse(localStorage.getItem('lk.prep.sess')); s.sessUid = v.uid = 'anon-before'; localStorage.setItem('lk.prep.sess', JSON.stringify(v)); });
     if (how === 'lock') await run(p, 11 * 60000); else await signOut(p);
-    ok(!(await state(p)).inside && !!await at(p, SESSION) && !!await at(p, GRANT), say + 'this screen closes and leaves both alone');
+    ok(!(await state(p)).inside && !await at(p, SESSION), say + 'the session ends');
+    ok(!(await p.evaluate(() => __fake.writes.flat().some(o => /adminDevices/.test(o.path)))), say + 'no delete of the grant is sent on its own');
+    const next = how === 'lock' ? 'hc' : 'ann'; await pin(p, next); ok(!await at(p, GRANT), say + 'the next PIN here takes it off');
+  });
+
+  /* ---------- two tabs of one shared screen, one server: what an old tab sends late ---------- */
+  const store = fs.readFileSync(path.join(__dirname, 'fake', 'firebase-firestore.js'), 'utf8') + "\nwindow.addEventListener('storage', e => { if (e.key === KEY) { store = load(); notify(); } });\n";
+  // the other tab: the head chef's PIN, then Google
+  const second = async (p, say) => {
+    const q = await p.context().newPage(); q.errs = []; q.on('pageerror', e => q.errs.push(e.message)); q.loading = 0;
+    await q.goto(p.url()); await run(q, 2500); await run(q, 22000); await pin(q, 'hc');
+    await q.evaluate(() => { location.hash = '#/admin'; }); await L.settle(q, 600); await q.click('[data-p="signin"]');
+    ok(await owner(q) && matches(await at(q, GRANT), await at(q, SESSION), 'hc') && await adminRead(q) === 'allowed', say + 'the other tab is in with the PIN and Google');
+    return q;
+  };
+  const stays = async (q, was, say) => {
+    ok(JSON.stringify([await at(q, GRANT), await at(q, SESSION)]) === was, say + 'the other tab\'s session and grant are as they were');
+    ok((await state(q)).level === 'owner' && await adminRead(q) === 'allowed', say + 'and its admin still works on the server');
+    ok(!q.errs.length, say + 'no errors in the other tab ' + q.errs.join(' | '));
+  };
+  const both = async q => JSON.stringify([await at(q, GRANT), await at(q, SESSION)]);
+  await step('two tabs, the old one locks with no signal for the grant', { who: 'hc', deviceMode: 'shared', fakeSDK: { 'firebase-firestore.js': store } }, async (p, say) => {
+    await p.evaluate(() => { __fake.late = /\/adminDevices\//; }); await run(p, 11 * 60000);
+    ok((await state(p)).locked && !await at(p, SESSION), say + 'it locks, and its session is gone from the server');
+    const q = await second(p, say), was = await both(q);
+    await p.evaluate(() => __fake.land()); await run(q, 1500);
+    await stays(q, was, say + 'its signal is back, ');
+  });
+  await step('two tabs, a PIN typed in the old one lands too late', { who: 'hc', dailyLocked: true, deviceMode: 'shared', extra: base, fakeSDK: { 'firebase-firestore.js': store } }, async (p, say) => {
+    await boxes(p, 'hc'); await p.evaluate(() => { __fake.late = /\/sessions\//; }); await p.fill('#pf1', PINS.hc); await L.settle(p, 600);
+    const q = await second(p, say); await run(q, 125000); const was = await both(q);
+    ok(await p.evaluate(() => __fake.land()) === 1, say + 'the write that opens its session lands now'); await run(q, 1500);
+    await stays(q, was, say + 'the server refuses it whole, ');
+  });
+  await step('two tabs, a name tapped in the old one lands late', { who: 'ann', noTok: true, deviceMode: 'shared', extra: base, fakeSDK: { 'firebase-firestore.js': store } }, async (p, say) => {
+    await pin(p, 'ann'); await L.waitFor(p, () => (JSON.parse(localStorage.getItem('lk.prep.shift') || '{}').l || []).some(x => x.id === 'ann' && x.p), null, 5000);
+    await run(p, 11 * 60000); if (!await p.$('.p-shift')) await toPrep(p);
+    await p.evaluate(() => { __fake.late = /\/sessions\/[^/]+$/; }); await p.click('.p-shift-name[data-id="ann"]'); await run(p, 9000);
+    ok(!(await state(p)).inside, say + 'after 8 seconds it gives up, and the write still waits');
+    const q = await p.context().newPage(); q.loading = 0; await q.goto(p.url()); await run(q, 2500);
+    if (!await q.$('.p-shift') && !await q.$('#pf1')) await toPrep(q);
+    if (await q.$('.p-shift')) { await q.click('[data-p="who-change"]'); await L.settle(q, 500); }
+    await pin(q, 'hc'); await q.evaluate(() => { location.hash = '#/admin'; }); await L.settle(q, 600); await q.click('[data-p="signin"]');
+    ok(await owner(q), say + 'the head chef is in on the other tab with Google');
+    const before = await at(q, SESSION); await p.evaluate(() => __fake.land()); await run(q, 1500);
+    const s = await at(q, SESSION), g = await at(q, GRANT);
+    ok(s && s.by === 'ann' && ms(s.issuedAt) !== ms(before.issuedAt) && !g, say + 'the session there now is Ann\'s, as with the session alone, and the grant of the one it replaced went with it');
+    ok(await adminRead(p) === 'permission-denied' && !(await state(p)).inside, say + 'nobody gets admin from it');
   });
 
   /* ---------- the owner with Google gets the new grant straight after ---------- */

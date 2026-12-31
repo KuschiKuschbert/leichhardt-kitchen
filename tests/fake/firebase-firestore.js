@@ -5,6 +5,7 @@
 //   | 'fail' (every write and every read from the server fails, unavailable; getDoc, getDocs and listeners still
 //   answer, so it is not no signal: __fake.cold below is)
 //   __fake.deny = /regex/ refuses only the writes whose path matches
+//   __fake.late = /regex/ keeps the matching writes on the device until __fake.land() sends them
 //   __fake.lose = /regex/ applies the writes whose path matches but answers unavailable, like an answer lost after the send
 //   __fake.loseCode = 'unavailable' or 'cancelled' makes that answer an SDK error, so a transaction can retry it
 //   __fake.failReads = /regex/ makes getDoc, getDocs and getDocFromServer fail (unavailable) for the paths that match, like a read lost to a bad signal
@@ -732,7 +733,12 @@ function platformRefused(ops) {
     return false;
   });
 }
+// __fake.late = /regex/ (31 Dec 2026): a write whose path matches waits on this device, and __fake.land() sends it. The
+// server knows nothing of it until then, and judges it as it finds things at that moment
+const late = [];
+window.__fake.land = function () { window.__fake.late = null; const l = late.splice(0); l.forEach(f => f()); return l.length; };
 function commitOps(ops) {
+  if (window.__fake.late && ops.some(o => window.__fake.late.test(key(o.ref.path)))) return new Promise((ok, no) => late.push(() => commitOps(ops).then(ok, no)));
   deadQueue();
   window.__fake.writes.push(ops.map(o => ({ kind: o.kind, path: key(o.ref.path), data: o.data, app: appOf(o.ref) })));
   if (ops.some(o => appOf(o.ref) !== appOf(ops[0].ref))) return Promise.reject({ code: 'invalid-argument' });
