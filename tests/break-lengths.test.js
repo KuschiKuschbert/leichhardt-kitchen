@@ -1,6 +1,6 @@
 // Break lengths the book reads (31 Dec 2026, docs/break-lengths-options/brief.md): a saved break of 75, 95, 105 or 135
-// minutes is shown at its true length and survives a save, Off today and Put back. The list a chef picks from has the
-// short choices plus the length that break has now. A length off the five minutes is still not read. Made-up people only.
+// minutes is shown at its true length and survives a save, Off today and Put back. The list for one person's break has
+// the short choices, 75, 95 and 105 with them, plus the length that break has now. A length off the five minutes is still not read. Made-up people only.
 const L = require('./lib');
 const { R, ok } = L.results();
 const key = (...parts) => ['kitchens', L.PIN, ...parts].join('/');
@@ -17,7 +17,7 @@ const day = br => ({
 });
 const saved = p => p.evaluate(k => __fake.dump()[k], TEAM);
 const lens = (p, id) => p.evaluate(x => { const s = document.querySelector('select[data-k^="tm-blen:' + x + ':"]'); return s && { value: s.value, label: s.options[s.selectedIndex].text, all: [...s.options].map(o => +o.value) }; }, id);
-const LIST = [30, 45, 60, 90, 120, 150, 180, 210, 240];
+const LIST = [30, 45, 60, 75, 90, 95, 105, 120, 150, 180, 210, 240];
 const save = async (p, v) => { await p.locator('[data-p="tm-save"]').click(); await L.waitFor(p, a => __fake.dump()[a[0]].v === a[1], [TEAM, v], 6000); await L.settle(p, 300); };
 
 (async () => {
@@ -33,7 +33,8 @@ const save = async (p, v) => { await p.locator('[data-p="tm-save"]').click(); aw
     // room than a plain break's holds in any font (in Barlow both fit at 390 px, the split at 360 px too, 31 Dec 2026).
     const room = await p.evaluate(() => ['ann', 'bo'].map(id => [...document.querySelectorAll('.tm-person-row[data-id="' + id + '"] .tm-brline button')].filter(e => e.offsetParent).reduce((n, e) => n + e.getBoundingClientRect().width, 0)));
     ok(room[0] > 0 && room[1] > 0 && room[1] <= room[0], width + ': a 2 h 15 split takes no more room on its line than a 95 min break (' + room.map(Math.round).join(' and ') + ')');
-    ok(ann && JSON.stringify(ann.all) === JSON.stringify([...LIST, 95].sort((x, y) => x - y)), width + ': the list gains only the length this break has');
+    ok(ann && JSON.stringify(ann.all) === JSON.stringify(LIST), width + ': the list offers 75, 95 and 105 with the usual lengths');
+    ok(bo && JSON.stringify(bo.all) === JSON.stringify([...LIST, 135].sort((x, y) => x - y)), width + ': the list gains only the length this break has');
     ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), width + ': no sideways scroll');
     // a save that changes something else keeps both breaks as they were
     await L.pick(p, 'select[data-k="tm-sec:ann:day"]', 'pans'); await save(p, 2);
@@ -49,10 +50,12 @@ const save = async (p, v) => { await p.locator('[data-p="tm-save"]').click(); aw
     await p.locator('[data-p="tm-off-back"][data-id="ann"]').click(); await L.settle(p, 400);
     ann = await lens(p, 'ann');
     ok(ann && ann.value === '95', width + ': Off today, saved and opened again, then Put back: the 95 minute break is back (' + JSON.stringify(ann) + ')');
-    // a normal length picked instead: the odd one leaves the list
-    await L.pick(p, 'select[data-k^="tm-blen:ann:"]', '90'); await L.settle(p, 300);
-    ann = await lens(p, 'ann');
-    ok(ann && ann.value === '90' && JSON.stringify(ann.all) === JSON.stringify(LIST), width + ': after 90 is picked the list is the usual one');
+    // a listed length picked instead: the odd one leaves the list, and the picked one is saved
+    await L.pick(p, 'select[data-k^="tm-blen:bo:"]', '105'); await L.settle(p, 300);
+    bo = await lens(p, 'bo');
+    ok(bo && bo.value === '105' && JSON.stringify(bo.all) === JSON.stringify(LIST), width + ': after 105 is picked by hand the list is the usual one');
+    await save(p, 4);
+    ok((await saved(p)).br.some(x => x.id === 'bo' && x.at === 870 && x.len === 105), width + ': the 105 minutes picked by hand are saved');
     ok(p.errors.length === 0, width + ': no page errors ' + p.errors.join(' | '));
     await p.context().close();
   }

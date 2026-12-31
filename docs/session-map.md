@@ -12,7 +12,7 @@ Dated entries come first. At the start of a month, move the month before last in
 
 ## Today's team reads every break length to five minutes, 31 December 2026
 
-`docs/break-lengths-options/brief.md`: `js/prep.js` (`tmLenOk()`, `tmLensWith()`, `tmHourMin()`, `tmLenWords()`; `teamClean()`, `tmOffClean()`, `tmAwayData()`). Step 1 of 2: the roster file still fills only the picker's lengths. No new reads, rules or saved fields. Tests: `tests/break-lengths.test.js`. Proof: `tests/proofs/break-lengths.proof.js`.
+`docs/break-lengths-options/brief.md`: `js/prep.js` (`tmLenOk()`, `tmLensWith()`, `tmHourMin()`, `tmLenWords()`; `teamClean()`, `tmOffClean()`, `tmAwayData()`). Step 1 of 2: read, show and keep. Step 2: the roster file fills them (`tmRsAdd()`), and 75, 95 and 105 join the menu for one person's break (`TM_PICK`). No new reads, rules or saved fields. Tests: `tests/break-lengths.test.js`, `tests/roster-import-ui.test.js`. Proofs: `tests/proofs/break-lengths.proof.js`, `tests/proofs/break-lengths-fill.proof.js`.
 
 ## The head chef names what staff order, 30 December 2026
 
