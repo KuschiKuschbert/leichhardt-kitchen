@@ -54,6 +54,30 @@ const withoutViewChoice = async p => {
   await p.$eval('.ps-viewbar', e => { e.style.display = ''; });
   return { height, seen, shift: before[0].top - after[0].top, rowsSame: before.length === after.length && before.every((row, i) => Math.abs(row.height - after[i].height) < 0.1) };
 };
+// Lines are counted in the book's own fonts (Caveat, Barlow), on a page of their own. The stand-in's empty fonts leave each
+// machine its own fallback, and a Mac's fitted one line more than CI's. Two more lines at the end of the list, so that
+// hiding the view choice still has a row to bring up. If the fonts cannot load: a FAIL under CI, so a lost line cannot pass
+// there uncounted; on a computer of your own it says NOT COUNTED.
+const FONTS = 'https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Barlow:wght@400;600;700&family=Barlow+Condensed:wght@600;700&display=swap';
+const MORE = Object.fromEntries(['Wipe shelves', 'Fill tubs'].map((text, k) => [fsKey(['days', today, 'items', 'more' + k]), { text, station: 'Larder', qty: '', recipe: '', addedBy: 'Sam', addedById: 'sam', addedAt: L.NOW - 1000 + k, done: false, deleted: false }]));
+const countInBookFonts = async (b, who, extra, ready, want, words) => {
+  const p = await L.open(b, '#/prep', { who, extra: Object.assign({}, extra, MORE), wait: 1800 });
+  await L.waitFor(p, s => !!document.querySelector(s), ready, 8000);
+  await p.context().unroute(/fonts\.(googleapis|gstatic)\.com/);
+  const css = await p.addStyleTag({ url: FONTS }).then(() => true, () => false);
+  const got = css && await p.evaluate(() => Promise.race([Promise.all(['700 22px Caveat', '600 16px Barlow', '700 16px "Barlow Condensed"'].map(f => document.fonts.load(f))).then(r => r.every(x => x.length > 0)), new Promise(r => setTimeout(() => r(false), 8000))]));
+  if (!got) {
+    const note = words + ': NOT COUNTED, the book\'s fonts could not load here';
+    if (!process.env.CI) console.log(note);
+    ok(!process.env.CI, note);
+  }
+  else {
+    await p.evaluate(() => document.fonts.ready); await L.settle(p, 400);
+    const r = await withoutViewChoice(p), seen = await linesSeen(p);
+    ok(seen === want && r.seen === want + 1, words + ', in the book\'s fonts: ' + want + ' lines, ' + (want + 1) + ' without the view choice (' + seen + ', ' + r.seen + ')');
+  }
+  await p.context().close();
+};
 
 (async () => {
   const b = await L.start();
@@ -66,12 +90,11 @@ const withoutViewChoice = async p => {
   ok(!!c && c.due && /not set yet/.test(c.label) && c.href === '#/team', 'chip: a sous chef sees the Today\'s team chip, filled while not set (' + JSON.stringify(c) + ')');
   ok(/Set today's team/.test(await txt(p, '.nb-tmset') || ''), 'prep list: Set today\'s team under the done count');
   // 2 lines until the redesign's step 1 (8 Nov 2026) put a phone line's buttons beside its words; 3 since; 4 since the
-  // gap fix the same day. The approved 44 px Work / Before service choice now costs one row in this fallback-font
-  // fixture; tests/prep-lines.test.js separately counts the real fonts on a 390 x 844 screen.
-  const seen = await linesSeen(p);
-  ok(seen === 3, 'prep list: a sous chef sees 3 list lines with Before service and Set today\'s team showing (' + seen + ')');
+  // gap fix the same day. The approved 44 px Work / Before service choice then cost one row. The counts are made in the
+  // book's own fonts by countInBookFonts; here, the space the choice takes and the rows it leaves unchanged.
+  await countInBookFonts(b, 'sam', cfg(), '.nb-tmset', 5, 'prep list: a sous chef with Before service and Set today\'s team showing');
   const chefWithoutChoice = await withoutViewChoice(p);
-  ok(chefWithoutChoice.height === 44 && chefWithoutChoice.shift === 52 && chefWithoutChoice.rowsSame && chefWithoutChoice.seen === 4, 'prep list: the 44 px view choice and its 8 px gap move rows down by 52 px. Hiding it fits four sous-chef rows at the same heights (' + JSON.stringify(chefWithoutChoice) + ')');
+  ok(chefWithoutChoice.height === 44 && chefWithoutChoice.shift === 52 && chefWithoutChoice.rowsSame, 'prep list: the 44 px view choice and its 8 px gap move rows down by 52 px at the same heights (' + JSON.stringify(chefWithoutChoice) + ')');
   const headWith = await p.evaluate(() => document.querySelector('.nb-left .nb-ph').getBoundingClientRect().height);
   ok(!(await titleCut(p)), 'top bar: "Kitchen Book" is whole at 390 px with the chip');
   await p.click('.wtop-who'); await L.settle(p, 300);
@@ -437,12 +460,9 @@ const withoutViewChoice = async p => {
   c = await chip(p);
   ok(!!c && c.due && /^Your day: Lunch: Grill · Break 14:30$/.test(c.label), 'staff chip: once her day is set, filled from 30 minutes before her break (' + JSON.stringify(c) + ')');
   ok(await txt(p, '.nb-tmday') === 'Lunch: Grill · Break 14:30', 'staff prep list: her day under the done count (' + (await txt(p, '.nb-tmday')) + ')');
-  const staffSeen = await linesSeen(p);
-  // The test replaces the fonts with nothing: system fallback wrapping yields 3 or 4 here. Check the exact added
-  // space and unchanged rows below; prep-lines.test.js verifies the approved density with the real app fonts.
-  ok(staffSeen >= 3 && staffSeen <= 4, 'staff prep list: 3 to 4 fallback-font lines with Before service and her day showing (' + staffSeen + ')');
+  await countInBookFonts(b, 'ann', Object.assign(cfg(), { [TEAM]: plan() }), '.nb-tmday', 6, 'staff prep list: with Before service and her day showing');
   const staffWithoutChoice = await withoutViewChoice(p);
-  ok(staffWithoutChoice.height === 44 && staffWithoutChoice.shift === 52 && staffWithoutChoice.rowsSame && staffWithoutChoice.seen === 5, 'staff prep list: the 44 px view choice and its 8 px gap move rows down by 52 px. Hiding it fits five staff rows at the same heights (' + JSON.stringify(staffWithoutChoice) + ')');
+  ok(staffWithoutChoice.height === 44 && staffWithoutChoice.shift === 52 && staffWithoutChoice.rowsSame, 'staff prep list: the 44 px view choice and its 8 px gap move rows down by 52 px at the same heights (' + JSON.stringify(staffWithoutChoice) + ')');
   const hh = await p.evaluate(() => { const h = () => document.querySelector('.nb-left .nb-ph').getBoundingClientRect().height, a = h(), l = document.querySelector('.nb-tmday'); l.style.display = 'none'; const z = h(); l.style.display = ''; return [a, z]; });
   ok(Math.abs(hh[0] - hh[1]) < 0.5, 'staff prep list: the header keeps its height with the day line (' + JSON.stringify(hh) + ')');
   ok(!(await p.$('.ks-wrap')) && !(await p.$('.ux-section-picker')), 'staff section: not asked, the chef set it');
