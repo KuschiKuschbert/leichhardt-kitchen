@@ -32,6 +32,8 @@ Four independent reviewers, two model families, one evidence packet. Role-based 
 | A chef's device on the old copy opens a day with a new length and saves: the break is gone for everyone. The rules do not stop it | Checked in source | Two steps. Step 1 writes no new length by itself |
 | The picker shows 30 for a saved 95, because 95 is not in its list | Checked in source; covered by `tests/break-lengths.test.js` | The list gains that break's own length |
 | Off today then Put back loses the break | Checked in source; covered by the same test | `tmOffClean()` uses the same check |
+| Spread them replaces a saved 95 with the chosen length | Reproduced in the code review | Kept. It always replaces that service's breaks of the same kind, whatever their length, and only when a chef presses it |
+| Off today then Put back keeps one of two breaks that start at the same minute | Reproduced in the code review | Not changed. It happens with the old lengths too, and is not a real roster |
 
 After step 2, never go back to a copy from before step 1.
 
