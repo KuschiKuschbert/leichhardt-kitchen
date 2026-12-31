@@ -4554,7 +4554,7 @@ i.dsh-c-load { background: var(--dsh-h3); }
 /* the function popup (the band's sheet) is above the work sheets: a slip about it (Cancelled, Undo, Not changed) sits
    above it too, at the top (5 Nov 2026: it was drawn under the popup and its dimmed page) */
 html:has(.fn-pop) .p-toasts { top: calc(12px + env(safe-area-inset-top, 0px)); bottom: auto; z-index: 90; flex-direction: column; }
-html:has(.w-sheet, .tr-sheet, .p-sheet, .o-sheet) .p-toasts { top: calc(12px + env(safe-area-inset-top, 0px)); bottom: auto; z-index: 62; flex-direction: column; }
+html:has(.w-sheet, .tr-sheet, .p-sheet, .o-sheet, .lm-sheet) .p-toasts { top: calc(12px + env(safe-area-inset-top, 0px)); bottom: auto; z-index: 62; flex-direction: column; }
 
 /* Transfers, Clean notebook (3 Nov 2026, work pages redesign A): Still out first, with how long each earlier day's
    transfer has been out (.tr-age, darker from 7 days), the return tick on the left, and a pick-up in the Log a transfer

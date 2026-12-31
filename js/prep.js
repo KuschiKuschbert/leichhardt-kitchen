@@ -8119,6 +8119,7 @@
     var amt = parseFloat(String(v || '').replace(',', '.')), unit = box._unit, big = (l.kind === 'w' ? W_BIG : X_BIG)[unit];
     if (!(amt > 0 && amt < 100000) || (l.kind === 'w' ? UNITS : X_UNITS).indexOf(unit) < 0) { toast('Write the amount as a number, like 2 or 1.5.', null, 4000); focusSel('#lm-v'); return; }
     amt = Math.round(amt * 1000) / 1000;
+    if (!amt) { toast('That amount is too small.', null, 4000); return; }   // rounded to 0: the rules want more
     if (amt > (big || Infinity) && !arm('lmbig:' + amt + unit)) { toast(amt + ' ' + unit + '? Check the unit. Tap Save again if it is right.', null, 4000); return; }
     lmOpenFrom = null; lmClose();
     if (amt === +x.amount && unit === x.unit) return;
