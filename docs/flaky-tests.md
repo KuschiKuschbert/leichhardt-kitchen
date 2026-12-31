@@ -51,6 +51,10 @@ Since 25 Nov 2026 the tests run on `playwright-core` 1.65.1 (`tests/package.json
 
 2 December 2026: "recipe: Back stays still" (`tests/felt-taps-2.test.js`) failed about one run in four, locally and on the live click tests. The recipe page kept `.lk-fade-in` after its fade had played, so for the moment between Back and the list's draw the old page still carried it. The book was at fault: `pageFadePaint()` in `js/app.js` now takes the class off on `animationend`, and the test checks the class is gone once the fade has played (it fails every time on the old code).
 
+## A wait that looks while the page loads again
+
+`tests/kitchen-pin-change.test.js` (31 Dec 2026) failed with "Execution context was destroyed" in a second tab that was let go and loaded itself again. `L.waitFor` looks at the page every 50 ms and does not catch a load: a look that is under way when the page goes fails the test. When a page loads by itself, wait for its `load` first, with the wait started before the step that causes it (`loadsAgain()` in `tests/kitchen-pin-change-fixture.js`), then look. With no pause between the looks, the old wait failed 24 of 24 and the new one 0 of 24.
+
 ## When the book is at fault
 
 `csv-text.test.js` (24 Nov 2026) timed out waiting for a download on Team or Transfers, 13 times in 200 runs. A late read (the last 30 days of orders, or loans still out) redrew the admin page after the test opened Export, and the redraw built the Export menu closed again. A person would see the same. The fix went in the book (the menu keeps its open state in `S.aExport`), with a check that forces a redraw after Export and fails on the old code. Under load (4 copies of the old test and 4 of the new at once, 8 rounds), the old test failed 5 of 32 on the old book and 0 of 32 on the fixed one. A fold that redraws closed is a book bug: keep its open state in `S`, as the other folds do.
