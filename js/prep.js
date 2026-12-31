@@ -5002,7 +5002,7 @@
     if (!d || d.busy || !ptContext(d)) return;
     if (!ptSource(d) || !worker || !actor) { d.stale = true;d.error = 'The prep line or person changed. Close and try again.';ptDraw();return; }
     var at = now(), value = d.mode === 'on' ? { onBy: worker.name, onById: worker.id, onAt: at } : { done: true, doneBy: actor.name, doneById: actor.id, doneAt: at, preparedBy: worker.name, preparedById: worker.id, preparedAt: at };
-    d.selected = worker.id;d.error = '';d.busy = true;d.tries = (d.tries || 0) + 1;d.latest = null;d.latestServer = false;d.value = value;ptDraw();whoSync();
+    d.selected = worker.id;d.error = '';d.busy = true;d.latest = null;d.latestServer = false;d.value = value;ptDraw();whoSync();
     var saving = d.mode === 'on' ? supd(itemRef(d.date, d.id), value) : savePrepTick(d.date, d.before, value, d.expiryLabel);
     saving.then(function () {
       if ((pt !== d || !ptContext(d)) && !ptRetained(d)) return;
@@ -5018,15 +5018,6 @@
       }
       draw();ptDraw();whoSync();
       var retry = ptPop && ptPop.querySelector('[data-pt="retry"]');if (retry) retry.focus({ preventScroll: true });
-      // said at once, as for any refusal. Then one look: somebody else's tick got there first? (1 Jan 2027)
-      if (d.mode !== 'tick' || d.stale || !error || error.code !== 'permission-denied' || error.told) return;
-      var said = d.error, tries = d.tries;
-      lineDone(itemRef(d.date, d.id)).then(function (x) {
-        // another try, or other words since (the sheet's own, once the list heard the line change): leave them
-        if (!x || pt !== d || !ptContext(d) || d.busy || d.tries !== tries || d.error !== said) return;
-        d.latest = Object.assign({ id: d.id }, x);d.latestServer = true;ptRestore(d, d.latest);
-        d.stale = true;d.error = 'This line was ticked elsewhere. Close and review the list.';draw();ptDraw();whoSync();
-      });
     });
   }
   document.addEventListener('click', function (e) {
@@ -5149,7 +5140,9 @@
       var back = lost(error);
       if (!back || !done || error.code !== 'permission-denied') return;
       lineDone(itemRef(date, id)).then(function (x) {
-        if (x && epoch === accessEpoch && S.name === 'prep' && S.date === date && back()) markPast('p', date);
+        // the list on screen has to agree: an Undo may have reached it while the reply was on its way
+        var row = ptItem(id);
+        if (x && epoch === accessEpoch && S.name === 'prep' && S.date === date && row && row.done && !row.deleted && back()) markPast('p', date);
       });
     });
     function lost(error) {

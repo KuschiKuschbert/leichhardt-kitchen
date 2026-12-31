@@ -19,6 +19,11 @@ module.exports = {
           window.__health = []; const real = LK_HEALTH.report; LK_HEALTH.report = (n, d) => { window.__health.push(n); return real(n, d); };
           const d = __fake.dump(); d[k] = Object.assign({}, d[k], { done: true, doneBy: 'Bo', doneById: 'bo', doneAt: at, preparedBy: 'Bo', preparedById: 'bo', preparedAt: at });
         }, [item, L.NOW - 1000]);
+        // live, the list hears the other phone's tick as this one is refused: the stand-in is told to do that here
+        await p.evaluate(k => {
+          const fs = LK_PREP.book().fs(), read = fs.getDocFromServer;
+          fs.getDocFromServer = ref => { __fake.write(k, __fake.dump()[k]); return read(ref); };
+        }, item);
         await p.locator('.nb-box[data-id="t1"]').first().click();
         await L.settle(p, 600);
         if (shared) {

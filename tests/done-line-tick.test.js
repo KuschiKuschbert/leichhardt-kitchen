@@ -33,6 +33,10 @@ async function tickIt(b, text, shared, how, typed) {
     if (how === 'unread') __fake.failReads = /items\/t1$/;
     if (how === 'stalled') __fake.stall = /items\/t1$/;
   }, [itemKey, how, L.NOW - 1000, today]);
+  if (how === 'plain' || how === 'tracked') await p.evaluate(() => {
+    const fs = LK_PREP.book().fs(), read = fs.getDocFromServer;
+    fs.getDocFromServer = ref => { if (/t1$/.test(String(ref.path))) __fake.write(String(ref.path).replace(/,/g, '/'), __fake.dump()[String(ref.path).replace(/,/g, '/')]); return read(ref); };
+  });
   const before = await p.evaluate(() => __fake.reads.length);
   await p.locator(BOX).first().click();
   await L.settle(p, 600);
@@ -196,6 +200,34 @@ async function tickIt(b, text, shared, how, typed) {
     ok(then === 'a lock' || /Ticked Pick coriander/.test(before), tag + ': what is up first (' + before + ')');
     await p.evaluate(() => __looks.forEach(f => f())); await L.settle(p, 500);
     ok(await slip(p) === before, tag + ': nothing changes (' + before + ' / ' + await slip(p) + ')');
+    ok(!p.errors.length, tag + ': no page errors ' + p.errors.join(' | '));
+    await p.context().close();
+  }
+  // the reply says ticked, but another phone's Undo reaches the list before it lands: nothing is taken back
+  for (const shared of [false, true]) {
+    const tag = (shared ? 'shared screen' : 'own phone') + ', an Undo heard before the reply lands';
+    const p = await open(b, 'Slice onions', shared);
+    await p.evaluate(([k, at]) => {
+      window.__open = Object.assign({}, __fake.dump()[k]);
+      const d = __fake.dump(); d[k] = Object.assign({}, d[k], { done: true, doneBy: 'Bo', doneById: 'bo', doneAt: at, preparedBy: 'Bo', preparedById: 'bo', preparedAt: at });
+      const fs = LK_PREP.book().fs(), read = fs.getDocFromServer;
+      window.__looks = [];
+      fs.getDocFromServer = ref => /t1$/.test(String(ref.path)) ? read(ref).then(sn => new Promise(res => __looks.push(() => res(sn)))) : read(ref);
+    }, [itemKey, L.NOW - 1000]);
+    await p.locator(BOX).first().click(); await L.settle(p, 600);
+    if (shared) {
+      const chip = '#pt-sheet [data-pt="choose"][data-id="ann"]';
+      if (!(await p.$(chip))) await p.locator('#pt-sheet [data-pt="others"]').click();
+      await p.locator(chip).click(); await L.settle(p, 900);
+    }
+    await p.evaluate(k => __fake.write(k, window.__open), itemKey); await L.settle(p, 200);
+    ok(await p.evaluate(() => __looks.length === 1), tag + ': the reply is still out');
+    await p.evaluate(() => __looks.forEach(f => f())); await L.settle(p, 500);
+    const said = shared ? await p.evaluate(() => (document.querySelector('#pt-sheet .p-err') || {}).textContent) : await slip(p);
+    ok(FAIL.test(said), tag + ': the warning stays (' + said + ')');
+    if (shared) ok(!!(await p.$('#pt-sheet [data-pt="retry"]')), tag + ': Try again stays');
+    const pressed = await p.evaluate(s => { const e = document.querySelector(s); return e ? e.getAttribute('aria-pressed') : 'not on screen'; }, BOX);
+    ok(pressed === 'false', tag + ': the line shows open (' + pressed + ')');
     ok(!p.errors.length, tag + ': no page errors ' + p.errors.join(' | '));
     await p.context().close();
   }
