@@ -1,0 +1,177 @@
+# The expiry check: every section in one place, and the kitchen's own names
+
+**1 January 2027. Drawings only. Nothing in the book has changed, and nothing is built.** The head chef asked: "draw up how those two expiry check options would look".
+
+These are two features that depend on each other. They are not rival designs, so nothing here ranks one against the other. All names, tubs and dates in the pictures are made up.
+
+## Verdict and recommendation
+
+**Verdict: Build smaller.** Do both, in this order, each its own change:
+
+1. **Every section in one place.** The head chef and sous chefs get one Expiry check row on Prep, All. It can go live alone.
+2. **Finish a label in two taps, with Undo.** This must be in place before names are taught, because every taught name makes another label to finish.
+3. **The kitchen's own names**, starting with about ten that are ticked most. Teach more only if the cooks keep up with the labels.
+
+Main downside: names bring daily label work for the cooks. If the labels are not done, the book knows a tub exists and still cannot say when it is due.
+
+| Council | Every section | Names and labels |
+| --- | --- | --- |
+| Round 1, five reviewers | Build 4, Build smaller 1 | Build smaller 5 |
+| The cook | Build, 8 | Build smaller, 6 |
+| The head chef | Build, 8 | Build smaller, 6 |
+| The skeptic | Build smaller, 7 | Build smaller, 4 |
+| The new starter | Build, 8 | Build smaller, 6 |
+| The keeper of the book | Build, 8 | Build smaller, 6 |
+| The kitchen screen designer | Build smaller, 7 | Build smaller, 6 |
+| The UI and UX designer | Build, 8 | Build smaller, 6 |
+| **Average of the seven, out of 10** | **7.7** | **5.7** |
+
+**Who disagreed.** The skeptic wants the row on All to show counts by section with no list of tubs, and points out that no missed tub has been shown. The list stays in the drawing because the counts alone would send the chef back through the tabs. The reviewers are role-based agents working from pictures and source, not kitchen staff.
+
+The scores are for the first drawings. The faults the seven found were then repaired in the pictures (Try to break it, below). The repaired pictures were checked by the lead and were not scored again.
+
+## What is wrong today
+
+Read from the source at `66ad4300` and tried in the click tests' kitchen.
+
+- **Nobody sees the whole kitchen.** The Expiry check watches one section: the open tab, or the section a cook or lead is on. On All the head chef sees nothing, even with tubs due. With 7 dated and 16 unlabelled tubs in the made-up kitchen, All showed 0 expiry rows and the Larder tab showed "11 to check · 1 overdue".
+- **Most ticks start no check.** The line must match the food chart's wording exactly. "Slaw", "Diced onion" and "Aioli" are skipped with no word to anyone. Of the book's 150 recipe names, 1 matches outright and 3 ask for a label check. That is a sample. The live prep lines were not read.
+
+Not known: how often a due tub was really missed, how many tubs are open today, and which names the kitchen ticks most.
+
+## Drawing 1: every section in one place
+
+![Today, before any change](shots/0-today-phone.png)
+![One row on All, the list by section, and a tub open in its section](shots/1-phone.png)
+![Nothing due, could not load, no signal, and more than 100 open tubs](shots/1-states.png)
+
+Tablet: [open list](shots/1-every-section-open-768.png). Section screen: [open list](shots/1-every-section-open-1920.png), [a tub in its section](shots/1-tub-in-its-section-1920.png).
+
+- One closed row says how many tubs are past their date and due today, and when it was read.
+- Open, it lists the tubs by section, with a section that has a tub past its date first. A tap opens that section with the tub open. Today's own buttons are there: Used up, Discarded, Prep more. **Back to every section** returns to the same place.
+- Labels are never in the loud number. "None due" always says how many tubs still need a label, because a tub with no label has no date.
+- **No signal** keeps the last numbers and says what time they are from. After a reload with no signal there are none to show: tubs are never kept on the phone.
+- **Could not load** never reads as nothing due. **More than 100 open tubs** says "At least" until the rest is read.
+
+## Drawing 2: the book learns the names, and labels get quick
+
+![From the line's menu, choosing the food, two gravies, change or stop](shots/2-phone.png)
+![Two taps a tub, saving and not saved, and one open question](shots/2-labels-phone.png)
+
+Tablet: [choosing](shots/2-choose-food-768.png), [labels](shots/2-labels-768.png). Section screen: [choosing](shots/2-choose-food-1920.png), [labels](shots/2-labels-1920.png). Laptop: [the list of names in the chef panel](shots/2-names-1280.png).
+
+- The head chef opens the line's own three dots, taps **Set its food for the expiry check** and picks the chart food. It counts from the next tick, for that exact wording, in that section.
+- "Gravy" fits two chart foods with different dates. The book shows both and waits. It never guesses.
+- **Food, no chart date** is for a food the chart does not have, such as house-made aioli. **Not food** is for jobs like Set up bench. Both stop the book asking.
+- **Change** and **Stop checking** sit in the same place. Tubs already ticked keep their label.
+- **Labels to finish** is a quiet fold in the section's own check, oldest first. One tub is open at a time: tap where it is, then **Made today, save**. The use-by date shows before the save. The next tub opens by itself.
+- The book fills in no storage and no date. A tub ticked yesterday offers yesterday by name.
+- The right-hand picture, one tap for "Fridge, made today, save", is **a question for the head chef**, not part of the design.
+
+## Taps and lines
+
+| Measure | Today (Implemented app) | Drawing (Preview) |
+| --- | --- | --- |
+| Expiry rows for the chef on All | 0 | 1 |
+| Whole prep lines on All, 390 px | 6 | 5 |
+| Whole prep lines on All, 768 px | 9 | 8 |
+| Whole prep lines on All, 1920 px | 9 | 9 (the row sits on the Handy page) |
+| From All to Used up on a tub | 4 for each section opened, without knowing which | 3 |
+| Finish one label, from the section tab | 7, or 8 under Show remaining | 4 for the first, then 2 for each |
+| Teach a name | Not possible from the line | 4 taps and some typing, once |
+
+The one line lost on a phone and tablet is worth it: it is the only place the chef can see a tub past its date. It is lost for the head chef and sous chefs on All only, not on a cook's section tab. Opened on a phone, the list covers the prep lines until it is closed.
+
+Lowest text contrast in the drawn pieces is 5.05 to 1. No drawn control is under 44 px and nothing scrolls sideways ([measured.json](measured.json)). Taps on the drawings are counted, not performed.
+
+## What it needs behind the scenes
+
+| | Every section | Names and labels |
+| --- | --- | --- |
+| New index | None | None |
+| Rules change | None | Yes: the names record, and Undo for a label |
+| New stored data | None | One small names record; what a label was before Undo |
+| Reads | 1 for each open tub when the chef opens All, again on Check again. 60 open tubs, 2 chefs, 6 looks a day is 720 of the 50,000 a day. Over 100 open tubs: 101 a look, then the rest if asked for | 1 each time Prep opens, 1 an hour for the hourly job |
+| New listener | None. A tap on a tub starts that section's existing one, up to 101 reads | None |
+
+**Confirmed from source:** a kitchen session may already list open tubs 101 at a time, and the nightly backup already asks for open tubs the same way. **Still to prove before building:** that list for each role on the rules emulator, the live index with the index probe, and both rules changes with their size.
+
+**A stored due date** would read only what is due. It needs a new field on every tub, a rules change, a new index and the old tubs filled in. A tub with no label would still need its own read. Not wanted now. Look again if open tubs often pass 100.
+
+**Old tubs nobody closed** cost a read on every look. They come first in the list, so they can push today's tubs off the first page and keep the row amber.
+
+### Where the names are kept
+
+| | On the Before service minimums | One small record of names |
+| --- | --- | --- |
+| Works with Before service switched off | Yes, the hourly job does not look at that switch | Yes |
+| Fits a name with no minimum | No: a minimum needs a unit, and the name would show on Before service | Yes |
+| How soon it works | At the next hourly run. A line written and ticked before it is missed | At once on the chef's phone, on others when Prep next opens |
+| Main risk | Saving a minimum rewrites all of it, so a phone on an older copy would drop the food | A second place that holds names |
+
+**Recommended: one small record.** Extending the minimums was looked at first, as the other names already live there. They only help when one of a line's names already matches the chart. The record holds, for each section and exact wording: the chart food (or no chart date, or not food), who set it and when. The head chef writes it and kitchen sessions read it. It joins the nightly backup, the restore and the PIN move. A name the chef set wins over the hourly match, then the chart.
+
+**Order to ship:** every section; then the rules, tested and published; then backup, restore and the hourly job; then labels with Undo; then names.
+
+## Where each piece could go
+
+| Piece | Drawn | Other places looked at |
+| --- | --- | --- |
+| Every section | A fold above the first section | A count on each section heading (no single answer, one more thing on every heading). Its own page (one more place to remember) |
+| Acting on a tub | Opens its section with the tub open | Opens in place on All (keeps your spot, but doubles the buttons on a long list) |
+| Finishing a label | One open at a time in the section's fold | Every tub open at once (first drawing: too tall, about two tubs on a phone). Today's label sheet (7 taps) |
+| Teaching a name | The line's own menu turns into the choice | A link on a ticked line (repeats all day). A separate pop-up (new pop-up, needs the head chef's OK) |
+| All the names | A fold in the chef panel's Prep room, drawn open | Its own page (too much for a short list) |
+| "No expiry check" note | One line inside the open row on All | Words on each ticked line (noise). Words on the tick's own slip (gone before it is read) |
+
+The loudest thing is the count of tubs past their date or due today. Missing it means food served past its date. Everything else is quiet.
+
+## Try to break it
+
+| Found | State |
+| --- | --- |
+| No signal turned the row grey and hid "2 past date" | Repaired in the drawing |
+| "None due in 14 tubs" hid the tubs with no label | Repaired in the drawing |
+| "Not allowed" storage looked as tappable as "5 days" | Repaired: greyed and off, with the words kept |
+| Every label open at once pushed the prep off the screen | Repaired: one open at a time |
+| No picture of saving or a failed save | Repaired: both drawn |
+| "Ask the chef" was shown to the chef | Repaired: "Date the tub by hand" |
+| Opening one due tub hid the other | Repaired |
+| Undo cannot work yet: a saved label is locked in the book and in the rules | Condition of building names. Needs a rules change, for a short time and the same person |
+| A wrong storage, such as Freezer for a fridge soup, gives months instead of days | Undo is the repair. Show the date before the save. Not tested |
+| A tub with no label for days sits in a quiet fold, while today it counts in "to check" | Open. Recommended: from the next day it joins the loud number. The head chef's call |
+| A tub on Hold for chef is not drawn | Must count with past date and come first, as it does now. Test before release |
+| A tub ticked before midnight and labelled after it could get a later date | Must offer the tick day by name. Test at 23:59 and 00:01 |
+| A name taught while a section screen stays open is not known there | Open. Later ticks would be silently skipped. Needs a two-device test and an answer before release |
+| Another cook closes a tub after the chef's list was read | Must say who closed it. Test with two devices |
+| A section switched off still has an open tub, so its tab is gone | Must still open and close. Test before release |
+
+## Contract fit and references
+
+| Check | Result |
+| --- | --- |
+| Service rules: main job one tap, no pop-up, nothing over the list | **Works.** Adding and ticking a line are unchanged. No ping, bell or pop-up |
+| Surface colours and status meaning | **Works.** Amber for attention, steel for nothing due, green only on Saved |
+| Words as well as colour | **Works** after the repairs |
+| Truthful state when saving, failed or offline | **Works** in the drawing, **Not evidenced** in an app |
+| Who may do what | **Needs work.** Sous chefs see every section but cannot teach a name today, so "Set their food" must hide for them unless the head chef says otherwise |
+| Saved labels are locked | **Needs work.** Undo is a deliberate change to that rule |
+| Reading from the bench, wet hands, large text, 30 labels | **Not evidenced.** Check on the built app |
+
+Useful: Flighty (real read times, never old news shown as live), Things 3 (due now kept apart from later), Todoist (never guess from unclear words), Headspace (short plain labels), Duolingo (each tap answers honestly). Airbnb and Linear add nothing specific here.
+
+**Chef first.** Both are done where the chef is standing, on the prep list. New at a venue with another food chart: the names point at this chart, so they need that venue's own.
+
+**Records:** which chart food a name is, who said so and when, shown on the line's menu and in the chef panel. **Replaces:** the long way to label a normal tub. The full label stays for packet dates and anything unusual.
+
+## Questions for the head chef
+
+1. May a food have a usual storage, so a cook confirms "Fridge, made today" in one tap? Or must they pick the storage every time?
+2. May the button offer "made today", or must the cook always say the day?
+3. Who finishes the labels, and by when? Should a tub with no label count as urgent from the next day?
+4. What happens to old tubs nobody closed: does someone clear them, or may the book close them after a set time?
+5. May sous chefs teach names too, or only you?
+
+## How the pictures were made
+
+`node docs/expiry-seen-options/draw.cjs` opens the real Prep page in the click tests' kitchen ([shift.cjs](shift.cjs)), lays the drawing over it ([draw.js](draw.js)), measures it and joins the phone pictures ([sheets.py](sheets.py)). It needs `tests/node_modules`, Chrome and Python with Pillow. The book loads none of it.
