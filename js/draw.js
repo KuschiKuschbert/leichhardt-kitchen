@@ -1636,10 +1636,19 @@
       if (prev && prev.v) { var was = {}; Object.keys(prev).forEach(function (k) { if (k !== 'by') was[k] = prev[k]; }); ops.push(['set', fs.doc(api.db(), 'kitchens', api.pin(), 'drawings', d.id, 'hist', String(prev.v)), { was: was, at: api.now() }]); }
       // the recipe points to the drawing ('@id'); a plate or pan drawing also makes its Pass labels
       var field = d.slot === 'plate' || d.slot === 'pan' ? 'art' : d.slot === 'side' ? 'side' : 'diagram';
+      var link = '';
       return window.LK_MG.patchRecipe(d.rid, function (rr) {
+        link = String(rr[field] || '');
         rr[field] = '@' + d.id;
         if (field === 'art') rr.pins = autoPins(source, rr, vb);
       }).then(function (rp) {
+        // a new automatic drawing only fills an empty slot: a link to another drawing still in the book stays. One read,
+        // only when the book draws a new one for a recipe that already links one (a removed one, or one not read yet)
+        if (picks || !source.isNew || link.charAt(0) !== '@' || link === '@' + d.id) return rp;
+        var at = api.docRef('drawings', link.slice(1));
+        return (api.fromServer ? api.fromServer(at) : fs.getDocFromServer(at)).then(function (sn) { return sn.exists() && !sn.data().removed ? { taken: true } : rp; });
+      }).then(function (rp) {
+        if (rp && rp.taken) return { conflict: { v: 0 } };
         if (rp) { ops = ops.concat(rp.ops); idx.r = {}; idx.r[d.rid] = rp.v; }
         ops.push(['set', api.docRef('book', 'index'), idx, true]);
         // js/smart.js: the matches the head chef picked, kept for the next recipe (book/matches)

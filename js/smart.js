@@ -935,12 +935,17 @@
     // (nopicks) and the next save draws them
     return loadLearned().then(function () {
       if (!learnIn) { res.nopicks = true; return res; }
-      var chain = Promise.resolve();
+      var chain = Promise.resolve(), noPlate = false;
       slotsToDraw(r).forEach(function (slot) {
         chain = chain.then(function () {
+          // the plate was refused: no side view from a guessed one
+          if (slot === 'side' && noPlate) return null;
           var d = drawFresh(DR.blank(rid, slot), plate);
           if (!d.els.length) return null;
-          return DR.persist(d).then(function (done) { if (done && !done.conflict) { res.drawn.push(slot); made[d.id] = 1; if (slot === 'plate' || slot === 'pan') plate = d; } });
+          return DR.persist(d).then(function (done) {
+            if (done && !done.conflict) { res.drawn.push(slot); made[d.id] = 1; if (slot === 'plate' || slot === 'pan') plate = d; }
+            else if (slot === 'plate') noPlate = true;
+          });
         });
       });
       return chain.then(function () { return first ? firstCard(rid, res, made) : null; }).then(function () { return redrawFrom(rid, res, made, o); }).then(function () { return res; });

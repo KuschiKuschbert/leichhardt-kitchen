@@ -1165,7 +1165,10 @@
       if (!raw || raw !== e.keptRaw || (M.ed && M.ed.id === id)) return;
       var kept = JSON.parse(raw);
       if (kept.v !== patch.fromVersion) return;
-      applyLinks(kept.e.d, old, patch.rec.r);
+      // the drawing has the names as saved: a rename typed since goes onto its new labels (the same rows, in order)
+      if (applyLinks(kept.e.d, old, patch.rec.r)) (kept.e.d.pins || []).forEach(function (pin) {
+        if (pin.ing && !pin.own) followPinName(pin, kept.e.d.ingredients[labelIngredientIndex(e, pin.ing)]);
+      });
       kept.v = patch.v;
       e.keptRaw = JSON.stringify(kept);
       lsSet(key, e.keptRaw);
