@@ -101,6 +101,8 @@ try {
   for (const bad of [995, 540, 1350, '16:00', 16.5]) await deny(updateDoc(cfgRef(owner), { shiftAt: bad }), 'a shift change of ' + JSON.stringify(bad));
   await proof('screen', 'sam'); await pass(session('screen', 'sam'), 'a sous chef on the screen');
   await deny(updateDoc(cfgRef(db('screen')), { shiftAt: 900, by: 'sam' }), 'a sous chef moves the shift change');
+  // back to the default shift change (the cases above left 16:30), the one passOf() works the pass's end out from
+  await put('config/main', cfg);
   // the 04:00 line, as the stand-in answers it (tests/shift-pass.test.js): last night's shared session, already run out,
   // is enough for a pass while the PIN is fresh.
   await proof('screen6', 'ann');
