@@ -97,7 +97,7 @@
   const question = () => [first(), quick('Diced onion', 'Ticked 11:41 by Bo', 'Fridge, made today, save'), quick('Pasta salad', 'Ticked 11:46 by Ann', 'Fridge, made today, save'), quick('Cucumber batons', 'Ticked 11:52 by Ann', 'Fridge, made today, save')].join('') + again('5 more labels.', 'Show them');
   const section = (open, withLabels, tub) => fold({ open, cls: 'px-attention', sub: 'Larder', count: '1 past date · 1 due today',
     body: (tub ? '<button type="button" class="xs-link" style="margin-left:.55rem">‹ Back to every section</button>' : '') + (tub ? tub + tubRow(tubs.Larder.due[1]) : tubs.Larder.due.map(tubRow).join('')) +
-      (withLabels ? `<div class="xs-hd">▾ Labels to finish (8)<span>oldest first, after the rush</span></div>${withLabels === 8 ? question() : withLabels === 7 ? trouble() : labels()}` : `<div class="xs-hd">▸ Labels to finish (9)<span>oldest first, after the rush</span></div>`) });
+      (withLabels ? `<div class="xs-hd">▾ Labels to finish (${withLabels === 7 ? 9 : 8})<span>oldest first, after the rush</span></div>${withLabels === 8 ? question() : withLabels === 7 ? trouble() : labels()}` : `<div class="xs-hd">▸ Labels to finish (9)<span>oldest first, after the rush</span></div>`) });
   function place(html) {
     document.querySelectorAll('.xs-put').forEach(e => e.remove());
     document.querySelectorAll('.px-line, .px-side-card').forEach(e => e.remove());

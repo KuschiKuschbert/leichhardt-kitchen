@@ -28,7 +28,7 @@ Main downside: names bring daily label work for the cooks. If the labels are not
 
 **Who disagreed.** The skeptic wants the row on All to show counts by section with no list of tubs, and points out that no missed tub has been shown. The list stays in the drawing because the counts alone would send the chef back through the tabs. The reviewers are role-based agents working from pictures and source, not kitchen staff.
 
-The scores are for the first drawings. The faults the seven found were then repaired in the pictures (Try to break it, below). The repaired pictures were checked by the lead and were not scored again.
+The scores are for the first drawings. Most of the faults the seven found in the pictures were then repaired. What was left, and why, is under Try to break it. The repaired pictures were checked by the lead and were not scored again.
 
 ## What is wrong today
 
@@ -49,7 +49,8 @@ Tablet: [open list](shots/1-every-section-open-768.png). Section screen: [open l
 
 - One closed row says how many tubs are past their date and due today, and when it was read.
 - Open, it lists the tubs by section, with a section that has a tub past its date first. A tap opens that section with the tub open. Today's own buttons are there: Used up, Discarded, Prep more. **Back to every section** returns to the same place.
-- Labels are never in the loud number. "None due" always says how many tubs still need a label, because a tub with no label has no date.
+- In this drawing, labels are not in the loud number, not even one left from yesterday. Today's check does count them in "to check", so this is a step back unless old labels join the number (question 3). "None due" always says how many tubs still need a label, because a tub with no label has no date.
+- **On its own, before names are taught,** this looks calmer than the pictures. There is no Set their food link, far fewer labels wait, and a label opens today's label sheet.
 - **No signal** keeps the last numbers and says what time they are from. After a reload with no signal there are none to show: tubs are never kept on the phone.
 - **Could not load** never reads as nothing due. **More than 100 open tubs** says "At least" until the rest is read.
 
@@ -145,6 +146,13 @@ The loudest thing is the count of tubs past their date or due today. Missing it 
 | A name taught while a section screen stays open is not known there | Open. Later ticks would be silently skipped. Needs a two-device test and an answer before release |
 | Another cook closes a tub after the chef's list was read | Must say who closed it. Test with two devices |
 | A section switched off still has an open tub, so its tab is gone | Must still open and close. Test before release |
+
+**Not taken, and why**
+
+- **Prep more is louder than Remove from service** on a tub past its date (the cook). Those are today's own buttons and words, left as they are in the drawing. Worth fixing when this is built.
+- **All past-date tubs first, across sections** (the head chef reviewer). The drawing keeps tubs under their section, so a chef can walk one section at a time. A due today tub can sit above another section's past-date tub.
+- **"Last checked 14:00" instead of "read 14:00"** (the new starter). Plainer, but longer on a phone. Use it if it fits when built.
+- **Counts only on All** (the skeptic). See Who disagreed.
 
 ## Contract fit and references
 
