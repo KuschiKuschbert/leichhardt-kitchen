@@ -358,6 +358,12 @@ function expiryFixture(role, by) {
 row('Prep expiry: native Prep tick and dated physical batch', { ok:TICKS, asks:TICKS,
   prep:(r,w) => { const f = expiryFixture(r,w); return put({ [f.path]:null, [f.source]:{text:f.data.name,station:'Pans',done:false,deleted:false,addedById:w,addedAt:NOW-1} }); },
   run:(db,w,r) => { const f = expiryFixture(r,w); return W(r,[['upd',f.source,{done:true,doneAt:NOW,doneById:w,doneBy:NAME[r],expiryId:f.id}],['set',f.path,f.data]]); } });
+// the same pair on a Functions line, which ran past Google's 1000 steps until 31 Dec 2026 (prep-tick-budget.test.mjs)
+row('js/prep-expiry-store.js tick(): a Functions line and its dated physical batch', { ok:TICKS, asks:TICKS,
+  prep:r => put({ [`days/${TODAY}/items/fn-bt${r}-pizza`]: Object.assign(pline('bt' + r), { deleted: false, done: false, addedBy: 'Fay', addedById: 'fay', addedAt: NOW - 3 * DAY, by: 'fay' }) }),
+  run:(db,w,r) => { const stamp = Date.now(), body = pline('bt' + r), sourceId = 'fn-bt' + r + '-pizza', id = TODAY + '~' + sourceId + '~' + stamp;
+    return W(r,[['upd','days/'+TODAY+'/items/'+sourceId,{done:true,doneBy:NAME[r],doneById:w,doneAt:stamp,preparedBy:NAME[r],preparedById:w,preparedAt:stamp,expiryId:id}],
+      ['set','expiryBatches/'+id,{...expiryFixture(r,w).data,sourceId,tickAt:stamp,at:stamp,name:body.text,section:body.station || 'General',category:'',storage:'unknown',made:''}]]); } });
 row('Prep expiry: confirm one tub used up', { ok:TICKS, asks:TICKS,
   prep:(r,w) => { const f=expiryFixture(r,w); return put({[f.path]:f.data}); },
   run:(db,w,r) => W(r,[['upd',expiryFixture(r,w).path,{v:2,at:NOW,open:false,outcome:'used',lastOp:'used'}]]) });

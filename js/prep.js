@@ -17806,7 +17806,7 @@
     if (b && all.indexOf(b) < 0) b = all.filter(function (x) { return x.at + x.len > m; })[0] || null;
     if (b) {
       var on = tmOnBreak(b, m), split = tmIsSplit(b.len), start = tmAwayTime(b.at), end = tmAwayTime(b.at + b.len);
-      var length = split ? b.len / 60 + ' hours' : b.len + ' minutes';
+      var length = tmLenWords(b.len);
       row = { icon: 'cup', title: on ? (split ? 'On your split' : 'On break now') : split ? 'Your split' : 'Your break',
         sub: on ? start + ' to ' + end + ' · ' + length : length + ' · back at ' + end,
         time: on ? end : start, note: on ? 'Return' : 'to ' + end, attrs: teamOK() ? '' : ' data-tm="day" aria-haspopup="dialog"', href: teamOK() ? '#/team' : '' };
@@ -20738,8 +20738,17 @@
      proper split shifts; 2 hours since 9 Dec 2026, docs/team-break-times-options/brief.md), shown with the time they are
      back. A shift of 9 hours or more counts as long: Spread them and + Break start on a 2 hour split 4.5 hours in. */
   var TM_LENS = [30, 45, 60, 90, 120, 150, 180, 210, 240], TM_SPLIT = 120, TM_LONG = 540, TM_RETRY = 5 * 60000, TM_FRESH = 60000, TM_MAXBR = 2, TM_DAYLONG = 12 * 3600000;
+  /* What a saved break may last (31 Dec 2026, docs/break-lengths-options/brief.md): every 5 minutes from 30 to 240, so a
+     break kept as Humanforce has it (75, 95, 105) is read, shown and saved again, never dropped. TM_LENS stays the
+     short list a chef picks from. */
+  function tmLenOk(len) { return typeof len === 'number' && len >= 30 && len <= 240 && len % 5 === 0; }
+  // the list to pick from, with the length a break already has, so the picker always shows the true one
+  function tmLensWith(len) { return TM_LENS.indexOf(len) >= 0 || !tmLenOk(len) ? TM_LENS : TM_LENS.concat([len]).sort(function (a, b) { return a - b; }); }
   function tmIsSplit(len) { return len >= TM_SPLIT; }
-  function tmLenLabel(l) { return l >= TM_SPLIT ? 'Split ' + l / 60 + ' h' : l + ' min'; }
+  // two hours and over in hours and minutes, never a decimal: 2 h 15 min
+  function tmHourMin(l, h, m) { return Math.floor(l / 60) + h + (l % 60 ? ' ' + l % 60 + m : ''); }
+  function tmLenWords(l) { return tmIsSplit(l) ? tmHourMin(l, ' hours', ' minutes') : l + ' minutes'; }
+  function tmLenLabel(l) { return l >= TM_SPLIT ? 'Split ' + tmHourMin(l, ' h', ' min') : l + ' min'; }
   function tmLong(s) { return !!s && s.from != null && s.to != null && s.to - s.from >= TM_LONG; }
   /* today's record as read: day, rec (checked, or null when none is saved yet), st ('' not read, 'busy', 'ok', 'err'),
      at (when it was read, time passing on this phone), stamp (the team stamp it answers). In memory only: it says who
@@ -20803,7 +20812,7 @@
     return f !== null && t !== null && f < t && f === b.from && t === b.to && typeof n === 'number' && Math.floor(n) === n && n >= 1 && n <= TM_NEED_MAX ? { from: f, to: t, n: n } : null;
   }
   /* A record read from Firestore, checked entry by entry (the rules check only the sizes): a person, a shift and a
-     section are short words, a break starts within the day and lasts one of the five lengths. Anything else is left out. */
+     section are short words, a break starts within the day and lasts a length the book reads (tmLenOk()). Anything else is left out. */
   function teamClean(x, day) {
     if (!x || x.day !== day) return null;
     var on = (Array.isArray(x.on) ? x.on : []).filter(function (o) { return o && tmStr(o.id, 80) && tmStr(o.sh, 40) && tmStr(o.sec == null ? '' : o.sec, 40) !== null; })
@@ -20811,7 +20820,7 @@
     // Keep only an in-memory warning for dropped or normalised times. The saved-status panel must not call them zero.
     var uncheckedBr = [];
     var br = (Array.isArray(x.br) ? x.br : []).filter(function (b) {
-      var valid = b && tmStr(b.id, 80) && tmStr(b.sh, 40) && tmMin(b.at) !== null && TM_LENS.indexOf(b.len) >= 0;
+      var valid = b && tmStr(b.id, 80) && tmStr(b.sh, 40) && tmMin(b.at) !== null && tmLenOk(b.len);
       if (b && tmStr(b.id, 80) && tmStr(b.sh, 40) && (!valid || tmMin(b.at) !== b.at)) uncheckedBr.push({ id: b.id, sh: b.sh });
       return valid;
     })
@@ -20854,7 +20863,7 @@
         if (!w || !tmStr(w.sh, 40) || tmStr(w.sec == null ? '' : w.sec, 40) === null || shs[w.sh]) return false;
         shs[w.sh] = 1; return true;
       }).slice(0, TM_OFF_SVC).map(function (w) { return tmHrsClean({ sh: w.sh, sec: w.sec || '' }, w); });
-      var br = (Array.isArray(o.br) ? o.br : []).filter(function (b) { return b && tmStr(b.sh, 40) && tmMin(b.at) === b.at && TM_LENS.indexOf(b.len) >= 0; })
+      var br = (Array.isArray(o.br) ? o.br : []).filter(function (b) { return b && tmStr(b.sh, 40) && tmMin(b.at) === b.at && tmLenOk(b.len); })
         .slice(0, TM_MAXBR).map(function (b) { return { sh: b.sh, at: b.at, len: b.len }; });
       return { id: o.id, by: tmStr(o.by, 80) || '', at: typeof o.at === 'number' && o.at > 0 ? o.at : upd > 0 ? upd : 0, was: was, br: br };
     });
@@ -21487,7 +21496,7 @@
   function tmNames(a) { return a.length > 1 ? a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1] : a[0] || ''; }
   // a break's name by its place in their day: Split, Break, 2nd break (3rd on an older day with three)
   function tmBrName(b, n) { return tmIsSplit(b.len) ? 'Split' : n ? (n === 1 ? '2nd' : n === 2 ? '3rd' : (n + 1) + 'th') + ' break' : 'Break'; }
-  function tmBrLen(l) { return l >= TM_SPLIT ? l / 60 + ' h' : l + ' min'; }
+  function tmBrLen(l) { return l >= TM_SPLIT ? tmHourMin(l, ' h', '') : l + ' min'; }   // 2 h 15: short, so a person's break line stays one line on a phone
   /* + Break's choice, with its reason in words (the council's D): a split 4.5 hours in when one unbroken stretch of
      their day is 9 hours or more (TM_LONG); else 30 minutes in the middle of their day, or of the longest stretch
      without a break for a 2nd one. On today's date never a time already gone. When someone else on that service is on
@@ -21597,7 +21606,7 @@
       seen[b.at] = (seen[b.at] || 0) + 1;
       var w = tmBrName(b, n), key = p.id + ':' + b.at + ':' + (seen[b.at] - 1);
       return '<span class="tm-brone">' + tmSel('tm-bat:' + key, w + ' for ' + p.name, [['', 'No break']].concat(tmBrTimes(p.id, b.len, b.at).map(function (m) { return [m, w + ' ' + tmHHMM(m) + (tmBrOutside(p.id, m, b.len) ? ' (outside their hours)' : '')]; })), b.at, true) +
-        tmSel('tm-blen:' + key, 'How long, ' + w.toLowerCase() + ' for ' + p.name, TM_LENS.map(function (l) { return [l, tmBrLen(l)]; }), b.len, true) + '</span>';
+        tmSel('tm-blen:' + key, 'How long, ' + w.toLowerCase() + ' for ' + p.name, tmLensWith(b.len).map(function (l) { return [l, tmBrLen(l)]; }), b.len, true) + '</span>';
     }).join('') + (bs.length < TM_MAXBR ? tmBrAddHTML(p, true) : '') + '</div>';
   }
   // the bar: the approved .tm-tlbar of "A saved day at a glance", positions from checked minutes, rounded once
@@ -22361,7 +22370,7 @@
     if (p[0] === 'tm-bat' || p[0] === 'tm-blen') {
       var bt = tmDayBreaks(id).filter(function (x) { return x.at === +p[2]; })[+p[3] || 0];
       if (!bt || !el.getAttribute('data-day')) return;
-      if (p[0] === 'tm-blen') { if (TM_LENS.indexOf(+v) < 0) return; bt.len = +v; }
+      if (p[0] === 'tm-blen') { if (tmLensWith(bt.len).indexOf(+v) < 0) return; bt.len = +v; }
       else if (v === '') tmf.br.splice(tmf.br.indexOf(bt), 1);
       else if (tmMin(+v) !== null) bt.at = tmMin(+v);
       else return;
@@ -23042,7 +23051,7 @@
     out.invalid = (tm.rec.uncheckedBr || []).some(function (b) { return persons[b.id] && shifts[b.sh] && members[JSON.stringify([b.id, b.sh])]; });
     tm.rec.br.forEach(function (b) {
       if (!b || !persons[b.id] || !shifts[b.sh] || !members[JSON.stringify([b.id, b.sh])]) return;
-      if (typeof b.at !== 'number' || !isFinite(b.at) || Math.floor(b.at) !== b.at || b.at < 0 || b.at >= 1440 || TM_LENS.indexOf(b.len) < 0) { out.invalid = true; return; }
+      if (typeof b.at !== 'number' || !isFinite(b.at) || Math.floor(b.at) !== b.at || b.at < 0 || b.at >= 1440 || !tmLenOk(b.len)) { out.invalid = true; return; }
       // One person with the same saved interval on two shifts is still one planned break.
       var key = JSON.stringify([b.id, b.at, b.len]), x = entries[key];
       if (x) { if (x.shifts.indexOf(shifts[b.sh].name) < 0) x.shifts.push(shifts[b.sh].name); return; }
@@ -23166,7 +23175,7 @@
     var rows = '<li><span class="k">' + (n.s.from != null && n.s.from > m ? 'Next' : 'Now') + '</span><span><b>' + esc(tmSecWords(p, n) || n.s.name) + '</b><small>' + esc(n.s.name + hours(n.s)) + '</small></span></li>' +
       // every break left today, a split with the time they are back
       (left.length ? left.map(function (b) {
-        var sp = tmIsSplit(b.len), len = sp ? b.len / 60 + ' hours' : b.len + ' minutes';
+        var sp = tmIsSplit(b.len), len = tmLenWords(b.len);
         return '<li><span class="k">' + (sp ? 'Split' : 'Break') + '</span><span><b>' + tmHHMM(b.at) + (sp ? ' to ' + tmHHMM(b.at + b.len) : '') + '</b><small>' + len + (tmOnBreak(b, m) ? ', on it now, back ' + tmHHMM(b.at + b.len) : '') + '</small></span></li>';
       }).join('') : '<li><span class="k">Break</span><span><b>No break set</b><small>Ask the chef if you need one.</small></span></li>') +
       later.map(function (x) { return '<li class="is-later"><span class="k">Later</span><span><b>' + esc(x.sec && tmSecName(x.sec) ? tmSecName(x.sec) : x.s.name) + '</b><small>' + esc(x.s.name + hours(x.s)) + '</small></span></li>'; }).join('');
