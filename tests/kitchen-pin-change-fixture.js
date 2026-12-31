@@ -57,9 +57,20 @@ const peer = fs.readFileSync(path.join(__dirname, 'fake', 'firebase-firestore.js
 const LOG = 'lk.errlog', errors = async (p, kitchen) => Object.entries(await server(p)).filter(([k]) => k.startsWith('kitchens/' + kitchen + '/errors/')).map(([, v]) => v.msg + ' ' + v.stack);
 const stored = p => p.evaluate(k => localStorage.getItem(k) || '', LOG), hold = p => p.evaluate(() => { window.__mark = 1; window.__up = lkServerUp; lkServerUp = () => Promise.resolve(false); });
 const release = p => p.evaluate(() => { lkServerUp = window.__up; window.dispatchEvent(new Event('online')); });
-/* Does act, which makes page load again by itself, and returns once the new page is there. The wait starts before act:
-   a check that reads the page while it is loading again fails ("Execution context was destroyed"). */
-async function loadsAgain(page, act, ms) { await Promise.all([page.waitForEvent('load', { timeout: ms || 8000 }), act()]); }
+/* Does act, which makes page load again by itself. ms is all the time the new page has once act is done: the load and
+   what is waited for after it share it. Returns left(), the time still to go, which fails rather than give 0 or less.
+   The load is listened for before act, so one that comes early is not missed: a check that reads the page while it is
+   loading again fails ("Execution context was destroyed"). */
+async function loadsAgain(page, act, ms) {
+  let seen, timer; const loaded = new Promise(done => { seen = done; }); page.once('load', seen);
+  const late = () => new Error('loadsAgain: no new page in ' + ms + ' ms');
+  try {
+    await act();
+    const end = Date.now() + ms;
+    await Promise.race([loaded, new Promise((_, no) => { timer = setTimeout(() => no(late()), ms); })]);
+    return () => { const left = end - Date.now(); if (left <= 0) throw late(); return left; };
+  } finally { clearTimeout(timer); page.off('load', seen); }
+}
 async function second(p) {
   const q = await p.context().newPage(); await q.goto(p.url()); await L.settle(q, 1300);
   if (await q.$('#pf1')) { await q.fill('#pf1', '1111'); await L.settle(q, 1200); }
