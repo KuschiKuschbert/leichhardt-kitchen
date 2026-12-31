@@ -2,6 +2,12 @@
 
 Dated entries come first. At the start of a month, move the month before last into `docs/session-map-<yyyy-mm>.md`, word for word, as `docs/head-chef-decisions.md` does. The two sections at the end, Which note to read before you change it and Every file, stay here.
 
+## Privacy page of the Humanforce extension, 1 January 2027
+
+The head chef wants to press one button and install the Humanforce extension in Chrome or Edge. Only the Chrome Web Store allows that, and it asks for a public privacy policy. It is one plain page, `privacy/roster-extension.html`, styled by `kbsnap/kbsnap.css`. It has no script, is not in the saved shell, and the book does not link to it. The extension itself is in the private `venue-roster` repository, in `extension/`: a change to what it reads, keeps or sends changes this page too. The button in the owner's settings follows once the store has given the link.
+
+Files: `privacy/roster-extension.html`, `docs/session-map.md`, `tests/site-publish.test.js` (everything under `privacy/` is served).
+
 ## A fresh PIN clears what an earlier unlock left behind, 31 December 2026
 
 `docs/device-sessions.md`, A fresh PIN starts clean: `js/prep.js` (`sessWrite()`; `sessTry()`, `shiftOpen()`). No rules change, no new reads. `controlWrite()` in `tests/fake/firebase-firestore.js` takes a device's own grant delete next to another write, and `__fake.late` with `__fake.land()` sends a write late. Tests: `tests/fresh-pin-grant.test.js`, rows in `tests/rules/device-auth.test.mjs`, `tests/rules/client-shapes.test.mjs`, `tests/rules/venues.test.mjs` and `tests/rules/prep-tick-budget.test.mjs` (the full-size kitchen).
