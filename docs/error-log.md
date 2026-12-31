@@ -247,7 +247,7 @@ write it back just after. So the log has a mark (29 Dec 2026, `leave()` in `js/b
 - Storage that cannot be read at all (blocked) is different: no other tab can write there, so the log stays in the page
   and is sent from it, and a change of kitchen empties it.
 
-`tests/kitchen-pin-change.test.js` forces each order. Pictures: `tests/proofs/two-tabs-old-log.proof.js`.
+`tests/kitchen-pin-change-tabs.test.js` forces each order, and `tests/kitchen-pin-change-log.test.js` holds the cases with one tab. Pictures: `tests/proofs/two-tabs-old-log.proof.js`.
 
 ## Sending
 
