@@ -763,9 +763,14 @@ function commitOps(ops) {
   // never for someone off the staff list (onList())
   const uid = ops.length ? authUid(ops[0].ref) : '', rootOf = o => key(o.ref.path).split('/').slice(0, 2).join('/');
   // A shift pass (1 Dec 2026, docs/shift-pin-options/brief.md), like the real rules: a cook's pass on a shared screen,
-  // written with a fresh PIN, opens a session there in the same shift without the PIN. Chefs never get one.
+  // written with a fresh PIN, opens a session there in the same shift without the PIN. Chefs and the platform owner never
+  // get one. Only the anonymous device (anonymousDevice()) writes a pass or a session.
   const shiftStart = (t, c) => { const day = nextFour(t) - 86400000, mid = day + ((c && typeof c.shiftAt === 'number' ? c.shiftAt : 960) - 240) * 60000; return t >= mid ? { s: mid, e: nextFour(t) } : { s: day, e: mid }; };
   const chefId = (c, id) => (c.sousIds || []).includes(id) || c.headId === id;
+  const noPass = (c, id) => chefId(c, id) || !!platformPerson() && id === platformPerson();
+  const device = !!(uid && authUser(ops[0].ref).isAnonymous);
+  // freshDevicePin(): this phone's right PIN from the last 2 minutes, typed since 04:00
+  const freshPin = (tr, pin, stamp) => !!tr && tr.uid === uid && stamp - tr.at >= 0 && stamp - tr.at < 120000 && Number(tr.at) >= nextFour(stamp) - 86400000 && !!pin && pin.hash === tr.tok;
   const badSess = ops.some(o => {
     const k = key(o.ref.path), t = k.match(/\/tries\/([^/]+)$/), m = k.match(/\/sessions\/([^/]+)$/), pm = k.match(/\/sessions\/([^/]+)\/passes\/([^/]+)$/);
     if (t) { const old = store[k]; return !uid || o.data.uid !== uid || (old && Date.now() - old.at < 20000); }
@@ -773,8 +778,8 @@ function commitOps(ops) {
       if (pm[1] !== uid) return true;
       if (o.kind === 'delete') return false;
       const d = o.data, r = rootOf(o), c = store[r + '/config/main'] || {}, tr = store[r + '/tries/' + pm[2]], pin = store[r + '/staffpins/' + pm[2]], ps = store[r + '/pinset/' + pm[2]], ss = store[r + '/sessions/' + uid], stamp = requestNow();
-      const fresh = !!tr && tr.uid === uid && stamp - tr.at >= 0 && stamp - tr.at < 120000 && !!pin && pin.hash === tr.tok;
-      return !exactKeys(d, ['by', 'pinAt', 'at', 'exp', 'v']) || d.v !== 1 || d.by !== pm[2] || chefId(c, d.by) || (c.fnOnlyIds || []).includes(d.by) || (Array.isArray(c.staffIds) && !c.staffIds.includes(d.by)) ||
+      const fresh = freshPin(tr, pin, stamp);
+      return !device || !exactKeys(d, ['by', 'pinAt', 'at', 'exp', 'v']) || d.v !== 1 || d.by !== pm[2] || noPass(c, d.by) || (c.fnOnlyIds || []).includes(d.by) || (Array.isArray(c.staffIds) && !c.staffIds.includes(d.by)) ||
         !ps || ps.at !== d.pinAt || !fresh || !ss || ss.mode !== 'shared' || ss.by !== d.by || d.exp !== shiftStart(stamp, c).e || !(d.at && d.at.__st);
     }
     if (!m) return false;
@@ -782,11 +787,11 @@ function commitOps(ops) {
     if (o.kind === 'delete') return false;
     const d = o.data, r = rootOf(o), tr = store[r + '/tries/' + d.by], pin = store[r + '/staffpins/' + d.by], ps = store[r + '/pinset/' + d.by], old = store[k];
     const stamp = requestNow(), issued = d.issuedAt && d.issuedAt.__st ? stamp : stampMillis(d.issuedAt), at = d.at && d.at.__st ? stamp : stampMillis(d.at);
-    const fresh = !!tr && tr.uid === uid && stamp - tr.at >= 0 && stamp - tr.at < 120000 && Number(tr.at) >= nextFour(stamp) - 86400000 && !!pin && pin.hash === tr.tok && issued === stamp;
+    const fresh = freshPin(tr, pin, stamp) && issued === stamp;
     const renew = validSession(old, store[r + '/config/main'] || {}, r) && old.by === d.by && old.pinAt === d.pinAt && stampMillis(old.issuedAt) === issued && old.mode === d.mode && old.exp === d.exp;
     const cfgNow = store[r + '/config/main'] || {}, pass = store[k + '/passes/' + d.by];
-    const fromPass = d.mode === 'shared' && !chefId(cfgNow, d.by) && issued === stamp && !!pass && pass.pinAt === d.pinAt && pass.exp > stamp && stampMillis(pass.at) >= shiftStart(stamp, cfgNow).s;
-    return !exactKeys(d, ['by', 'pinAt', 'exp', 'at', 'issuedAt', 'mode', 'v']) || d.v !== 2 || !['personal', 'shared'].includes(d.mode) ||
+    const fromPass = d.mode === 'shared' && !noPass(cfgNow, d.by) && issued === stamp && !!pass && pass.pinAt === d.pinAt && pass.exp > stamp && stampMillis(pass.at) >= shiftStart(stamp, cfgNow).s;
+    return !device || !exactKeys(d, ['by', 'pinAt', 'exp', 'at', 'issuedAt', 'mode', 'v']) || d.v !== 2 || !['personal', 'shared'].includes(d.mode) ||
       !ps || ps.at !== d.pinAt || Array.isArray(cfgNow.staffIds) && !cfgNow.staffIds.includes(d.by) || !(fresh || renew || fromPass) || !(Number.isFinite(issued) && issued <= stamp && at === stamp && d.exp === nextFour(issued) && d.exp > stamp);
   });
   if (badSess) return Promise.reject({ code: 'permission-denied' });
@@ -812,7 +817,7 @@ function commitOps(ops) {
       Object.keys(d.seen).every(x => ['c', 'by', 'at'].includes(x)) && d.seen.at >= stamp - 60000 && d.seen.at <= stamp + 15000 && !(old.seen && old.seen.c === old.canAt);
     return !!old.seen && old.seen.c === old.canAt && old.seen.by === actor && !(c.fnOnlyIds || []).includes(actor) && stamp - old.seen.at < 120000;
   };
-  const free = /\/(staffpins|pinset|tries|sessions|proofs)\/[^/]+$/;
+  const free = /\/(staffpins|pinset|tries|sessions|sessions\/[^/]+\/passes|proofs)\/[^/]+$/;
   // the clear names its writer in seen.by, so the booking's own by stays (fnSeen() in the rules checks that session)
   if (!admin && ops.some(o => o.kind !== 'delete' && !coolingCollection(o.ref) && !free.test(key(o.ref.path)) && !(o.data && o.data.by && o.data.by === actor) && !(ops.length === 1 && seenOnly(o)))) return Promise.reject({ code: 'permission-denied' });
   // the rules see a record as it will be after the write (request.resource.data): a merge or an update keeps the fields
