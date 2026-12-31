@@ -104,7 +104,7 @@ Files: `js/functions.js`, `js/fnedit.js`, `js/app.js`. Checks: `tests/function-d
 
 When a chef returns to a kept draft, Save asks in the editor before replacing another saved version. The question names the chef who saved it when their name is known. Contract: [Recipes and Drawings](code-contracts.md#manage-recipes--drawings-jsmanagejs).
 
-Files: `js/manage.js`, `js/draw.js`, `js/app.js`. Checks: `tests/recipe-draft-version.test.js`, `tests/recipe-draft-version-fixture.cjs`, `tests/recipe-draft-drawing-followup.test.js`, `tests/recipe-draft-legacy.test.js`, `tests/legacy-recipe-draft-fixture.json`, `tests/recipe-draft-save-choices.test.js`. Proof: `tests/proofs/recipe-draft-version.proof.js`.
+Files: `js/manage.js`, `js/draw.js`, `js/app.js`. Checks: `tests/recipe-draft-version.test.js`, `tests/recipe-draft-version-fixture.cjs`, `tests/recipe-draft-drawing-followup.test.js`, `tests/drawing-links.test.js` (a linked plate stays linked, no side view from a refused plate, a rename onto a waiting draft's labels), `tests/recipe-draft-legacy.test.js`, `tests/legacy-recipe-draft-fixture.json`, `tests/recipe-draft-save-choices.test.js`. Proof: `tests/proofs/recipe-draft-version.proof.js`, `tests/proofs/drawing-links.proof.js`.
 
 ## Runtime monitoring, 23 December 2026
 
