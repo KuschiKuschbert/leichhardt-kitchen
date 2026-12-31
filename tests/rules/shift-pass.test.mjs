@@ -8,7 +8,8 @@ import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { anonContext, nextFour, seedOwnerDevice } from './device-auth-fixtures.mjs';
 const K = 'kitchens/0000/';
-const rules = readFileSync(new URL('../../firestore.rules', import.meta.url), 'utf8').replaceAll('KITCHEN_PIN', '0000').replaceAll('OWNER_EMAIL', 'owner@test.local').replaceAll('PLATFORM_EMAIL', 'owner@test.local').replaceAll('PLATFORM_ID', '');
+const fill = (platform, id) => readFileSync(new URL('../../firestore.rules', import.meta.url), 'utf8').replaceAll('KITCHEN_PIN', '0000').replaceAll('OWNER_EMAIL', 'owner@test.local').replaceAll('PLATFORM_EMAIL', platform).replaceAll('PLATFORM_ID', id);
+const rules = fill('owner@test.local', ''), rules2 = fill('platform@test.local', 'plat');
 const env = await initializeTestEnvironment({ projectId: 'demo-shift-pass', firestore: { rules } });
 const cfg = { people: [], staffIds: ['head', 'sam', 'ann', 'bo', 'fay'], sousIds: ['head', 'sam'], headId: 'head', fnIds: ['fay'], fnOnlyIds: ['fay'] };
 const hash = id => createHash('sha256').update('lk:' + id + ':1111').digest('hex');
@@ -100,6 +101,40 @@ try {
   for (const bad of [995, 540, 1350, '16:00', 16.5]) await deny(updateDoc(cfgRef(owner), { shiftAt: bad }), 'a shift change of ' + JSON.stringify(bad));
   await proof('screen', 'sam'); await pass(session('screen', 'sam'), 'a sous chef on the screen');
   await deny(updateDoc(cfgRef(db('screen')), { shiftAt: 900, by: 'sam' }), 'a sous chef moves the shift change');
+  // the 04:00 line, as the stand-in answers it (tests/shift-pass.test.js): last night's shared session, already run out,
+  // is enough for a pass while the PIN is fresh.
+  await proof('screen6', 'ann');
+  await put('sessions/screen6', { by: 'ann', pinAt: 1, exp: nextFour(Date.now()) - 86400000, at: Timestamp.fromMillis(Date.now() - 86400000), issuedAt: Timestamp.fromMillis(Date.now() - 86400000), mode: 'shared', v: 2 });
+  await pass(writePass('screen6', 'ann'), 'a pass with a fresh PIN on a session that ran out last night');
+  // only the anonymous device: a Google sign-in with the same id writes no pass and opens nothing from one
+  await proof('gscreen', 'ann'); await put('sessions/gscreen', { by: 'ann', pinAt: 1, exp: nextFour(Date.now()), at: Timestamp.now(), issuedAt: Timestamp.now(), mode: 'shared', v: 2 });
+  const google = env.authenticatedContext('gscreen', { email: 'ann@test.local', email_verified: true, firebase: { sign_in_provider: 'google.com' } }).firestore();
+  await deny(setDoc(doc(google, K + 'sessions/gscreen/passes/ann'), passOf('ann')), 'a Google sign-in writes a pass');
+  await pass(writePass('gscreen', 'ann'), 'the anonymous device writes the same pass');
+  await off(d => deleteDoc(doc(d, K + 'tries/ann')));
+  await lock('gscreen');
+  await deny(setDoc(doc(google, K + 'sessions/gscreen'), { by: 'ann', pinAt: 1, exp: nextFour(Date.now()), at: serverTimestamp(), issuedAt: serverTimestamp(), mode: 'shared', v: 2 }), 'a Google sign-in opens a session from a pass');
+  await pass(session('gscreen', 'ann'), 'the anonymous device opens the same session');
+
+  // a second venue (docs/venues.md): the platform owner is on the staff list and on neither chef list, and still always
+  // types their PIN: no pass is written for them, and one written around the rules opens nothing. A cook there gets both
+  const venue = await initializeTestEnvironment({ projectId: 'demo-shift-pass-venue', firestore: { rules: rules2 } });
+  try {
+    const at = f => venue.withSecurityRulesDisabled(c => f(c.firestore())), vput = (path, data) => at(d => setDoc(doc(d, K + path), data));
+    await venue.clearFirestore();
+    await vput('config/main', { people: [], staffIds: ['head', 'plat', 'ann'], sousIds: ['head'], headId: 'head', fnIds: [], fnOnlyIds: [] });
+    for (const [id, yes] of [['plat', false], ['ann', true]]) {
+      const uid = 'v-' + id, d = anonContext(venue, uid).firestore(), check = yes ? pass : deny;
+      const open = () => setDoc(doc(d, K + 'sessions/' + uid), { by: id, pinAt: 1, exp: nextFour(Date.now()), at: serverTimestamp(), issuedAt: serverTimestamp(), mode: 'shared', v: 2 });
+      await vput('pinset/' + id, { at: 1 }); await vput('staffpins/' + id, { hash: hash(id) });
+      await vput('tries/' + id, { uid, tok: hash(id), at: Timestamp.now() });
+      await pass(open(), 'venue: ' + id + ' opens a shared session with their PIN');
+      await check(setDoc(doc(d, K + 'sessions/' + uid + '/passes/' + id), passOf(id)), 'venue: a pass for ' + id);
+      await vput('sessions/' + uid + '/passes/' + id, { by: id, pinAt: 1, at: Timestamp.now(), exp: shift(Date.now()).end, v: 1 });
+      await at(async x => { await deleteDoc(doc(x, K + 'tries/' + id)); await deleteDoc(doc(x, K + 'sessions/' + uid)); });
+      await check(open(), 'venue: a session from a pass for ' + id);
+    }
+  } finally { await venue.cleanup(); }
   console.log(checks + ' shift pass rules checks passed.');
   await env.cleanup(); process.exit(0);
 } catch (e) { console.error(e && e.message || e); await env.cleanup(); process.exit(1); }

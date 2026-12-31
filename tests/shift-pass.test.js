@@ -144,6 +144,65 @@ async function lock(p) {
   ok(await privateOn(p) && !(await card(p)), 'personal: no idle lock and no name card');
   await p.context().close();
 
+  // a second venue (docs/venues.md): the platform owner always types their PIN, even when they are on neither chef list.
+  // Like the rules (passWrite(), shiftPass()), the stand-in takes no pass for them and opens no session from one
+  const K = 'kitchens/' + L.PIN + '/', person = (id, name, role) => ({ id, name, role, active: true, add: true, tick: true });
+  const ids = ['hc', 'plat', 'ann'], seed = { [K + 'config/main']: { people: [person('hc', 'Hana', 'head'), person('plat', 'Pat', 'staff'), person('ann', 'Ann', 'staff')], headId: 'hc', staffIds: ids, sousIds: ['hc'], addIds: ids, tickIds: ids } };
+  seed[K + 'pinset/plat'] = { at: 1 }; seed[K + 'staffpins/plat'] = { hash: L.sha('lk:plat:6161') };
+  seed[K + 'drinks/plat'] = { kind: 'flat', size: 'reg', at: L.NOW - 86400000, by: 'plat' };
+  const passKey = id => K + 'sessions/anon-test/passes/' + id, stored = (pg, k) => pg.evaluate(x => __fake.dump()[x] || null, k);
+  const venue = o => L.open(b, '#/prep', Object.assign({ who: 'plat', noTok: true, touch: true, deviceMode: 'shared', wait: 1200, extra: seed, init: () => { window.__fakePlatform = { email: 'platform@test.local', id: 'plat' }; } }, o));
+  // a write straight to the stand-in as this device: 'saved', or the code it is refused with. first: a record put there in
+  // the same step, before the book can act on it
+  const direct = (pg, k, data, first) => pg.evaluate(async ([k, data, first]) => {
+    const fb = await LK_PREP.book().ready(), f = fb.fs, d = Object.assign({}, data);
+    for (const x of ['at', 'issuedAt']) if (d[x] === 'server') d[x] = f.serverTimestamp();
+    if (first) __fake.write(...first);
+    try { await f.setDoc(f.doc(fb.db, ...k.split('/')), d); return 'saved'; } catch (e) { return e.code || String(e); }
+  }, [k, data, first || null]);
+  const plant = (pg, k, v) => pg.evaluate(([k, v]) => __fake.write(k, v), [k, v]);
+  const four = L.NOW - (L.NOW + 6 * 3600000) % 86400000, passFor = (id, x) => Object.assign({ by: id, pinAt: 1, at: 'server', exp: four + 12 * 3600000, v: 1 }, x);
+  const sessFor = (id, x) => Object.assign({ by: id, pinAt: 1, at: 'server', issuedAt: 'server', exp: four + 86400000, mode: 'shared', v: 2 }, x);
+  p = await venue();
+  await typePin(p, '6161');
+  ok(await whoNow(p) === 'plat', 'venue: the platform owner is in with their PIN');
+  ok(!(await stored(p, passKey('plat'))), 'venue: their PIN writes no pass');
+  ok(await direct(p, passKey('plat'), passFor('plat')) === 'permission-denied', 'venue: a pass for the platform owner is refused');
+  await lock(p);
+  ok(!!(await card(p)), 'venue: their name is on the card');
+  await p.click('.p-shift-name[data-id="plat"]'); await L.settle(p, 800);
+  ok(!await privateOn(p) && !!(await p.$('#pf1')), 'venue: tapping their name asks for the PIN');
+  // a pass that got there around the rules opens nothing for them; the same pass for a cook does
+  for (const [id, want] of [['plat', 'permission-denied'], ['ann', 'saved']]) {
+    await plant(p, passKey(id), { by: id, pinAt: 1, at: { __fakeTimestamp: await p.evaluate(() => Date.now()) }, exp: four + 12 * 3600000, v: 1 });
+    ok(await direct(p, K + 'sessions/anon-test', sessFor(id)) === want, 'venue: a session from a stored pass, ' + id + ': ' + want);
+  }
+  await p.context().close();
+  // a cook at the same venue still gets the pass, and one tap brings her back
+  p = await venue({ who: 'ann' });
+  await typePin(p, '2222');
+  await L.waitFor(p, k => !!__fake.dump()[k], passKey('ann'), 4000);
+  await lock(p); await p.click('.p-shift-name[data-id="ann"]');
+  await L.waitFor(p, () => LK_PREP.privateAccess(), null, 6000);
+  ok(await whoNow(p) === 'ann', 'venue: Ann taps her name and is in, no PIN');
+  await p.context().close();
+
+  // the rest of the pass rule, case by case as on the emulator (tests/rules/shift-pass.test.mjs): a PIN typed before 04:00
+  // is no proof after it; a session that has run out still counts for a fresh PIN; only the anonymous device writes one
+  const early = four + 30000;
+  p = await L.open(b, '#/prep', { who: 'ann', deviceMode: 'shared', wait: 1200, clock: early });
+  const pinTry = at => plant(p, K + 'tries/ann', { uid: 'anon-test', tok: L.sha('lk:ann:2222'), at });
+  await pinTry(four - 30000);
+  ok(await direct(p, passKey('ann'), passFor('ann')) === 'permission-denied', 'after 04:00: a pass from a PIN typed before 04:00 is refused');
+  await pinTry(four + 10000);
+  ok(await direct(p, passKey('ann'), passFor('ann')) === 'saved', 'after 04:00: a pass from a PIN typed after 04:00 is saved');
+  const night = [K + 'sessions/anon-test', { by: 'ann', pinAt: 1, exp: four, at: { __fakeTimestamp: four - 60000 }, issuedAt: { __fakeTimestamp: four - 60000 }, mode: 'shared', v: 2 }];
+  ok(await direct(p, passKey('ann'), passFor('ann'), night) === 'saved', 'after 04:00: with a fresh PIN, last night\'s session is enough for the pass');
+  await p.evaluate(() => { const real = window.__fakeAuthUser; window.__fakeAuthUser = a => Object.assign({}, real(a), { isAnonymous: false }); });
+  ok(await direct(p, passKey('ann'), passFor('ann'), [K + 'sessions/anon-test', Object.assign({}, night[1], { exp: four + 86400000, at: { __fakeTimestamp: four + 10000 }, issuedAt: { __fakeTimestamp: four + 10000 } })]) === 'permission-denied', 'a sign-in that is not the anonymous device writes no pass');
+  ok(await direct(p, K + 'sessions/anon-test', sessFor('ann')) === 'permission-denied', 'nor opens a session');
+  await p.context().close();
+
   // the admin moves the shift change to 16:30 in the Venue room; a People save keeps it
   const admin = await L.open(b, '#/admin', { admin: true, who: '', adminPage: 'kitchen-home' });
   await admin.click('[data-p="k-row"][data-r="shift"]');
