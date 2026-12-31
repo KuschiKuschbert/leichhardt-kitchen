@@ -197,6 +197,15 @@ const listBack = p => p.evaluate(() => { const S = LK_PREP.state; Object.defineP
       await p.locator('.p-name[data-id="bo"]').click(); await run(p, 300); await pin(p, '3333'); await goPrep(p); s = await look(p);
       ok(s.who === 'bo' && s.inside && !s.unsent && await sent(p, 'Pickled skua') === n, at + 'Bo gets in, and it is not sent again ' + JSON.stringify(s));
     });
+    // and with nothing waiting: the same PIN box, and never One moment
+    await part('off the list, nothing held, then her PIN', {}, async (p, at) => {
+      await lock(p);
+      await p.evaluate(k => { const c = __fake.dump()[k]; __fake.write(k, Object.assign({}, c, { staffIds: c.staffIds.filter(x => x !== 'ann') })); }, key('config', 'main'));
+      await swap(p, 'anon-new'); await run(p, 1500);
+      const box = !!await p.$('#pf1'); await pin(p, '2222'); await run(p, 25000);
+      const s = await look(p), opened = await p.evaluate(k => !!__fake.dump()[k], key('sessions', 'anon-new')), wait = await p.evaluate(() => /One moment/.test(document.body.innerText));
+      ok(box && !opened && !s.inside && s.lock && !s.unsent && !wait, at + 'no session, and the screen stays locked, not on One moment ' + JSON.stringify({ box, opened, wait, s }));
+    });
     // an old copy of the list missed her just when the answer came. The server's own list then has her, or it has not
     for (const gone of [false, true]) await part('old staff list, ' + (gone ? 'really gone' : 'back again'), {}, async (p, at) => {
       await add(p, 'Pickled kiwi'); await p.evaluate(() => { __fake.stall = /\/items\//; }); await answer(p, 'unavailable'); const n = await sent(p, 'Pickled kiwi');
