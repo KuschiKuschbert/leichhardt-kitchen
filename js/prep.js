@@ -1411,6 +1411,7 @@
     if (e && e.told) { toldFailed(e, restore, pg, key); return; }
     var back = typeof restore === 'function' && restore(e) !== false, many = typeof name === 'function', unsure = !!(e && e.unsure);
     if (e && e.terminalWork) return;
+    var alone = !sendMiss && !(S.toast && S.toastBad);   // no other failure is waiting to be read: this slip is only its own
     slipTurn(); sendMiss++; if (bandSt === 'ok') bandHide();   // the signal band: not all was sent
     var one = { t: name || 'another change', key: name ? key || name : '', back: back };
     var it = many ? name() : name || slipUp() ? { no: unsure ? [] : [one], maybe: unsure ? [one] : [], kept: name && back ? [one] : [] } : null;
@@ -1470,9 +1471,9 @@
       });
       sendMiss = miss;   // the PIN check is not a new round of saves (track()): what failed before it still counts
       /* Takes this slip back, for a refusal that proved to be no failed save (a line already ticked). Only while these
-         very words are still up, for the same person, with no failure after it and no other line named: else nothing. */
+         very words are still up, for the same person, with no failure before or after it and no other line named: else nothing. */
       return function () {
-        if (it || !shown || mine !== slipOwner() || sendMiss !== miss || S.toast !== shown.msg || S.toastAct !== shown.act) return false;
+        if (it || !alone || !shown || mine !== slipOwner() || sendMiss !== miss || S.toast !== shown.msg || S.toastAct !== shown.act) return false;
         gone = true; sendMiss--; slipClear(); draw(); return true;
       };
     }
@@ -1910,11 +1911,6 @@
     return recoverCommit(null, context, null, ops.length ? ops : [['set', { path: 'kitchens/x/none/x' }, {}]], e);
   }
   function writeParts(op) { var path = op && op[1] && op[1].path; return typeof path === 'string' ? path.split('/') : path || []; }
-  /* The rules also refuse what another device has just done: the same trip confirmed, the same cancellation cleared, the
-     same loan returned, the morning's rolled lines when two devices open the day together. That is no failed save, so a
-     refused write is looked at once on the server before it counts: is every record it wrote already as it would have
-     left it? Who and when may differ (soIn()). No sure answer is no, and more than three records are not looked at: it
-     counts. Costs one read a record, one look for all returns, or today's list for rolled lines, only after a refusal. */
   /* Is this prep line ticked on the server? A refused tick asks (1 Jan 2027): another phone ticked it first. One read,
      only after a refusal, shared by the health note and the page while it is out. No answer, a copy still waiting or a
      removed line is null: the refusal stands. */
@@ -1926,6 +1922,11 @@
       return x && x.done === true && x.deleted !== true ? x : null;
     }).catch(function () { return null; }).then(function (x) { delete lineLooks[k]; return x; }));
   }
+  /* The rules also refuse what another device has just done: the same trip confirmed, the same cancellation cleared, the
+     same loan returned, the morning's rolled lines when two devices open the day together. That is no failed save, so a
+     refused write is looked at once on the server before it counts: is every record it wrote already as it would have
+     left it? Who and when may differ (soIn()). No sure answer is no, and more than three records are not looked at: it
+     counts. Costs one read a record, one look for all returns, or today's list for rolled lines, only after a refusal. */
   function alreadySo(ops) {
     if (rolledDay(ops)) return fb.fs.getDocs(rolledDay(ops)).then(function (sn) {
       return sn.docs.some(function (d) { return !(d.metadata && d.metadata.hasPendingWrites) && ops.some(function (op) { return writeParts(op).slice(-1)[0] === d.id; }); });

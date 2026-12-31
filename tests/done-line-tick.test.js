@@ -15,7 +15,8 @@ const slip = p => p.evaluate(() => [...document.querySelectorAll('.p-toast')].ma
 async function open(b, text, shared, opts, typed) {
   const p = await L.open(b, '#/prep', Object.assign({ who: 'ann', settings: { shared }, width: 390, height: 844, wait: 1500, extra: {
     [key('config', 'main')]: config,
-    [itemKey]: { text, qty: '2', station: 'Larder', recipe: '', addedBy: 'Ann', addedById: 'ann', addedAt: L.NOW - 3600000, done: false, deleted: false, ...(typed ? { expiryPrep: true } : {}) } } }, opts));
+    [itemKey]: { text, qty: '2', station: 'Larder', recipe: '', addedBy: 'Ann', addedById: 'ann', addedAt: L.NOW - 3600000, done: false, deleted: false, ...(typed ? { expiryPrep: true } : {}) },
+    ...(opts && opts.second ? { [key('days', today, 'items', 't2')]: { text: 'Pick coriander', qty: '1', station: 'Larder', recipe: '', addedBy: 'Ann', addedById: 'ann', addedAt: L.NOW - 3600000, done: false, deleted: false } } : {}) } }, opts));
   await L.waitFor(p, s => !!document.querySelector(s), BOX);
   return p;
 }
@@ -133,6 +134,68 @@ async function tickIt(b, text, shared, how, typed) {
     const said = await p.evaluate(() => __heard.join(' | '));
     ok(!/Ticked/.test(said), tag + ': no Ticked after unlock (' + said + ')');
     ok((await p.evaluate(k => __fake.dump()[k], itemKey)).done === false, tag + ': the line is still open');
+    ok(!p.errors.length, tag + ': no page errors ' + p.errors.join(' | '));
+    await p.context().close();
+  }
+  // two ticks refused in one round: the slips share their words, so taking the second back would hide the first, a line
+  // that really is open
+  for (const order of ['the open line answers first', 'the done line answers first']) {
+    const tag = 'own phone, two refused ticks, ' + order;
+    const p = await open(b, 'Slice onions', false, { second: true });
+    // each tick's commit is kept here, unsent, and refused by hand in the order the clicks were made
+    await p.evaluate(() => {
+      const fs = LK_PREP.book().fs(), make = fs.writeBatch;
+      window.__ticks = [];
+      // the looks are held too, until both refusals have said their words
+      const read = fs.getDocFromServer;
+      window.__looks = [];
+      fs.getDocFromServer = ref => /t[12]$/.test(String(ref.path)) ? new Promise(res => __looks.push(() => read(ref).then(res))) : read(ref);
+      fs.writeBatch = function () {
+        const batch = make.apply(fs, arguments), update = batch.update, commit = batch.commit;
+        let tick = false;
+        batch.update = function (ref, data) { if (/items\/t[12]$/.test(String(ref.path).replace(/,/g, '/')) && data.done) tick = true; return update.apply(batch, arguments); };
+        batch.commit = function () { return tick ? new Promise((yes, no) => __ticks.push(() => no({ code: 'permission-denied' }))) : commit.apply(batch, arguments); };
+        return batch;
+      };
+    });
+    for (const id of order === 'the open line answers first' ? ['t2', 't1'] : ['t1', 't2']) { await p.locator('.nb-box[data-id="' + id + '"]').first().click(); await L.settle(p, 200); }
+    ok(await p.evaluate(() => __ticks.length === 2), tag + ': both ticks are out');
+    await p.evaluate(([k, at]) => {
+      const d = __fake.dump(); d[k] = Object.assign({}, d[k], { done: true, doneBy: 'Bo', doneById: 'bo', doneAt: at, preparedBy: 'Bo', preparedById: 'bo', preparedAt: at });
+      __ticks.forEach(f => f());
+    }, [itemKey, L.NOW - 1000]);
+    await L.settle(p, 1500);
+    await p.evaluate(() => __looks.forEach(f => f()));
+    await L.settle(p, 700);
+    ok(/Not saved/.test(await slip(p)), tag + ': Not saved stays up (' + await slip(p) + ')');
+    ok(!p.errors.length, tag + ': no page errors ' + p.errors.join(' | '));
+    await p.context().close();
+  }
+  // a late "yes, it is ticked" changes nothing: a newer message is up, or the screen locked meanwhile
+  for (const then of ['a newer message', 'a lock']) {
+    const tag = 'own phone, the look answers yes after ' + then;
+    const p = await open(b, 'Slice onions', false, then === 'a lock' ? { clock: Date.parse(today + 'T04:00:00+10:00') - 60000 } : { second: true });
+    if (then === 'a lock') { await p.clock.runFor(57000); await L.settle(p, 300); }
+    await p.evaluate(([k, at]) => {
+      const d = __fake.dump(); d[k] = Object.assign({}, d[k], { done: true, doneBy: 'Bo', doneById: 'bo', doneAt: at, preparedBy: 'Bo', preparedById: 'bo', preparedAt: at });
+      const fs = LK_PREP.book().fs(), read = fs.getDocFromServer;
+      window.__looks = [];
+      fs.getDocFromServer = ref => /t1$/.test(String(ref.path)) ? new Promise(res => __looks.push(() => read(ref).then(res))) : read(ref);
+    }, [itemKey, L.NOW - 1000]);
+    await p.locator(BOX).first().click(); await L.settle(p, 300);
+    ok(await p.evaluate(() => __looks.length === 1), tag + ': the look is out');
+    if (then === 'a lock') {
+      await p.clock.runFor(2500); await L.settle(p, 300);
+      ok(await p.evaluate(() => !LK_PREP.privateAccess()), tag + ': it locked');
+      const ann = p.locator('.p-name[data-id="ann"]'); if (await ann.count() && await ann.isVisible()) await ann.click();
+      await p.locator('#pf1').fill('2222');
+      await L.waitFor(p, () => LK_PREP.privateAccess());
+      await p.evaluate(() => { location.hash = '#/prep'; }); await L.settle(p, 100);
+    } else { await p.locator('.nb-box[data-id="t2"]').first().click(); await L.settle(p, 500); }
+    const before = await slip(p);
+    ok(then === 'a lock' || /Ticked Pick coriander/.test(before), tag + ': what is up first (' + before + ')');
+    await p.evaluate(() => __looks.forEach(f => f())); await L.settle(p, 500);
+    ok(await slip(p) === before, tag + ': nothing changes (' + before + ' / ' + await slip(p) + ')');
     ok(!p.errors.length, tag + ': no page errors ' + p.errors.join(' | '));
     await p.context().close();
   }
