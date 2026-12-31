@@ -948,7 +948,7 @@
           });
         });
       });
-      return chain.then(function () { return first ? firstCard(rid, res, made) : null; }).then(function () { return redrawFrom(rid, res, made, o); }).then(function () { return res; });
+      return chain.then(function () { return first ? firstCard(rid, res, made) : null; }).then(function () { return redrawFrom(rid, res, made, o, noPlate); }).then(function () { return res; });
     });
   }
   /* A topper card to come written for the first time (the French, Mexican and Americana toppers, head chef 22 Oct 2026):
@@ -985,7 +985,7 @@
       if (!on && res.unlabelled.indexOf(lab) < 0) res.unlabelled.push(lab);
     });
   }
-  function redrawFrom(rid, res, skip, o) {
+  function redrawFrom(rid, res, skip, o, noPlate) {
     var A = window.LK_APP, ids = [], todo = [rid], seen = {}, api = B(), chain = Promise.resolve(), plateDone = {}, keptPlate = {};
     // the card and every dish that uses it, through the cards between (a dish using the slaw that uses the aioli)
     while (todo.length) { var x = todo.shift(); if (seen[x]) continue; seen[x] = 1; ids.push(x); ((A && A.usedIn && A.usedIn(x)) || []).forEach(function (u) { if (!seen[u]) todo.push(u); }); }
@@ -996,6 +996,8 @@
           var x = sn.exists() ? sn.data() : null;
           if (!x || !x.layout || !x.layout.auto || x.removed) return null;
           var d = DR.fromDoc(a.id, x);
+          // its plate was refused in this save: the side view already there is left too
+          if (d.slot === 'side' && noPlate && a.rid === rid) return null;
           // only a drawing of the card itself, one with a part drawn from one of these cards, or the side view and build
           // of a dish whose plate was just drawn again
           var flat = d.slot === 'side' || d.slot === 'build';

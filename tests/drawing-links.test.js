@@ -15,12 +15,18 @@ const plate = removed => ({ rid: RID, slot: 'plate', name: 'Test Rump, plate', s
 
 /* The book's automatic drawing on a phone that holds the recipe without a link. known: the phone has read the drawing
    already in the book. linked: another device linked it since this phone read the recipe. */
-async function drawn(b, { known, linked, removed, lost }) {
+async function drawn(b, { known, linked, removed, lost, side }) {
   const extra = { [key('config', 'main')]: config, [key('recipes', RID)]: rec(recipe, 1), [key('drawings', PLATE)]: plate(!!removed),
     [key('book', 'index')]: { r: { [RID]: 1 }, d: known ? { [PLATE]: 1 } : {} } };
+  // a side view already in the book, which this phone has read
+  if (side) {
+    extra[key('recipes', RID)] = rec({ ...recipe, side: '@' + RID + '-side' }, 1);
+    extra[key('drawings', RID + '-side')] = { ...plate(false), slot: 'side', name: 'Test Rump, side view', layout: { auto: true, style: 'side', seed: 0 } };
+    extra[key('book', 'index')].d[RID + '-side'] = 1;
+  }
   const p = await L.open(b, '#/manage/draw/new/wings/plate', { who: 'ann', extra, wait: 1200 });
   try {
-    await L.waitFor(p, ([id, d, known]) => !!(window.LK_SMART && window.LK_SMART.autoDraw && window.LK_RX.change(id) && (!known || window.LK_RX.artVersions()[d])), [RID, PLATE, known], 20000);
+    await L.waitFor(p, ([id, d, known, side]) => !!(window.LK_SMART && window.LK_SMART.autoDraw && window.LK_RX.change(id) && (!known || window.LK_RX.artVersions()[d]) && (!side || window.LK_RX.artVersions()[id + '-side'])), [RID, PLATE, known, !!side], 20000);
     if (linked) await p.evaluate(([k, v]) => window.__fake.write(k, v), [key('recipes', RID), rec({ ...recipe, art: '@' + PLATE, pins: [{ label: 'Rump steak', x: 40, y: 40, ing: 'Rump steak', tags: [] }] }, 2)]);
     if (lost) await p.evaluate(d => { window.__fake.failReads = new RegExp('drawings/' + d + '$'); }, PLATE);
     const res = await p.evaluate(id => window.LK_SMART.autoDraw(id).then(x => x, () => null), RID);
@@ -82,6 +88,9 @@ async function renamedWhileDrawing(b) {
     s = await drawn(b, { known: false });
     r = s[key('recipes', RID)].r;
     ok(s[key('drawings', PLATE)].v === 1 && !r.art && !r.side && !s[key('drawings', RID + '-side')], 'plate refused: no side view is drawn without it (' + r.side + ')');
+    // the same, with a side view already in the book: it is not drawn again from a guessed plate
+    s = await drawn(b, { known: false, side: true });
+    ok(s[key('drawings', PLATE)].v === 1 && s[key('drawings', RID + '-side')].v === 1, 'plate refused: the side view already in the book is left as it is (version ' + s[key('drawings', RID + '-side')].v + ')');
     await renamedWhileDrawing(b);
   } finally { await b.close(); }
   L.report(R);
