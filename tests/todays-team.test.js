@@ -56,7 +56,8 @@ const withoutViewChoice = async p => {
 };
 // Lines are counted in the book's own fonts (Caveat, Barlow), on a page of their own. The stand-in's empty fonts leave each
 // machine its own fallback, and a Mac's fitted one line more than CI's. Two more lines at the end of the list, so that
-// hiding the view choice still has a row to bring up. If the fonts cannot load, it says so and counts nothing.
+// hiding the view choice still has a row to bring up. If the fonts cannot load: a FAIL under CI, so a lost line cannot pass
+// there uncounted; on a computer of your own it says NOT COUNTED.
 const FONTS = 'https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Barlow:wght@400;600;700&family=Barlow+Condensed:wght@600;700&display=swap';
 const MORE = Object.fromEntries(['Wipe shelves', 'Fill tubs'].map((text, k) => [fsKey(['days', today, 'items', 'more' + k]), { text, station: 'Larder', qty: '', recipe: '', addedBy: 'Sam', addedById: 'sam', addedAt: L.NOW - 1000 + k, done: false, deleted: false }]));
 const countInBookFonts = async (b, who, extra, ready, want, words) => {
@@ -65,7 +66,11 @@ const countInBookFonts = async (b, who, extra, ready, want, words) => {
   await p.context().unroute(/fonts\.(googleapis|gstatic)\.com/);
   const css = await p.addStyleTag({ url: FONTS }).then(() => true, () => false);
   const got = css && await p.evaluate(() => Promise.race([Promise.all(['700 22px Caveat', '600 16px Barlow', '700 16px "Barlow Condensed"'].map(f => document.fonts.load(f))).then(r => r.every(x => x.length > 0)), new Promise(r => setTimeout(() => r(false), 8000))]));
-  if (!got) ok(true, words + ': the book\'s fonts could not load here, the lines were not counted');
+  if (!got) {
+    const note = words + ': NOT COUNTED, the book\'s fonts could not load here';
+    if (!process.env.CI) console.log(note);
+    ok(!process.env.CI, note);
+  }
   else {
     await p.evaluate(() => document.fonts.ready); await L.settle(p, 400);
     const r = await withoutViewChoice(p), seen = await linesSeen(p);
