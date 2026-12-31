@@ -58,6 +58,13 @@ let env = await initializeTestEnvironment({ projectId: 'demo-client-shapes', fir
 await env.clearFirestore();
 
 // kitchen time is Queensland (UTC+10): today's date, its midnight, 18:00 tonight
+// The rows keep today's date from here to the end and the rules read the real clock, so when midnight is less than three
+// minutes away the file waits for it to pass, as device-auth-fixtures.mjs does for 04:00.
+const toMidnight = 86400000 - (Date.now() + 36000000) % 86400000;
+if (toMidnight < 180000) {
+  console.log('Waiting ' + Math.ceil(toMidnight / 1000) + ' s for Queensland midnight to pass.');
+  await new Promise(done => setTimeout(done, toMidnight + 1000));
+}
 const NOW = Date.now(), MIN = 60000, DAY = 86400000;
 const kday = ms => new Date(ms + 10 * 3600000).toISOString().slice(0, 10);
 const TODAY = kday(NOW), YDAY = kday(NOW - DAY), TMW = kday(NOW + DAY), PAST = kday(NOW - 5 * DAY);
