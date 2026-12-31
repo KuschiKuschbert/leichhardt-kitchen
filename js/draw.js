@@ -1646,7 +1646,7 @@
         // only when the book draws a new one for a recipe that already links one (a removed one, or one not read yet)
         if (picks || !source.isNew || link.charAt(0) !== '@' || link === '@' + d.id) return rp;
         var at = api.docRef('drawings', link.slice(1));
-        return (api.fromServer ? api.fromServer(at) : fs.getDocFromServer(at)).then(function (sn) { return sn.exists() && !sn.data().removed ? { taken: true } : rp; });
+        return (api.fromServer ? api.fromServer(at) : fs.getDocFromServer(at)).then(function (sn) { return sn.exists() && !sn.data().removed ? { taken: true } : rp; }, function () { return { taken: true }; });
       }).then(function (rp) {
         if (rp && rp.taken) return { conflict: { v: 0 } };
         if (rp) { ops = ops.concat(rp.ops); idx.r = {}; idx.r[d.rid] = rp.v; }

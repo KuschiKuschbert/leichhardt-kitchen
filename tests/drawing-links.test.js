@@ -15,16 +15,17 @@ const plate = removed => ({ rid: RID, slot: 'plate', name: 'Test Rump, plate', s
 
 /* The book's automatic drawing on a phone that holds the recipe without a link. known: the phone has read the drawing
    already in the book. linked: another device linked it since this phone read the recipe. */
-async function drawn(b, { known, linked, removed }) {
+async function drawn(b, { known, linked, removed, lost }) {
   const extra = { [key('config', 'main')]: config, [key('recipes', RID)]: rec(recipe, 1), [key('drawings', PLATE)]: plate(!!removed),
     [key('book', 'index')]: { r: { [RID]: 1 }, d: known ? { [PLATE]: 1 } : {} } };
   const p = await L.open(b, '#/manage/draw/new/wings/plate', { who: 'ann', extra, wait: 1200 });
   try {
     await L.waitFor(p, ([id, d, known]) => !!(window.LK_SMART && window.LK_SMART.autoDraw && window.LK_RX.change(id) && (!known || window.LK_RX.artVersions()[d])), [RID, PLATE, known], 20000);
     if (linked) await p.evaluate(([k, v]) => window.__fake.write(k, v), [key('recipes', RID), rec({ ...recipe, art: '@' + PLATE, pins: [{ label: 'Rump steak', x: 40, y: 40, ing: 'Rump steak', tags: [] }] }, 2)]);
-    await p.evaluate(id => window.LK_SMART.autoDraw(id), RID);
+    if (lost) await p.evaluate(d => { window.__fake.failReads = new RegExp('drawings/' + d + '$'); }, PLATE);
+    const res = await p.evaluate(id => window.LK_SMART.autoDraw(id).then(x => x, () => null), RID);
     await L.settle(p, 300);
-    return await p.evaluate(() => window.__fake.dump());
+    return Object.assign(await p.evaluate(() => window.__fake.dump()), { res });
   } finally { await p.context().close(); }
 }
 
@@ -69,6 +70,10 @@ async function renamedWhileDrawing(b) {
     let r = s[key('recipes', RID)].r;
     ok(r.art === '@' + PLATE && !s[key('drawings', PLATE + '-2')], 'a linked plate stays linked: no second plate takes its place (' + r.art + ')');
     ok((r.pins || []).map(x => x.label).join() === 'Rump steak' && !r.side && !s[key('drawings', RID + '-side')], 'its Pass labels stay, and no side view is drawn from the plate that was refused');
+    // the linked plate cannot be read (weak signal): the link stays, and the rest of the drawing run still finishes
+    s = await drawn(b, { known: true, linked: true, lost: true });
+    r = s[key('recipes', RID)].r;
+    ok(!!s.res && s.res.unread.join() === 'Test Rump' && r.art === '@' + PLATE && !s[key('drawings', PLATE + '-2')], 'linked plate not readable: the link stays, and the save can say what was not checked (' + JSON.stringify(s.res && s.res.unread) + ', ' + r.art + ')');
     // the drawing already in the book was taken off: its link is free, so the dish gets a new plate
     s = await drawn(b, { known: true, linked: true, removed: true });
     r = s[key('recipes', RID)].r;
