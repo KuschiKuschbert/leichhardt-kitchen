@@ -155,7 +155,7 @@ async function focusAt(p, time) { await p.context().clock.setSystemTime(time); a
   // Sam stays on with no break: a plan with nobody on reads as Not set (16 Nov 2026), so this checks orphans on a set day
   await refresh(p, plan({ v: 3, on: [{ id: 'sam', sh: 'dinner', sec: 'grill' }], br: [{ id: 'ann', sh: 'lunch', at: 825, len: 45 }, { id: 'gone', sh: 'full', at: 750, len: 150 }, { id: 'bo', sh: 'removed', at: 825, len: 45 }] }));
   ok(!(await rows(p)).length && /Nobody scheduled away/.test(await away(p) || ''), 'membership: orphan breaks, removed people and removed shifts do not imply someone is away');
-  await refresh(p, plan({ v: 4, on: [{ id: 'ann', sh: 'lunch', sec: 'grill' }], br: [{ id: 'ann', sh: 'lunch', at: 825, len: 40 }] }));
+  await refresh(p, plan({ v: 4, on: [{ id: 'ann', sh: 'lunch', sec: 'grill' }], br: [{ id: 'ann', sh: 'lunch', at: 825, len: 42 }] }));
   ok(/Some times could not be checked/.test(await away(p) || '') && !/Nobody scheduled away/.test(await away(p) || ''), 'malformed saved break: a discarded current-member interval warns instead of claiming zero');
   ok(await boardShown(p), 'malformed saved break: an unknown current status keeps its warning board visible');
   await assign(p, 'ann', 'pans'); await press(p, '[data-p="tm-save"]');

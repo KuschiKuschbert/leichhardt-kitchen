@@ -563,7 +563,7 @@ const countInBookFonts = async (b, who, extra, ready, want, words) => {
   ok(!!c && c.due, 'split, staff: the chip is filled 30 minutes before her split');
   await p.click('.wtop .tm-slot .tm-chip'); await L.settle(p, 400);
   const sday = await txt(p, '.tm-dw .nt') || '';
-  ok(/Split\s*14:30 to 17:00\s*2\.5 hours/.test(sday) && /Break\s*18:00\s*30 minutes/.test(sday), 'split, Your day: the split and the meal break after it (' + sday + ')');
+  ok(/Split\s*14:30 to 17:00\s*2 hours 30 minutes/.test(sday) && /Break\s*18:00\s*30 minutes/.test(sday), 'split, Your day: the split and the meal break after it (' + sday + ')');
   await p.keyboard.press('Escape'); await L.settle(p, 300);
   ok(p.errors.length === 0, 'split, staff: no page errors ' + p.errors.join(' | '));
   await p.context().close();

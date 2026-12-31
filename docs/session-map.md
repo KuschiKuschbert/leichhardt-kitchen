@@ -2,6 +2,10 @@
 
 Dated entries come first. At the start of a month, move the month before last into `docs/session-map-<yyyy-mm>.md`, word for word, as `docs/head-chef-decisions.md` does. The two sections at the end, Which note to read before you change it and Every file, stay here.
 
+## Today's team reads every break length to five minutes, 31 December 2026
+
+`docs/break-lengths-options/brief.md`: `js/prep.js` (`tmLenOk()`, `tmLensWith()`, `tmHourMin()`, `tmLenWords()`; `teamClean()`, `tmOffClean()`, `tmAwayData()`). Step 1 of 2: the roster file still fills only the picker's lengths. No new reads, rules or saved fields. Tests: `tests/break-lengths.test.js`. Proof: `tests/proofs/break-lengths.proof.js`.
+
 ## The head chef names what staff order, 30 December 2026
 
 `docs/order-names.md`: `js/order-names.js` (`#/order-names`, lazy), `js/prep.js` (`ordNamesApi()`, `ordNamed()`, `foldOrd()`), `js/app.js` (`mountOrderNames()`), `js/learn.js` (`orderNames()`), `scripts/nightly-learn.mjs`, `firestore.rules` (`summary/ordnames`, the head chef's PIN; looser, publish first), `css/app.css` (`.on-`). Tests: `tests/order-names.test.js`, `tests/order-names-fixture.js`. Proof: `tests/proofs/order-names.proof.js`.
