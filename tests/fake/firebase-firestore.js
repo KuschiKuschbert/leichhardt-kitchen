@@ -759,7 +759,8 @@ function commitOps(ops) {
   });
   if (refused) return Promise.reject({ code: 'permission-denied' });
   // PIN sessions (22 Oct 2026), like the real rules: a try is written as this phone, one per person every 20 s; a session
-  // opens only after a right try from this phone in the last 2 minutes, or moves forward while it runs
+  // opens only after a right try from this phone in the last 2 minutes, or moves forward while it runs, and
+  // never for someone off the staff list (onList())
   const uid = ops.length ? authUid(ops[0].ref) : '', rootOf = o => key(o.ref.path).split('/').slice(0, 2).join('/');
   // A shift pass (1 Dec 2026, docs/shift-pin-options/brief.md), like the real rules: a cook's pass on a shared screen,
   // written with a fresh PIN, opens a session there in the same shift without the PIN. Chefs never get one.
@@ -786,7 +787,7 @@ function commitOps(ops) {
     const cfgNow = store[r + '/config/main'] || {}, pass = store[k + '/passes/' + d.by];
     const fromPass = d.mode === 'shared' && !chefId(cfgNow, d.by) && issued === stamp && !!pass && pass.pinAt === d.pinAt && pass.exp > stamp && stampMillis(pass.at) >= shiftStart(stamp, cfgNow).s;
     return !exactKeys(d, ['by', 'pinAt', 'exp', 'at', 'issuedAt', 'mode', 'v']) || d.v !== 2 || !['personal', 'shared'].includes(d.mode) ||
-      !ps || ps.at !== d.pinAt || !(fresh || renew || fromPass) || !(Number.isFinite(issued) && issued <= stamp && at === stamp && d.exp === nextFour(issued) && d.exp > stamp);
+      !ps || ps.at !== d.pinAt || Array.isArray(cfgNow.staffIds) && !cfgNow.staffIds.includes(d.by) || !(fresh || renew || fromPass) || !(Number.isFinite(issued) && issued <= stamp && at === stamp && d.exp === nextFour(issued) && d.exp > stamp);
   });
   if (badSess) return Promise.reject({ code: 'permission-denied' });
   // who is writing: this phone's running session, while that person's PIN is the one it was opened with (Reset PIN or a
