@@ -88,6 +88,18 @@ try{
  await config({staffIds:cfg.staffIds.filter(x=>x!=='head')});
  await check('removing the head from active membership revokes a grant',()=>getDoc(doc(b,K+'config/admins')),false);
  await config({});
+ // a cook taken off the list (onList()) opens and renews no session. Each one passes again once they are back on it
+ const without=()=>config({staffIds:cfg.staffIds.filter(x=>x!=='staff')});
+ const open=()=>setDoc(doc(db('removed'),K+'sessions/removed'),{...dailySession('staff'),at:serverTimestamp(),issuedAt:serverTimestamp()});
+ await proof('removed','staff');await without();
+ await check('a removed cook with a fresh PIN try cannot open a session',open,false);
+ await config({});
+ await check('the same session opens once they are back on the list',open);
+ const sr=(await getDoc(doc(db('removed'),K+'sessions/removed'))).data(),renew=()=>setDoc(doc(db('removed'),K+'sessions/removed'),{...sr,at:serverTimestamp()});
+ await proof('removed','staff',Date.now()-3*60000);await without();
+ await check('a removed cook cannot renew their running session',renew,false);
+ await config({});
+ await check('the same renewal passes once they are back on the list',renew);
  await check('remembered old Google authentication cannot reset the head PIN',()=>deleteDoc(doc(remembered,K+'staffpins/head')),false);
  await check('fresh owner recovery cannot reset another staff PIN',()=>deleteDoc(doc(owner,K+'staffpins/staff')),false);
  await check('fresh owner recovery cannot change general settings',()=>updateDoc(doc(owner,K+'config/main'),{showBadges:false}),false);
