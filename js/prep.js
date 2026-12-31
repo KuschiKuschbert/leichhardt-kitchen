@@ -1411,6 +1411,7 @@
     if (e && e.told) { toldFailed(e, restore, pg, key); return; }
     var back = typeof restore === 'function' && restore(e) !== false, many = typeof name === 'function', unsure = !!(e && e.unsure);
     if (e && e.terminalWork) return;
+    var alone = !sendMiss && !(S.toast && S.toastBad);   // no other failure is waiting to be read: this slip is only its own
     slipTurn(); sendMiss++; if (bandSt === 'ok') bandHide();   // the signal band: not all was sent
     var one = { t: name || 'another change', key: name ? key || name : '', back: back };
     var it = many ? name() : name || slipUp() ? { no: unsure ? [] : [one], maybe: unsure ? [one] : [], kept: name && back ? [one] : [] } : null;
@@ -1448,7 +1449,8 @@
     function maybe() { var n = names('maybe'); return n ? ' ' + n + ' may not be saved. Check the list before you add it again.' : ''; }
     // it can name this cook's line, so it waits behind a lock and goes when someone else takes the screen (leave()).
     // write: the slip's words. Nothing left to name (added again meanwhile): nothing to say
-    function say(write, act, ms, kind) { if (it && !list.length) return; list.words = write; toast(write(), act, ms, kind); slipMine(it ? 1 : 0); }
+    var gone = false, shown = null;
+    function say(write, act, ms, kind) { if (gone || it && !list.length) return; list.words = write; toast(write(), act, ms, kind); slipMine(it ? 1 : 0); shown = { msg: S.toast, act: S.toastAct }; }
     function told(why) { return function () { return !it || all('no').length ? 'Not saved' + what() + '.' + why + maybe() + kept() : (maybe() + kept()).trim(); }; }
     var okay = { label: 'OK', fn: function () {} };
     dropUndo();
@@ -1468,7 +1470,12 @@
         toast('Not saved: sign in again with your PIN.' + (back ? ' Your text is kept.' : ''), okay, 0, 'bad'); slipMine(it ? 2 : 0);
       });
       sendMiss = miss;   // the PIN check is not a new round of saves (track()): what failed before it still counts
-      return;
+      /* Takes this slip back, for a refusal that proved to be no failed save (a line already ticked). Only while these
+         very words are still up, for the same person, with no failure before or after it and no other line named: else nothing. */
+      return function () {
+        if (it || !alone || !shown || mine !== slipOwner() || sendMiss !== miss || S.toast !== shown.msg || S.toastAct !== shown.act) return false;
+        gone = true; sendMiss--; slipClear(); draw(); return true;
+      };
     }
     if (unsure) { say(told(''), okay, 0, 'bad'); return; }
     say(it ? told(' Check the connection and try again.') : function () { return 'Not saved. Check the connection and try again.'; }, okay, 0, 'bad');
@@ -1904,6 +1911,17 @@
     return recoverCommit(null, context, null, ops.length ? ops : [['set', { path: 'kitchens/x/none/x' }, {}]], e);
   }
   function writeParts(op) { var path = op && op[1] && op[1].path; return typeof path === 'string' ? path.split('/') : path || []; }
+  /* Is this prep line ticked on the server? A refused tick asks (1 Jan 2027): another phone ticked it first. One read,
+     only after a refusal, shared by the health note and the page while it is out. No answer, a copy still waiting or a
+     removed line is null: the refusal stands. */
+  var lineLooks = {};
+  function lineDone(ref) {
+    var k = accessEpoch + ':' + ref.path;
+    return lineLooks[k] || (lineLooks[k] = fromServer(ref).then(function (sn) {
+      var x = sn.exists() && !(sn.metadata && sn.metadata.hasPendingWrites) && sn.data();
+      return x && x.done === true && x.deleted !== true ? x : null;
+    }).catch(function () { return null; }).then(function (x) { delete lineLooks[k]; return x; }));
+  }
   /* The rules also refuse what another device has just done: the same trip confirmed, the same cancellation cleared, the
      same loan returned, the morning's rolled lines when two devices open the day together. That is no failed save, so a
      refused write is looked at once on the server before it counts: is every record it wrote already as it would have
@@ -1918,6 +1936,9 @@
       if (parts[2] === 'transferOpen') { opens[parts[3]] = data; return false; }
       return savesWork(op) && !(parts[2] === 'config' && Object.keys(data).join() === 'pastEdit');   // the note that a past day changed
     });
+    // a tick: the line being done is what counts. Its new batch label, under this phone's own time, was never written
+    var ticks = work.filter(function (op) { var parts = writeParts(op); return op[0] === 'upd' && parts[2] === 'days' && parts[4] === 'items' && (op[2] || {}).done === true; });
+    if (ticks.length === 1 && work.every(function (op) { return op === ticks[0] || op[0] === 'set' && writeParts(op)[2] === 'expiryBatches'; })) return lineDone(ticks[0][1]).then(Boolean);
     /* Returns, one or a whole card (Mark all returned): a return is for a loan still open, so one that has left the open
        list was closed on another device first, returned or removed. Which one is not asked: the rules hide a closed older
        loan from a cook, and either way nothing is owed. One look for all of them, up to the 30 ids a query takes; it reads
@@ -5115,10 +5136,19 @@
       if (done) secSay(date, id, at, p.id, act);
     }, function (error) {
       if (epoch !== accessEpoch) return;
+      // said at once, as for any refusal. Then one look: somebody else's tick got there first? (1 Jan 2027)
+      var back = lost(error);
+      if (!back || !done || error.code !== 'permission-denied') return;
+      lineDone(itemRef(date, id)).then(function (x) {
+        // the list on screen has to agree: an Undo may have reached it while the reply was on its way
+        var row = ptItem(id);
+        if (x && epoch === accessEpoch && S.name === 'prep' && S.date === date && row && row.done && !row.deleted && back()) markPast('p', date);
+      });
+    });
+    function lost(error) {
       if (!todayPrep || !done || prepTickFaultDay !== date || date !== dayNow() || !error || error.code !== 'unavailable' || error.terminalWork) {
         if (retry && prepTickFaultDay === date) prepTickFaults.delete(id);
-        failed(error);
-        return;
+        return failed(error);
       }
       prepTickFaults.set(id, 'failed');
       if (S.name === 'prep' && S.date === date) liveSay('Not saved: ' + slipName(it.text) + '. Tap the box to retry.');
@@ -5126,7 +5156,7 @@
       if (S.toastAct === act) toastAway('new');
       else if (S.toastOld && S.toastOld.act === act) toastAway('old');
       else draw();
-    });
+    }
     // the stamp's Undo means nothing once the line is ticked: the Ticked toast takes its place, not a chip above it
     if (done && S.toastAct && S.toastAct.stampFor === id) { S.toast = ''; S.toastAct = null; }
     finNote(date, id, done);
