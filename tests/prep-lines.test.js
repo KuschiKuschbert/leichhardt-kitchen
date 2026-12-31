@@ -3,7 +3,8 @@
 // here number in the margin, makes the line words a little smaller and the rows and section headings tighter, so staff
 // see 6 and a chef, who has the day controls above the chips, 5. The approved Before service choice (8 Nov 2026)
 // adds one 44 px control row: now 5 staff / 4 chef. Removing only that choice must restore the previous 6 / 5. Measured in the book's own fonts (Caveat, Barlow), which
-// the click tests otherwise stand in with nothing: if they cannot load here, the check says so and measures nothing.
+// the click tests otherwise stand in with nothing. If they cannot load here: a FAIL under CI, so a lost line
+// cannot pass there uncounted; on a computer of your own it says NOT COUNTED.
 const L = require('./lib');
 const { R, ok } = L.results();
 const day = L.ymd(new Date(L.NOW));
@@ -25,7 +26,12 @@ const FONTS = 'https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=B
     await p.context().unroute(/fonts\.(googleapis|gstatic)\.com/);
     const css = await p.addStyleTag({ url: FONTS }).then(() => true, () => false);
     const got = css && await p.evaluate(() => Promise.race([Promise.all(['700 22px Caveat', '600 16px Barlow', '700 16px "Barlow Condensed"'].map(f => document.fonts.load(f))).then(r => r.every(x => x.length > 0)), new Promise(r => setTimeout(() => r(false), 8000))]));
-    if (!got) { ok(true, who + ' at 390 px: the book\'s fonts could not load here, the lines were not counted'); await p.context().close(); continue; }
+    if (!got) {
+      const note = who + ' at 390 px: NOT COUNTED, the book\'s fonts could not load here';
+      if (!process.env.CI) console.log(note);
+      ok(!process.env.CI, note);
+      await p.context().close(); continue;
+    }
     await L.settle(p, 400);
     const r = await p.evaluate(() => {
       const top = document.querySelector('.nb-addline').getBoundingClientRect().top;
