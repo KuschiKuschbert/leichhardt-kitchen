@@ -531,12 +531,11 @@ service cloud.firestore {
         let next = request.resource.data;
         let old = resource == null ? {} : resource.data;
         let unchanged = preparedSame(next, old);
-        let inert = resource != null && unchanged && next.get('preparedAt', 0) != next.get('doneAt', 0);
-        return admin || (next.get('done', false) != true ? preparedEmpty(next) || inert
+        return admin || (next.get('done', false) != true ? preparedEmpty(next) || (resource != null && unchanged && next.get('preparedAt', 0) != next.get('doneAt', 0))
           : old.get('done', false) == true
             ? unchanged
               && next.get('doneBy', '') == old.get('doneBy', '') && next.get('doneById', '') == old.get('doneById', '')
-            : preparedEmpty(next) || preparedPerson(next) || inert);
+            : preparedEmpty(next) || preparedPerson(next) || (resource != null && unchanged && next.get('preparedAt', 0) != next.get('doneAt', 0)));
       }
       function expiryPointer(day, item, creating) {
         let d = request.resource.data;

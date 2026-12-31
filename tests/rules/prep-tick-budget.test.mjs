@@ -114,6 +114,15 @@ try {
     const l = line({ fn });
     await allowed(`${NAME[who]} ticks a ${fn ? 'Functions' : 'regular'} line${batch ? ' with an expiry batch' : ''}`, who, l, tick(who, l, { batch }));
   }
+  // the fullest label the sheet sends (labels() in js/prep-expiry-store.js): every date is checked, the dearest batch there is
+  const full = { storage: 'fridge', made: TODAY, checkOn: kday(NOW + 2 * DAY), useBy: kday(NOW + 3 * DAY), bestBefore: kday(NOW + 4 * DAY) };
+  for (const [who, g] of Object.keys(GRANTS).map(g => ['hd', g]).concat([['bo', ''], ['max', ''], ['sam', ''], ['tim', '']])) {
+    if (g) await grant(g);
+    for (const fn of [false, true]) {
+      const l = line({ fn });
+      await allowed(`${g ? 'head chef, grant ' + g : NAME[who]}: ticks a ${fn ? 'Functions' : 'regular'} line with every date on the label`, who, l, tick(who, l, { batch: full }));
+    }
+  }
   for (const g of ['none', 'matching', STALE]) {
     await grant(g);
     for (const fn of [false, true]) {

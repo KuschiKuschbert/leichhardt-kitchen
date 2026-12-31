@@ -4,7 +4,7 @@ Dated entries come first. At the start of a month, move the month before last in
 
 ## A Prep tick is no longer lost when the rules run out of steps, 31 December 2026
 
-`docs/rules-publication.md`, The 1000 steps: `firestore.rules` (`tickOnly()`, `tickWrite()` in the Prep block; `nearDay()`, `onList()`, `prepCapabilities()`, `preparedPerson()` cost less and answer the same; `recorderKept()` moved into the order lines' block). Looser for a tick that only ran out of steps; no app change. Tests: `tests/rules/prep-tick-budget.test.mjs`, a row in `tests/rules/client-shapes.test.mjs`.
+`docs/rules-publication.md`, The 1000 steps: `firestore.rules` (`tickOnly()`, `tickWrite()` in the Prep block; `nearDay()`, `onList()`, `prepCapabilities()`, `preparedPerson()`, `prepAttribution()` cost less and answer the same; `recorderKept()` moved into the order lines' block). Looser for a tick that only ran out of steps; no app change. Tests: `tests/rules/prep-tick-budget.test.mjs`, a row in `tests/rules/client-shapes.test.mjs`.
 
 ## The head chef names what staff order, 30 December 2026
 

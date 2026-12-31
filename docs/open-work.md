@@ -38,7 +38,7 @@ Done on 22 Oct 2026 by the head chef: the Browser key works only from `kuschikus
 
 24. **Clean order names** ([Names staff see](order-names.md), built 30 Dec 2026). Left: the head chef names the 30 to 40 most ordered items; film the Orders video again, it still shows the old Add request sheet.
 
-25. **Other writes that run out of steps for a head chef whose admin grant does not match** (31 Dec 2026, [the 1000 steps](rules-publication.md#the-1000-steps)). Prep ticks are fixed. Still refused with such a grant, on the emulator: Undo of a transfer, Undo of a cancelled function, confirming a Functions trip and taking one back. With no grant or a matching one they pass. Asking `matchingAdminGrant()` first in `adminSession()`, the same checks in another order, let every client shape through in a trial; it touches every rule, so it is its own pull request.
+25. **Other writes that run out of steps for a head chef whose admin grant does not match** (31 Dec 2026, [the 1000 steps](rules-publication.md#the-1000-steps)). Prep ticks are fixed. Still refused with such a grant, on the emulator: Undo of a transfer, cancelling the largest functions and Undo of a cancelled one, confirming a Functions trip and taking one back. With no grant or a matching one they pass. Asking `matchingAdminGrant()` first in `adminSession()`, the same checks in another order, let every client shape through in a trial; it touches every rule, so it is its own pull request.
 
 Remove each item here once it is done.
 
