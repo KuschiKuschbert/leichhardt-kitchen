@@ -40,7 +40,8 @@
     suppliers.test.mjs     the supplier catalogue, its orders, links and ticks, through the real Lite SDK
     wastage-history.test.mjs  the admin wastage history query (collection group by full path)
     probe.test.mjs         the live lock probe's own checks
-  So the PIN sign-in itself, supplier writes, wastage history and the PIN move's writes are not rows here.
+  So the PIN try itself, supplier writes, wastage history and the PIN move's writes are not rows here. The batch that
+  opens the session after it is (31 Dec 2026, the last rows).
   Run with the other rules checks: cd tests/rules && npm test.
 */
 import { initializeTestEnvironment } from '@firebase/rules-unit-testing';
@@ -1532,6 +1533,37 @@ row('js/prep.js connect(): login/roster once my PIN is reset (what the page fall
 // Sign out and the idle lock end this phone's session (put back after, so each sign-in starts the same)
 row('js/prep.js signOutPerson(): this phone\'s session deleted', { ok: ALL, asks: PINS,
   after: r => r === 'owner' ? Promise.resolve() : put({ ['sessions/' + UID[r]]: seed['sessions/' + UID[r]] }), run: (db, w, r) => deleteDoc(D(db, 'sessions/' + UID[r])) });
+
+/* ---------- a fresh PIN or a name tap starts with no admin grant (31 Dec 2026, docs/device-sessions.md) ----------
+   sessWrite() opens the session and takes this device's own grant off in one batch, whoever signs in and whether a grant
+   is there or not. The batch gives nobody a grant and never touches another device's. */
+const FRESH_HASH = 'b'.repeat(64);
+const freshSession = (w, mode) => ({ by: w, pinAt: 1, exp: nextFour(Date.now()), at: serverTimestamp(), issuedAt: serverTimestamp(), mode, v: 2 });
+// left over from an earlier unlock, or none; the person's PIN typed on this device a moment ago; no pass
+const freshPrep = left => async (r, w) => put({ ['staffpins/' + w]: { hash: FRESH_HASH }, ['tries/' + w]: { tok: FRESH_HASH, uid: UID[r], at: Timestamp.now() },
+  ['adminDevices/' + UID[r]]: left ? adminGrant(dailySession('kit', { at: Date.now() - 5 * MIN })) : null });
+// a cook's pass from earlier in this shift, and no fresh PIN. Functions only never gets one (shift-pass.test.mjs)
+const passPrep = left => async (r, w) => { await freshPrep(left)(r, w); await put({ ['tries/' + w]: null, ['sessions/' + UID[r]]: null,
+  [`sessions/${UID[r]}/passes/${w}`]: r === 'fay' ? null : { by: w, pinAt: 1, at: Timestamp.now(), exp: nextFour(Date.now()), v: 1 } }); };
+const freshAfter = async (r, w) => put({ ['staffpins/' + w]: seed['staffpins/' + w] || null, ['tries/' + w]: null, [`sessions/${UID[r]}/passes/${w}`]: null, 'adminDevices/u-other': null,
+  ['sessions/' + UID[r]]: seed['sessions/' + UID[r]], ['adminDevices/' + UID[r]]: GOOGLE.includes(r) ? adminGrant(seed['sessions/' + UID[r]]) : null });
+const openFresh = (mode, more) => async (db, w, r) => { const b = writeBatch(db); b.set(D(db, 'sessions/' + UID[r]), freshSession(w, mode)); if (more) more(b, db, w, r); else b.delete(D(db, 'adminDevices/' + UID[r])); await b.commit(); };
+for (const left of [true, false]) {
+  const say = left ? 'a grant left from an earlier unlock' : 'no grant there';
+  for (const mode of ['personal', 'shared']) row('js/prep.js sessTry(): a fresh PIN opens a ' + mode + ' session and takes this device\'s own grant off, ' + say, { ok: ALL, asks: PINS,
+    prep: freshPrep(left), after: freshAfter, run: openFresh(mode) });
+  row('js/prep.js shiftOpen(): a name tap does the same with a shift pass, ' + say + ' (cooks only)', { ok: CREW, asks: ['tab'],
+    prep: passPrep(left), after: freshAfter, run: openFresh('shared') });
+  row('js/prep.js grantDrop(): this device\'s own grant deleted at a lock or Sign out, ' + say, { ok: ALL, asks: PINS,
+    prep: freshPrep(left), after: freshAfter, run: (db, w, r) => deleteDoc(D(db, 'adminDevices/' + UID[r])) });
+}
+row('the same batch with another device\'s grant', { ok: [], asks: [],
+  prep: async (r, w) => { await freshPrep(true)(r, w); await put({ 'adminDevices/u-other': adminGrant(dailySession('kit')) }); }, after: freshAfter,
+  run: openFresh('personal', (b, db) => b.delete(D(db, 'adminDevices/u-other'))) });
+row('the same batch writing a grant instead', { ok: [], asks: [], prep: freshPrep(true), after: freshAfter,
+  run: openFresh('personal', (b, db, w, r) => b.set(D(db, 'adminDevices/' + UID[r]), Object.assign(adminGrant(dailySession(w)), { issuedAt: serverTimestamp(), at: serverTimestamp() }))) });
+row('the same batch with no PIN typed', { ok: [], asks: [],
+  prep: async (r, w) => { await freshPrep(true)(r, w); await put({ ['tries/' + w]: null }); }, after: freshAfter, run: openFresh('personal') });
 
 
 /* ---------- run ---------- */

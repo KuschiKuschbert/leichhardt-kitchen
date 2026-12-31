@@ -1130,7 +1130,7 @@
     if (!here) lsSet('lk.auth.lock', String(Date.now()) + ':' + Math.random().toString(36).slice(2));
     // Local Google sign-out cannot wait for a network acknowledgement. The stable primary identity owns this
     // revocation, so its queued delete can still finish after the secondary account is gone.
-    if (!here && S.uid && S.pin) letGo(function () { fb.ownerFs.deleteDoc(docRef('adminDevices', S.uid)).catch(function () {}); });
+    if (!here && S.uid) grantDrop();
     try { return Promise.resolve(fb.au.signOut(fb.ownerAuth)); } catch (e) { return Promise.reject(e); }
   }
   var ownerPersistenceMode = '';
@@ -2135,10 +2135,22 @@
   // the session on this screen was opened under an earlier sign-in of this device: the session and the admin grant the
   // new one names belong to another tab, so this screen's lock leaves them alone
   function sessMoved() { return !!S.uid && !!S.sessUid && S.sessUid !== S.uid; }
+  /* The admin grant ends with the session it belongs to (31 Dec 2026, docs/device-sessions.md). One that stayed on the
+     server made it refuse some of the head chef's changes, so it goes at a lock and at Sign out, whether Google is there
+     or not, and again in the same write that opens the next session, in case that delete never got there. Always this
+     device's own, by its own sign-in, and never read first: no reads, one delete each time (two when a lock or Sign out
+     also signs Google out, dropGoogle()). Straight to the server (the raw calls): it is not work to keep or to wait for.
+     A signed-in owner's Google writes the new grant after the session is in (loadAdmins()). */
+  function grantDrop() { if (S.pin) letGo(function () { fb.ownerFs.deleteDoc(docRef('adminDevices', S.uid)).catch(function () {}); }); }
+  function sessWrite(uid, data) {
+    var b = fb.ownerFs.writeBatch(fb.db);
+    b.set(docRef('sessions', uid), data); b.delete(docRef('adminDevices', uid));
+    return b.commit();
+  }
   // also a session only kept on the phone (a shared device asking who it is at the start of a new day)
   function sessDrop() {
     var kept = savedSession();
-    if (fb && S.uid && (S.sessUid === S.uid || kept && kept.uid === S.uid)) letGo(function () { fb.fs.deleteDoc(sessRef()).catch(function () {}); });
+    if (fb && S.uid && (S.sessUid === S.uid || kept && kept.uid === S.uid)) { letGo(function () { fb.fs.deleteDoc(sessRef()).catch(function () {}); }); grantDrop(); }
     S.sessFor = ''; S.sessExp = 0; S.sessUid = ''; S.sessIssuedAt = null; S.sessMode = ''; S.grantExp = 0; lsSet('lk.prep.sess', '');
   }
   function pinAtOf(id) {
@@ -2156,7 +2168,7 @@
       lastTry[id] = Date.now();
       return track(pinOut(id, f.setDoc(docRef('tries', id), { tok: h, at: f.serverTimestamp(), uid: uid }))).then(function () {
         still();
-        return track(pinOut(id, f.setDoc(docRef('sessions', uid), { by: id, pinAt: at, exp: exp, at: f.serverTimestamp(), issuedAt: f.serverTimestamp(), mode: mode, v: 2 }))).then(function () {
+        return track(pinOut(id, sessWrite(uid, { by: id, pinAt: at, exp: exp, at: f.serverTimestamp(), issuedAt: f.serverTimestamp(), mode: mode, v: 2 }))).then(function () {
           return f.getDocFromServer(docRef('sessions', uid));
         }).then(function (snap) {
           still();
@@ -2273,7 +2285,7 @@
     S.who = id; lsSet('lk.prep.who', id); lsSet('lk.prep.tok', ''); S.authed = false; S.tok = ''; S.pf1 = S.pf2 = ''; S.pinMsg = ''; S.shiftBusy = id; draw(); whoSync();
     // 8 seconds with no answer: the no-signal card, and a late answer is dropped (accessEpoch), never a way in under it
     var slow = setTimeout(function () { if (S.shiftBusy === id) { accessEpoch++; S.shiftBusy = ''; S.shiftPin = id; S.pinStep = 'error'; S.pinOff = true; draw(); } }, 8000);
-    sessHold(track(pinOut(id, f.setDoc(docRef('sessions', uid), { by: id, pinAt: entry.at, exp: exp, at: f.serverTimestamp(), issuedAt: f.serverTimestamp(), mode: mode, v: 2 }))).then(function () {
+    sessHold(track(pinOut(id, sessWrite(uid, { by: id, pinAt: entry.at, exp: exp, at: f.serverTimestamp(), issuedAt: f.serverTimestamp(), mode: mode, v: 2 }))).then(function () {
       return f.getDocFromServer(docRef('sessions', uid));
     }).then(function (snap) {
       if (!current()) throw { code: 'cancelled' };
@@ -2728,7 +2740,7 @@
     S.lockRecorder = S.who || ''; S.shiftPin = ''; S.mSigning = S.mErr = ''; S.privacyLocked = true; S.lockReason = reason; S.authed = false; S.level = ''; S.grantExp = 0; accessEpoch++; digestMem = null; S.tmrPlan = null;
     prepTickFaults.clear(); stopLive(); clearPrivateCache(); chefHistoryClear(); fdLast = [];
     sheetsAway();
-    if (shared()) { if (fb && S.uid && !sessMoved()) letGo(function () { fb.fs.deleteDoc(sessRef()).catch(function () {}); }); lockGoogle = dropGoogle(sessMoved()); lockGoogle.catch(function () {}); }
+    if (shared()) { if (fb && S.uid && !sessMoved()) { letGo(function () { fb.fs.deleteDoc(sessRef()).catch(function () {}); }); grantDrop(); } lockGoogle = dropGoogle(sessMoved()); lockGoogle.catch(function () {}); }
     // back on Today after the lock, and an add sheet open for a later day closes (its words stay in the box)
     if (S.pLog && S.pLogDay && S.pLogDay !== dayNow()) { S.pLog = false; ovDone('wsheet', true); }
     if (S.date !== dayNow()) { S.date = dayNow(); S.tab = ''; }

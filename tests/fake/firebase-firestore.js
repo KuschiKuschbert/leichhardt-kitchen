@@ -641,7 +641,10 @@ function controlWrite(ops) {
     return !!person && exactKeys(d, ['by', 'pinAt', 'issuedAt', 'exp', 'googleUid', 'at', 'v']) && validSession(ss, config, root) && ss.by === person &&
       d.by === person && d.pinAt === ss.pinAt && stampMillis(d.issuedAt) === stampMillis(ss.issuedAt) && d.exp === ss.exp && d.googleUid === uid && d.v === 2 && freshStamp(d.at);
   });
-  if (ops.some(o => /\/adminDevices\//.test(key(o.ref.path)))) return false;
+  // the rules judge each record on its own (31 Dec 2026): a device may take only its own grant off next to another write
+  // it may make (sessWrite() in js/prep.js). The rest is checked as ever, and any other grant refuses the whole batch
+  const granted = o => /\/adminDevices\//.test(key(o.ref.path));
+  if (ops.some(granted)) return ops.filter(granted).every(o => o.kind === 'delete' && !!uid && o.ref.path.at(-1) === uid) ? controlWrite(ops.filter(o => !granted(o))) : false;
   if (!raw) return null;
   // A raw Google owner has no operational role. Initial head setup, a fresh destination bootstrap,
   // and the tightly bounded PIN recovery path are the only configuration/PIN exceptions.

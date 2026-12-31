@@ -51,8 +51,16 @@ async function venue(name, { owner, platform, platformId, cfg }) {
     await setDoc(doc(db(uid), K + 'sessions/' + uid), { by: id, pinAt: 1, exp: nextFour(Date.now()), at: serverTimestamp(), issuedAt: serverTimestamp(), mode: 'personal', v: 2 });
     return (await getDoc(doc(db(uid), K + 'sessions/' + uid))).data();
   }
+  // sessWrite() in js/prep.js (31 Dec 2026): a fresh PIN opens the session and takes this device's own grant off in one write
+  async function fresh(uid, id) {
+    await put('tries/' + id, { uid, tok: hash(id), at: Timestamp.fromMillis(Date.now()) });
+    const d = db(uid), b = writeBatch(d);
+    b.set(doc(d, K + 'sessions/' + uid), { by: id, pinAt: 1, exp: nextFour(Date.now()), at: serverTimestamp(), issuedAt: serverTimestamp(), mode: 'personal', v: 2 }); b.delete(doc(d, K + 'adminDevices/' + uid));
+    await b.commit();
+    return (await getDoc(doc(d, K + 'sessions/' + uid))).data();
+  }
   const grant = (g, googleUid, uid, s) => setDoc(doc(g, K + 'adminDevices/' + uid), { ...adminGrant(s, { googleUid }), at: serverTimestamp() });
-  return { env, off, put, roster, db, google, issue, grant, cfg };
+  return { env, off, put, roster, db, google, issue, fresh, grant, cfg };
 }
 const privateRead = d => getDoc(doc(d, K + 'days/2020-01-01/items/private'));
 const admins = d => getDoc(doc(d, K + 'config/admins'));
@@ -213,6 +221,15 @@ async function platformWrites(where, list) {
     await check('platform admin: changes his own ticks', () => updateDoc(doc(pAdmin, K + 'config/main'), { delIds: [], by: 'plat' }));
     await check('platform admin: opens his own PIN set-up window', () => updateDoc(doc(pAdmin, K + 'config/main'), { 'pinOpen.plat': Date.now() + 60000, by: 'plat' }));
     await check('the venue owner\'s fresh Google resets the head chef PIN window', () => updateDoc(doc(head, K + 'config/main'), { 'pinOpen.hc': Date.now() + 60000, by: 'hc' }));
+    // A fresh PIN takes the device's old grant with it. Each one's own Google grants the new session, nobody else's does.
+    for (const [who, uid, id, d, g, gid, other, oid] of [['platform owner', 'd-plat', 'plat', pAdmin, plat, 'google-plat', head, 'google-head'], ['venue owner', 'd-head', 'hc', vAdmin, head, 'google-head', plat, 'google-plat']]) {
+      let s = null;
+      await check('the ' + who + ' types his PIN again: the session opens and his old grant goes', async () => { s = await V.fresh(uid, id); if ((await getDoc(doc(d, K + 'adminDevices/' + uid))).exists()) throw new Error('the grant is still there'); });
+      await check('the ' + who + ': not admin on the PIN alone', () => admins(d), false);
+      await check('the ' + who + ': the other Google account cannot grant it', () => V.grant(other, oid, uid, s), false);
+      await check('the ' + who + ': his own Google grants the new session', () => V.grant(g, gid, uid, s));
+      await check('the ' + who + ': admin again', () => admins(d));
+    }
     // A new head chef: the venue admin moves headId; the platform owner stays admin, the old head chef does not.
     await check('venue admin: makes another person head chef', () => updateDoc(doc(vAdmin, K + 'config/main'), { headId: 'sous', by: 'hc' }));
     await check('the old head chef\'s grant stops at once', () => admins(vAdmin), false);
