@@ -81,6 +81,39 @@ try{
  await check('switching staff identity removes inherited owner access',()=>getDoc(doc(a,K+'config/admins')),false);
  await check('owner cannot issue a head grant for an ordinary staff session',()=>grant('primary-a',(dailySession('staff'))),false);
  await check('staff retains its ordinary kitchen access after handover',()=>getDoc(doc(a,K+'config/main')));
+
+ // Two tabs of one browser share the device's uid (31 Dec 2026, docs/device-sessions.md, A fresh PIN starts clean). The head
+ // chef is in with the PIN and Google on the newer tab when an older tab's opening write lands. Each case runs with
+ // the session alone, as the book sent it before, and with this device's grant deleted in the same write: what the newer
+ // tab may still do must be the same, and a grant only goes together with the session it belonged to.
+ const tabs='primary-tabs',T1=db(tabs),T2=db(tabs),opened=(id,mode)=>({by:id,pinAt:1,exp:nextFour(Date.now()),at:serverTimestamp(),issuedAt:serverTimestamp(),mode,v:2});
+ const lands=(id,mode,both)=>{const w=writeBatch(T1);w.set(doc(T1,K+'sessions/'+tabs),opened(id,mode));if(both)w.delete(doc(T1,K+'adminDevices/'+tabs));return w.commit().then(()=>true,e=>{if(e.code!=='permission-denied')throw e;return false;});};
+ const may=()=>getDoc(doc(T2,K+'config/admins')).then(()=>true,()=>false);
+ const kept=async()=>{let r;await off(async d=>{const x=await getDoc(doc(d,K+'sessions/'+tabs)),g=await getDoc(doc(d,K+'adminDevices/'+tabs));r={session:x.data(),grant:g.data()};});return r;};
+ const pass=()=>put('sessions/'+tabs+'/passes/staff',{by:'staff',pinAt:1,at:Timestamp.now(),exp:nextFour(Date.now()),v:1});
+ const newer=async()=>{const x=await issue(tabs,'head','shared');await grant(tabs,x);if(!await may())throw new Error('the newer tab is not admin to begin with');return x;};
+ const CASES=[
+  ['a PIN typed more than 2 minutes ago',{id:'head',in:false,then:()=>proof(tabs,'head',Date.now()-3*60000)}],
+  ['a PIN from before the newer tab\'s own PIN',{id:'head',in:true}],
+  ['a name tap with a pass',{id:'staff',in:true,then:pass}],
+  ['a name tap whose pass has ended',{id:'staff',in:false,then:()=>put('sessions/'+tabs+'/passes/staff',{by:'staff',pinAt:1,at:Timestamp.fromMillis(Date.now()-86400000),exp:Date.now()-60000,v:1})}],
+  ['the same write delivered twice, with the grant in between',{id:'head',in:true,twice:true}]];
+ for(const [label,c] of CASES){
+  const after={};
+  for(const both of [false,true])await check('late opening write, '+label+(both?', with the grant':', session alone'),async()=>{
+   if(c.twice){await proof(tabs,'head');if(!await lands('head','shared',both))throw new Error('the first one did not land');const x=(await getDoc(doc(T2,K+'sessions/'+tabs))).data();await grant(tabs,x);if(!await may())throw new Error('not admin in between');}
+   else await newer();
+   if(c.then)await c.then();
+   const was=await kept(),landed=await lands(c.id,'shared',both),now=await kept(),same=now.session.issuedAt.isEqual(was.session.issuedAt);
+   if(landed!==c.in)throw new Error(landed?'it landed':'it was refused');
+   if(same===landed)throw new Error('the session was '+(same?'not ':'')+'replaced');
+   if(!landed&&!now.grant)throw new Error('the grant went without its session');
+   if(landed&&both&&now.grant)throw new Error('the old grant is still there');
+   after[both]=await may();
+   if(after[both]!==!landed)throw new Error('the newer tab '+(after[both]?'kept':'lost')+' admin');
+  });
+  await check('late opening write, '+label+': the grant in it changes nothing for the newer tab',()=>after[true]===after[false]?Promise.resolve():Promise.reject(new Error(JSON.stringify(after))));
+ }
  await put('pinset/head',{at:2});
  await check('PIN reset invalidates the other primary and its grant',()=>getDoc(doc(b,K+'config/admins')),false);
  await check('owner cannot refresh a grant against an old PIN version',()=>grant('primary-b',sb),false);

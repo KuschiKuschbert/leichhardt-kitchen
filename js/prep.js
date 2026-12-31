@@ -2135,6 +2135,17 @@
   // the session on this screen was opened under an earlier sign-in of this device: the session and the admin grant the
   // new one names belong to another tab, so this screen's lock leaves them alone
   function sessMoved() { return !!S.uid && !!S.sessUid && S.sessUid !== S.uid; }
+  /* A PIN or a name tap opens its session with no old admin grant (31 Dec 2026, docs/device-sessions.md). One left over
+     from an earlier unlock made the server refuse some of the head chef's changes. Both go in one write, only here: the
+     session it writes is a new one (issuedAt is the server's time), so a grant it takes off belonged to the session it
+     replaces and opens nothing any more, however late the write lands. Never a grant delete on its own, which could land
+     on a newer sign-in in another tab, and never for a session that goes on. Not read first: no reads. Straight to the
+     server (the raw calls), like the session alone before. The owner's Google writes the new grant after (loadAdmins()). */
+  function sessWrite(uid, data) {
+    var b = fb.ownerFs.writeBatch(fb.db);
+    b.set(docRef('sessions', uid), data); b.delete(docRef('adminDevices', uid));
+    return b.commit();
+  }
   // also a session only kept on the phone (a shared device asking who it is at the start of a new day)
   function sessDrop() {
     var kept = savedSession();
@@ -2156,7 +2167,7 @@
       lastTry[id] = Date.now();
       return track(pinOut(id, f.setDoc(docRef('tries', id), { tok: h, at: f.serverTimestamp(), uid: uid }))).then(function () {
         still();
-        return track(pinOut(id, f.setDoc(docRef('sessions', uid), { by: id, pinAt: at, exp: exp, at: f.serverTimestamp(), issuedAt: f.serverTimestamp(), mode: mode, v: 2 }))).then(function () {
+        return track(pinOut(id, sessWrite(uid, { by: id, pinAt: at, exp: exp, at: f.serverTimestamp(), issuedAt: f.serverTimestamp(), mode: mode, v: 2 }))).then(function () {
           return f.getDocFromServer(docRef('sessions', uid));
         }).then(function (snap) {
           still();
@@ -2273,7 +2284,7 @@
     S.who = id; lsSet('lk.prep.who', id); lsSet('lk.prep.tok', ''); S.authed = false; S.tok = ''; S.pf1 = S.pf2 = ''; S.pinMsg = ''; S.shiftBusy = id; draw(); whoSync();
     // 8 seconds with no answer: the no-signal card, and a late answer is dropped (accessEpoch), never a way in under it
     var slow = setTimeout(function () { if (S.shiftBusy === id) { accessEpoch++; S.shiftBusy = ''; S.shiftPin = id; S.pinStep = 'error'; S.pinOff = true; draw(); } }, 8000);
-    sessHold(track(pinOut(id, f.setDoc(docRef('sessions', uid), { by: id, pinAt: entry.at, exp: exp, at: f.serverTimestamp(), issuedAt: f.serverTimestamp(), mode: mode, v: 2 }))).then(function () {
+    sessHold(track(pinOut(id, sessWrite(uid, { by: id, pinAt: entry.at, exp: exp, at: f.serverTimestamp(), issuedAt: f.serverTimestamp(), mode: mode, v: 2 }))).then(function () {
       return f.getDocFromServer(docRef('sessions', uid));
     }).then(function (snap) {
       if (!current()) throw { code: 'cancelled' };

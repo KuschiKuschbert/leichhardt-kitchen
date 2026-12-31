@@ -179,7 +179,7 @@ What multiplied it on 4 and 5 November: 48 new versions in a day. A screen left 
 
 ## Writes, deletes and storage
 
-About 800 writes a day (4% of the free 20,000) and 30 to 50 deletes (under 1%). A quarter of the writes happen without a tap: the visit count on every reload (`activity`, up to about 120 a day), the head chef's device grant on every load, and the view and search counts. Stored data grows about 1 MB a day, mostly index entries, so the free 1 GiB lasts about 2.5 years; only the `daily` records are cleaned up.
+About 800 writes a day (4% of the free 20,000) and 30 to 50 deletes (under 1%). Since 31 Dec 2026 each PIN and name tap also deletes this device's admin grant, one delete each time and no read ([device sessions](device-sessions.md)). A quarter of the writes happen without a tap: the visit count on every reload (`activity`, up to about 120 a day), the head chef's device grant on every load, and the view and search counts. Stored data grows about 1 MB a day, mostly index entries, so the free 1 GiB lasts about 2.5 years; only the `daily` records are cleaned up.
 
 One real risk: **Move PIN** copies every record with one read and one write each. Once about 160 days of data exist it needs more than 20,000 writes, and a year of data is about 50,000 reads and 50,000 writes in one tap, which would stop the book for the day.
 
