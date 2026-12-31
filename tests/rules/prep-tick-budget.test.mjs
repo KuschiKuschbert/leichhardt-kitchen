@@ -31,7 +31,8 @@ const config = headBooks => ({
   addIds: crew.concat(['hd', 'sam', 'bo', 'max', 'ada']), tickIds: crew.concat(['hd', 'sam', 'bo', 'max', 'tim']), delIds: ['hd', 'sam', 'max'],
   kitSecs: [{ id: 'pans', name: 'Pans', off: false }], pinOpen: {}
 });
-const session = (id, at = NOW - MIN) => dailySession(id, { at, pinAt: 9, mode: 'shared' });
+// a live session starts at NOW: the fixtures wait for 04:00 to pass, and a minute earlier could be yesterday's kitchen day
+const session = (id, at = NOW) => dailySession(id, { at, pinAt: 9, mode: 'shared' });
 const match = adminGrant(session('hd'));
 const GRANTS = { none: null, matching: match,
   'from an earlier unlock': adminGrant(session('hd', NOW - 4 * MIN)), 'from yesterday': adminGrant(session('hd', NOW - DAY)),
