@@ -57,11 +57,13 @@ const peer = fs.readFileSync(path.join(__dirname, 'fake', 'firebase-firestore.js
 const LOG = 'lk.errlog', errors = async (p, kitchen) => Object.entries(await server(p)).filter(([k]) => k.startsWith('kitchens/' + kitchen + '/errors/')).map(([, v]) => v.msg + ' ' + v.stack);
 const stored = p => p.evaluate(k => localStorage.getItem(k) || '', LOG), hold = p => p.evaluate(() => { window.__mark = 1; window.__up = lkServerUp; lkServerUp = () => Promise.resolve(false); });
 const release = p => p.evaluate(() => { lkServerUp = window.__up; window.dispatchEvent(new Event('online')); });
-/* Does act, which makes page load again by itself. ms is all the time the new page has once act is done: the load and
-   what is waited for after it share it. Returns left(), the time still to go, which fails rather than give 0 or less.
-   The load is listened for before act, so one that comes early is not missed: a check that reads the page while it is
-   loading again fails ("Execution context was destroyed"). */
-async function loadsAgain(page, act, ms) {
+/* Does act, which makes page load again by itself, and returns once the new page is there, at most ms after act. The
+   load is listened for before act, so one that comes early is not missed: a check that reads the page while it is loading
+   again fails ("Execution context was destroyed").
+   Two kinds of wait follow it. L.settle(page, n) is not a deadline, it is time for the page to go quiet: give it its full
+   n after the load. A condition with a limit (L.waitFor) is a deadline: give it left(), what remains of ms, so the load
+   and the condition share one limit. left() fails rather than give 0 or less. */
+async function loadsAgain(page, act, ms = 8000) {
   let seen, timer; const loaded = new Promise(done => { seen = done; }); page.once('load', seen);
   const late = () => new Error('loadsAgain: no new page in ' + ms + ' ms');
   try {

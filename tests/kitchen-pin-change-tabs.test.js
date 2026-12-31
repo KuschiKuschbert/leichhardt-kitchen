@@ -14,10 +14,10 @@ const { R, ok, NEXT, kitchens, st, server, settings, twice, typeNew, nameAndPin,
     await q.evaluate(() => { location.hash = '#/prep'; }); await L.settle(q, 700);
     ok(/Slice onions/.test(await q.innerText('#app')), name + ': (the other tab is on the old kitchen\'s list)');
     let loads = 0; q.on('load', () => loads++); await p.evaluate(() => { window.__mark = 1; });
-    await p.bringToFront(); await settings(p); await L.settle(q, (await loadsAgain(q, () => twice(p), 700))());
+    await p.bringToFront(); await settings(p); await loadsAgain(q, () => twice(p)); await L.settle(q, 700);
     let s = await st(q);
     ok(!s.who && !s.authed && !s.pin && s.kitchenPin && !/Slice onions/.test(await q.innerText('#app')), name + ': the other tab is signed out too and asks for the kitchen PIN ' + JSON.stringify([s.who, s.authed, s.pin, s.kitchenPin]));
-    await L.settle(q, (await loadsAgain(q, () => typeNew(p), 1500))()); s = await st(q);
+    await loadsAgain(q, () => typeNew(p)); await L.settle(q, 1500); s = await st(q);
     ok(s.pin === NEXT && s.kept === NEXT && s.config === 'ok' && (s.names || s.pinBox) && !s.authed, name + ': with the new PIN typed in the first it asks who you are for the new kitchen ' + JSON.stringify([s.pin, s.kept, s.config, s.names, s.pinBox]));
     await q.bringToFront(); if (!s.pinBox) await nameAndPin(q, 'sam', '1111');
     if (await q.evaluate(() => location.hash) !== '#/prep') { await q.evaluate(() => { location.hash = '#/prep'; }); } await L.settle(q, 700);
@@ -152,7 +152,7 @@ const { R, ok, NEXT, kitchens, st, server, settings, twice, typeNew, nameAndPin,
     ok((await found(q)).every(x => x === L.PIN + ' sam'), name + ': and the change is not in the new kitchen ' + JSON.stringify(await found(q)));
     await q.bringToFront(); const notMe = () => q.locator('[data-p="who-change"]').first().click();
     await notMe(); await L.settle(q, 500);
-    await L.settle(q, (await loadsAgain(q, notMe, 3000))()); const t = await st(q);
+    await loadsAgain(q, notMe); await L.settle(q, 500); await L.settle(q, 2500); const t = await st(q);
     ok(t.pin === NEXT && !t.lock && !t.who && t.names && !t.unsent, name + ': two taps on Not me let it go, and the tab goes to the new kitchen ' + JSON.stringify([t.pin, t.lock, t.who, t.names, t.unsent]));
     ok((await found(q)).every(x => x === L.PIN + ' sam'), name + ': with the change still not in it');
   });
@@ -168,7 +168,7 @@ const { R, ok, NEXT, kitchens, st, server, settings, twice, typeNew, nameAndPin,
     const name = 'two tabs, a name chosen', [p, q] = await tabs(open, 'shared');
     await q.click('.p-name[data-id="bo"]'); await L.waitFor(q, () => !!document.querySelector('#pf1'), null, 5000); await q.fill('#pf1', '33');
     ok((await st(q)).who === 'bo' && await q.inputValue('#pf1') === '33', name + ': (Bo is chosen there, two digits typed)');
-    await L.settle(q, (await loadsAgain(q, () => forget(p, NEXT), 2500))());
+    await loadsAgain(q, () => forget(p, NEXT)); await L.settle(q, 2500);
     const s = await st(q);
     ok(s.pin === NEXT && !s.who && !s.lsWho && s.names && !s.pinBox && !s.authed, name + ': it asks who you are for the new kitchen, with no name and no digits left ' + JSON.stringify([s.pin, s.who, s.lsWho, s.names, s.pinBox]));
   });
@@ -180,7 +180,7 @@ const { R, ok, NEXT, kitchens, st, server, settings, twice, typeNew, nameAndPin,
     ok(await q.evaluate(pin => window.__mark === 1 && LK_PREP.state.text === 'Half typed line' && LK_PREP.state.pin === pin, L.PIN), name + ': the page stays while words are typed');
     await q.evaluate(() => { LK_PREP.state.text = ''; window.__up = lkServerUp; lkServerUp = () => Promise.resolve(false); document.body.click(); }); await L.settle(q, 1500);
     ok(await q.evaluate(() => window.__mark === 1), name + ': and while there is no signal');
-    await L.settle(q, (await loadsAgain(q, () => release(q), 2500))());
+    await loadsAgain(q, () => release(q)); await L.settle(q, 2500);
     const s = await st(q); ok(!await q.evaluate(() => window.__mark) && s.pin === NEXT && s.names, name + ': then it goes to the new kitchen by itself');
   });
   await b.close(); L.report(R);
