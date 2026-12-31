@@ -1909,6 +1909,17 @@
      refused write is looked at once on the server before it counts: is every record it wrote already as it would have
      left it? Who and when may differ (soIn()). No sure answer is no, and more than three records are not looked at: it
      counts. Costs one read a record, one look for all returns, or today's list for rolled lines, only after a refusal. */
+  /* Is this prep line ticked on the server? A refused tick asks (1 Jan 2027): another phone ticked it first. One read,
+     only after a refusal, shared by the health note and the page while it is out. No answer, a copy still waiting or a
+     removed line is null: the refusal stands. */
+  var lineLooks = {};
+  function lineDone(ref) {
+    var k = accessEpoch + ':' + ref.path;
+    return lineLooks[k] || (lineLooks[k] = fromServer(ref).then(function (sn) {
+      var x = sn.exists() && !(sn.metadata && sn.metadata.hasPendingWrites) && sn.data();
+      return x && x.done === true && x.deleted !== true ? x : null;
+    }).catch(function () { return null; }).then(function (x) { delete lineLooks[k]; return x; }));
+  }
   function alreadySo(ops) {
     if (rolledDay(ops)) return fb.fs.getDocs(rolledDay(ops)).then(function (sn) {
       return sn.docs.some(function (d) { return !(d.metadata && d.metadata.hasPendingWrites) && ops.some(function (op) { return writeParts(op).slice(-1)[0] === d.id; }); });
@@ -1918,6 +1929,9 @@
       if (parts[2] === 'transferOpen') { opens[parts[3]] = data; return false; }
       return savesWork(op) && !(parts[2] === 'config' && Object.keys(data).join() === 'pastEdit');   // the note that a past day changed
     });
+    // a tick: the line being done is what counts. Its new batch label, under this phone's own time, was never written
+    var ticks = work.filter(function (op) { var parts = writeParts(op); return op[0] === 'upd' && parts[2] === 'days' && parts[4] === 'items' && (op[2] || {}).done === true; });
+    if (ticks.length === 1 && work.every(function (op) { return op === ticks[0] || op[0] === 'set' && writeParts(op)[2] === 'expiryBatches'; })) return lineDone(ticks[0][1]).then(Boolean);
     /* Returns, one or a whole card (Mark all returned): a return is for a loan still open, so one that has left the open
        list was closed on another device first, returned or removed. Which one is not asked: the rules hide a closed older
        loan from a cook, and either way nothing is owed. One look for all of them, up to the 30 ids a query takes; it reads
@@ -4989,14 +5003,20 @@
     }, function (error) {
       if (pt !== d || !ptContext(d)) return;
       if (d.latestServer && ptSameSave(d, d.latest)) { ptComplete(d);return; }
-      d.busy = false;
-      if (d.latestServer && d.latest && d.latest.done) { ptRestore(d, d.latest);d.stale = true;d.error = 'This line was ticked elsewhere. Close and review the list.'; }
-      else {
-        ptRestore(d);d.uncertain = !(error && error.code === 'permission-denied');
-        d.error = d.uncertain ? 'Not sure this tick was saved. Your choice is kept. Try again checks first, so it never saves twice.' : 'Could not save. The line is not ticked. Your choice is kept. Try again.';
-      }
-      draw();ptDraw();whoSync();
-      var retry = ptPop && ptPop.querySelector('[data-pt="retry"]');if (retry) retry.focus({ preventScroll: true });
+      // refused: somebody may have ticked it first
+      var look = d.mode === 'tick' && error && error.code === 'permission-denied' && !error.told && !(d.latestServer && d.latest && d.latest.done) ? lineDone(itemRef(d.date, d.id)) : Promise.resolve(null);
+      look.then(function (x) {
+        if (pt !== d || !ptContext(d)) return;
+        if (x) { d.latest = Object.assign({ id: d.id }, x);d.latestServer = true; }
+        d.busy = false;
+        if (d.latestServer && d.latest && d.latest.done) { ptRestore(d, d.latest);d.stale = true;d.error = 'This line was ticked elsewhere. Close and review the list.'; }
+        else {
+          ptRestore(d);d.uncertain = !(error && error.code === 'permission-denied');
+          d.error = d.uncertain ? 'Not sure this tick was saved. Your choice is kept. Try again checks first, so it never saves twice.' : 'Could not save. The line is not ticked. Your choice is kept. Try again.';
+        }
+        draw();ptDraw();whoSync();
+        var retry = ptPop && ptPop.querySelector('[data-pt="retry"]');if (retry) retry.focus({ preventScroll: true });
+      });
     });
   }
   document.addEventListener('click', function (e) {
@@ -5115,6 +5135,23 @@
       if (done) secSay(date, id, at, p.id, act);
     }, function (error) {
       if (epoch !== accessEpoch) return;
+      if (!done || !error || error.code !== 'permission-denied' || error.told) { lost(error); return; }
+      // somebody else's tick got there first: the line is done, so this phone only takes its own Ticked slip back
+      lineDone(itemRef(date, id)).then(function (x) {
+        if (epoch !== accessEpoch) return;
+        if (!x) { lost(error); return; }
+        markPast('p', date);
+        if (retry && prepTickFaultDay === date) prepTickFaults.delete(id);
+        dropSlip();
+      });
+    });
+    // Discard only this write's Undo. A different line may already have its own success slip.
+    function dropSlip() {
+      if (S.toastAct === act) toastAway('new');
+      else if (S.toastOld && S.toastOld.act === act) toastAway('old');
+      else draw();
+    }
+    function lost(error) {
       if (!todayPrep || !done || prepTickFaultDay !== date || date !== dayNow() || !error || error.code !== 'unavailable' || error.terminalWork) {
         if (retry && prepTickFaultDay === date) prepTickFaults.delete(id);
         failed(error);
@@ -5122,11 +5159,8 @@
       }
       prepTickFaults.set(id, 'failed');
       if (S.name === 'prep' && S.date === date) liveSay('Not saved: ' + slipName(it.text) + '. Tap the box to retry.');
-      // Discard only this write's Undo. A different line may already have its own success slip.
-      if (S.toastAct === act) toastAway('new');
-      else if (S.toastOld && S.toastOld.act === act) toastAway('old');
-      else draw();
-    });
+      dropSlip();
+    }
     // the stamp's Undo means nothing once the line is ticked: the Ticked toast takes its place, not a chip above it
     if (done && S.toastAct && S.toastAct.stampFor === id) { S.toast = ''; S.toastAct = null; }
     finNote(date, id, done);
