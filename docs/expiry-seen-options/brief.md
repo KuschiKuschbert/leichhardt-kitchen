@@ -38,6 +38,8 @@ What the head chef and sous chefs get on today's whole prep list (All): one **Ex
 
 **When it reads.** Every open tub once, each time the chef comes to All (from another page, a section's tab, another day or the PIN screen), and on **Check again**. Never on a redraw, when the row is opened, with Add a line open, or on Back from a tub. No timer, no listener, and not by itself when the signal returns. A new day is a new look. A look stops at 101 reads; **Read the next 100** reads one more page for each tap. A tap on a tub starts that section's own check, as its tab does today. If the tub is already closed, one more read says who closed it.
 
+**Measured in the built book** (made-up kitchen, 15 jobs, row closed, old book then new): whole prep lines in view 6 then 5 at 390 px, 9 then 9 at 768 px, 9 then 9 at 1920 px. From All to Used up on a tub: 3 taps. Adding and ticking a line are unchanged.
+
 **Different from the drawings, and why**
 
 | Drawing | Built |
