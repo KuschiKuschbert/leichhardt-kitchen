@@ -8903,7 +8903,7 @@
     active: pxActive, identity: stableIdentity, handOver: handOver, esc: esc, draw: draw, day: dayNow, short: dayShort, shift: pxShift,
     permissions: function () { return { tick: can('tick'), add: can('add') }; },
     wastage: function (name) { return { units: UNITS, reasons: REASONS, big: W_BIG, unit: (wLastAll(name) || {}).unit || '' }; },
-    time: now, clock: clock, person: personName, sectionNow: secNow, sectionNames: function (name) { return window.LK_PREP_EXPIRY_IO.sectionNames(name); },
+    time: now, clock: clock, person: personName, unsent: sendingNow, sectionNow: secNow, sectionNames: function (name) { return window.LK_PREP_EXPIRY_IO.sectionNames(name); },
     sections: function () { return kitSecs().map(function (s) { return s.name; }); },
     // from the chef's row on All to a tub's own section and back (docs/expiry-seen-options/brief.md): the place on All is
     // kept, so Back returns to the same spot
@@ -23733,8 +23733,8 @@
   // The expiry module uses the same personal session, clock, writer and paths as the native Prep and Wastage lists.
   // Only today's open section is watched, at most 100 batches plus a sentinel. No extra listener on Home or All: the head
   // chef and sous chefs get one server read of every open tub each time they come to All (back from a section too) and
-  // on Check again (1 read a tub, 101 at most unless they tap Read them all; 60 tubs, 2 chefs and 20 looks each a day
-  // are 2,400), and nobody else reads anything there.
+  // on Check again (1 read a tub, 101 at most; 60 tubs, 2 chefs and 20 looks each a day are 2,400), and nobody else
+  // reads anything there.
   window.LK_PREP_EXPIRY_IO = {
     scope: function (viewDay, trackedUndo) {
       if (!fb || !kitchenAccess() || !canW() || !me() || S.name !== 'prep') return null;
@@ -23778,11 +23778,9 @@
     },
     // every section's open tubs, oldest tick first (the chef's row on All): the rules let a kitchen session list open tubs
     // 101 at a time, and open with the document id needs no index of its own
-    openQuery: function (cursor) {
-      var f = fb.fs, constraints = [colRef('expiryBatches'), f.where('open', '==', true), f.orderBy(f.documentId())];
-      if (cursor) constraints.push(f.startAfter(cursor));
-      constraints.push(f.limit(101));
-      return f.query.apply(f, constraints);
+    openQuery: function () {
+      var f = fb.fs;
+      return f.query(colRef('expiryBatches'), f.where('open', '==', true), f.orderBy(f.documentId()), f.limit(101));
     },
     watch: function (query, next, fail) { return fb.fs.onSnapshot(query, { includeMetadataChanges: true }, next, fail); },
     page: function (query) { return fb.fs.getDocsFromServer(query); },

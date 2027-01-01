@@ -6,7 +6,7 @@ Dated entries come first. At the start of a month, move the month before last in
 
 [Study and drawings](expiry-seen-options/brief.md). Step 1 is chosen and built: one Expiry check row on Prep, All, for the head chef and sous chefs (Chosen and built: step 1). Steps 2 and 3, quicker labels and the kitchen's own names, are drawings only and wait for the head chef's answers. No rules, index or stored data change.
 
-`js/prep-expiry-store.js` (`every()`, `device()`, `changes()`), `js/prep-expiry-ui.js` (`arrive()`, `look()`, `every()`, `openTub()`, `backToAll()`, `deviceChanged()`), `js/prep.js` (`pxEvery()`, `LK_PREP_EXPIRY_IO.openQuery()`, `listHTML()`, `sideHTML()`), `css/prep-expiry.css` (`.px-every`).
+`js/prep-expiry-store.js` (`every()`, `device()`), `js/prep-expiry-ui.js` (`arrive()`, `look()`, `every()`, `openTub()`, `backToAll()`), `js/prep.js` (`pxEvery()`, `LK_PREP_EXPIRY_IO.openQuery()`, `listHTML()`, `sideHTML()`), `css/prep-expiry.css` (`.px-every`).
 
 Files: `tests/prep-expiry-every.test.js` and its made-up kitchen `tests/expiry-kitchen.js`, the reads in `tests/read-budget.test.js`, the list for each role in `tests/rules/client-shapes.test.mjs` and `tests/rules/expiry-check.test.mjs`, `tests/proofs/expiry-every-section.proof.js`.
 

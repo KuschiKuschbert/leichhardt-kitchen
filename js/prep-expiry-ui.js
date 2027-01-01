@@ -12,7 +12,7 @@
      all: a picture of one server read, never added to or changed (memory only, gone at a lock, a hand-over, another
      person, midnight and on leaving Prep). whole: All is on screen. from: where Back returns to. want: the tub to open
      once its section's list has it. */
-  var all = null, whole = false, from = null, want = null, unwatch = null;
+  var all = null, whole = false, from = null, want = null;
   var LOOK_WAIT = 15000, WEEK_OLD = 7;
 
   function seenShifts() {
@@ -113,17 +113,11 @@
     var tub = want && want.section===section ? want : null;
     if (tub && read!=='ok') { getShift(); redraw(); return; }
     var here = !tub || rows.some(function (b) {return b.id===tub.id;});
-    if (!here && truncated) {
-      // further down than this list's first 100: the choice is kept, and Load more opens it when its page comes
-      selected=tub.id; getShift(); redraw();
-      if (!tub.said) { tub.said=true; say(tub.name+' is further down this list. Load more batches and it opens.'); }
-      return;
-    }
     want=null;
     if (!rows.some(function (b) {return b.id===selected;})) selected='';
     if (tub && selected) unfoldTo(selected);
     getShift(); redraw();
-    if (tub) { if (selected) api.show('[data-p="px-batch"][data-id="'+CSS.escape(selected)+'"]'); else say(tub.name+(store().device().unconfirmed?' is not in '+section+' right now. A change on this device is still waiting to send.':' is not open in '+section+' any more.')); }
+    if (tub) { if (selected) api.show('[data-p="px-batch"][data-id="'+CSS.escape(selected)+'"]'); else say(tub.name+(api.unsent()?' is not in '+section+' right now. A change on this device is still waiting to send.':' is not open in '+section+' any more.')); }
   }
   // the folds a tub sits in, so the one the chef tapped is never behind another tap
   function unfoldTo(id) {
@@ -165,44 +159,42 @@
   }
   /* When every section is read: each time the chef comes to All (from another page, another day, a lock or a section),
      and on a tap of Check again. Never on a redraw or when the row is opened, with Add a line open, by a timer or when
-     the signal returns. bind() runs on every draw, so a look that failed waits for a tap. While this device has a stock
-     write the server has not confirmed, nothing is asked: the look waits for the answer. */
+     the signal returns. bind() runs on every draw, so a look that failed waits for a tap. While the book has anything
+     the server has not confirmed (api.unsent()), nothing is asked: the look is owed until it is sent. */
   function arrive(onAll) {
     if (onAll===null) return; // the wall board is All in another shape: nothing is read or forgotten for it
     if (onAll && (!whole || !all)) { from=null; want=null; whole=true; look(); }
+    else if (onAll && all.due && !all.busy && !api.unsent()) look();
     whole=!!onAll;
   }
   function dropAll() {
     if (all) clearTimeout(all.timer);
-    if (unwatch) unwatch();
-    all=null; unwatch=null; whole=false; from=null; want=null;
+    all=null; whole=false; from=null; want=null;
   }
-  // a stock write on this device started or ended: the row says so, and a look that was waiting for it is asked
-  function deviceChanged() {
-    if (!all || !whole || !current()) return;
-    if (all.due && !all.busy && !store().device().unconfirmed) look(all.full);
+  // everything is sent: a row drawn as waiting is drawn again, and a look that was owed is asked
+  window.addEventListener('lk-sent', function () {
+    if (!all || !whole || !current() || !(all.waiting || all.due)) return;
+    if (all.due && !all.busy && !api.unsent()) look();
     redraw();
-  }
-  // full: every tub, not only the first 100. A half-dropped line gets 15 seconds, then the row says so; a late answer still counts
-  function look(full) {
-    if (!all) all={rows:[],more:false,at:0,asked:-1,failed:false,denied:false,busy:false,due:false,full:false,turn:0,open:false,folds:new Set(),timer:0};
-    if (!unwatch) unwatch=store().changes(deviceChanged);
+  });
+  // a half-dropped line gets 15 seconds, then the row says so; a late answer still counts
+  function look() {
+    if (!all) all={rows:[],more:false,at:0,asked:-1,failed:false,denied:false,busy:false,due:false,waiting:false,turn:0,open:false,folds:new Set(),timer:0};
     var mine=all, n=++mine.turn;
     clearTimeout(mine.timer);
     function latest() { return mine===all && n===mine.turn && current(); }
     function failed() { clearTimeout(mine.timer); mine.busy=false; mine.due=false; mine.failed=true; if (whole) redraw(); }
-    mine.full=!!full; mine.due=true; mine.busy=false;
-    if (store().device().unconfirmed) return;
+    mine.due=true; mine.busy=false;
+    if (api.unsent()) return;
     if (navigator.onLine===false) { mine.due=false; mine.failed=true; return; }
     mine.busy=true;
     mine.timer=setTimeout(function () { if (latest() && mine.busy) failed(); },LOOK_WAIT);
-    Promise.resolve().then(function () { return latest() && store().every(mine.full); }).then(function (got) {
+    Promise.resolve().then(function () { return latest() && store().every(); }).then(function (got) {
       if (!got || !latest()) return;
       clearTimeout(mine.timer); mine.busy=false;
-      var device=store().device();
-      // something changed here while it was read: the answer is dropped, and nothing more is asked until Check again or
-      // the next arrival. The row says it has not been checked
-      if (got.asked!==device.generation || device.unconfirmed) { mine.due=false; mine.failed=false; if (whole) redraw(); return; }
+      // something changed here while it was read, or is still being sent: the answer is dropped, and nothing more is
+      // asked until Check again or the next arrival. The row says it has not been checked
+      if (got.asked!==store().device().generation || api.unsent()) { mine.due=false; mine.failed=false; if (whole) redraw(); return; }
       mine.rows=got.rows; mine.more=got.more; mine.asked=got.asked; mine.at=api.time(); mine.due=false; mine.failed=false; mine.denied=false;
       if (whole) redraw();
     }).catch(function (error) {
@@ -219,7 +211,7 @@
       (s.due && (s.state!=='due' || s.kind==='useby')?'<small>'+esc(deadline(b,s))+'</small>':'')+'</span></button>';
   }
   /* The row: how many tubs are on hold, past their date and due today, every section together, and when they were read.
-     "None due" is only said of a whole read that nothing on this device has changed since. An unlabelled tub from an earlier day is counted too, as a section's own
+     "None due" is only said of a whole read that nothing has changed since, with nothing waiting to send. An unlabelled tub from an earlier day is counted too, as a section's own
      check counts it; today's labels are named beside "None due", because a tub with no label has no date. */
   function every() {
     if (!whole || !all || !current()) return '';
@@ -230,13 +222,14 @@
     var held=of(['blocked']), past=of(['overdue']), due=of(['due','quality','stock']), labels=of(['review']);
     var old=labels.filter(function (r) { return r.batch.sourceDay<today; });
     var parts=[held.length?held.length+' on hold':'',past.length?past.length+' past date':'',due.length?due.length+' due today':'',old.length?many(old.length,'old label','old labels'):''].filter(Boolean);
-    var device=store().device(), waiting=!!device.unconfirmed, checking=all.busy, changed=all.asked!==device.generation;
+    var waiting=!!api.unsent(), checking=all.busy, changed=all.asked!==store().device().generation;
+    all.waiting=waiting;
     var never=!all.at, failed=all.failed, denied=all.denied, time=never?'':api.clock(all.at);
-    var said=waiting?'Waiting to send':checking?'Checking':off?'No signal':failed?'Could not check':changed?'Changed':'';
+    var said=waiting?'Waiting to send':checking?'Checking':off?'No signal':failed?'Could not check':changed?'May be old':all.more?'Part only':'';
     var sub=denied || never?'All sections':(said || 'All')+' · read '+time;
     // what it found stays up, with the time. With nothing found it never says none due unless the picture is whole and current
     var count=denied?'Access required':never?(waiting?'Waiting to send':checking?'Loading':off?'No signal':failed?'Could not load':'Not checked'):
-      parts.length?(all.more?'At least ':'')+parts.join(' · '):waiting?'Waiting to send':checking?'Checking':all.more?'Not all read':
+      parts.length?(all.more?'At least ':'')+parts.join(' · '):waiting?'Waiting to send':checking?'Checking':all.more?'Check each section':
       off || failed || changed?'Not checked':'None due'+(labels.length?', '+many(labels.length,'needs a label','need labels'):'');
     var tone=denied || never && !checking && !waiting?' px-read-error':!never && (parts.length || all.more || said)?' px-attention':'';
     return '<li class="px-line"><details class="px-expiry px-every'+tone+'"'+(all.open?' open':'')+'><summary data-p="px-every-fold"><b>Expiry check <small>'+esc(sub)+'</small></b><span>'+esc(count)+'</span></summary>'+
@@ -247,11 +240,10 @@
       function again(text,word) { return '<p class="px-note px-foot-note">'+(text?esc(text)+' ':'')+link('every-check',word || 'Check again')+'</p>'; }
       if (denied) return again('This sign-in cannot read the expiry checks.','Try again');
       if (never) return waiting?p('Waiting for this device\'s changes to send. '+(all.due?'The tubs are read after that.':'Then tap Check again.'))+(all.due?'':again('')):checking?p('Reading the open tubs.'):
-        again((off?'No signal, so the tubs could not be read.':failed?'The tubs could not be read.':'Things changed here while the tubs were read.')+' Nothing here says what is due. Each section\'s own check may still open.','Try again');
+        again((off?'No signal, so the tubs could not be read.':failed?'The tubs could not be read.':'Something may have changed while the tubs were read.')+' Nothing here says what is due. Each section\'s own check may still open.','Try again');
       var note=!waiting && !checking && (off || failed)?'This is from '+time+(off?', before the signal went':', the last time it could be read')+'. Tubs finished since then still show.':'';
       var head=note?p(note):'';
-      if (all.more) head+='<p class="px-note">Only the oldest '+all.rows.length+' tubs are read. Tubs due today may be further down. '+
-        (checking || waiting?'':link('every-all','Read them all'))+'</p>';
+      if (all.more) head+=p('More than '+all.rows.length+' tubs are open, so only the oldest '+all.rows.length+' are read here. Tubs due today may be further down. Check each section.');
       var weekAgo=engine().addDays(today,-WEEK_OLD), stale=past.filter(function (r) { return r.status.due<weekAgo; });
       if (stale.length<4) stale=[];
       var groups={};
@@ -284,7 +276,7 @@
       }
       // what is going on sits under the list, on the line that is always there: coming back from a tub must not move it
       return head+body+again(waiting?'Waiting to send. This is from '+time+'.':checking?'Reading again. This is from '+time+'.':
-        off?'No signal to check with now.':changed?'Things changed here since '+time+'.':'This list does not change by itself.');
+        off?'No signal to check with now.':changed?'This may have changed since '+time+'.':'This list does not change by itself.');
     }
   }
   function openTub(id) {
@@ -539,7 +531,7 @@
       if(a==='every-fold'){if(all)all.open=!all.open;redraw();return;}
       if(a==='every-group'){if(all){if(all.folds.has(id))all.folds.delete(id);else all.folds.add(id);}redraw();return;}
       // one look at a time: a second tap while it reads does nothing
-      if(a==='every-check'||a==='every-all'){if(all && !all.busy){look(a==='every-all');redraw();}return;}
+      if(a==='every-check'){if(all && !all.busy){look();redraw();}return;}
       // the page moves under the finger: a second tap in the same place must not land on Used up
       if(guardTap(e))return;
       if(a==='every-tub')openTub(id);

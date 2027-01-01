@@ -12,28 +12,18 @@
   }
   const inFlight = new Set();
   const views = new Set();
-  /* What the chef's row on All has to know about this device: how many stock writes the server has not confirmed, and a
-     count that moves when one starts and ends. A look asked before either cannot be trusted (every() below). */
-  let generation=0, unconfirmed=0;
-  const watchers=new Set();
-  function tell() { generation++; Promise.resolve().then(()=>watchers.forEach(f=>f())); }
-  function counted(write) {
-    let p;
-    unconfirmed++;tell();
-    const done=()=>{unconfirmed--;tell();};
-    try { p=Promise.resolve(write()); } catch(e) { p=Promise.reject(e); }
-    // first in line, so the count is right by the time the caller hears the answer
-    p.then(done,done);
-    return p;
-  }
-  function write(ops,context,check) { return counted(()=>io().write(ops,context,check)); }
-  function device() { return {generation,unconfirmed}; }
-  function changes(f) { watchers.add(f);return ()=>watchers.delete(f); }
+  /* The chef's row on All is a picture of one server read. This count moves when a stock write on this device starts or
+     ends, and when the signal drops: a read asked before then is not used, and one already shown may be old. */
+  let generation=0;
+  window.addEventListener('offline',()=>{generation++;});
+  function counted(p) { const moved=()=>{generation++;}; moved(); p.then(moved,moved); return p; }
+  function write(ops,context,check) { return counted(io().write(ops,context,check)); }
+  function device() { return {generation}; }
   async function holdTerminal(rows,s,send) {
     if(!rows.length)return send();
     for(const b of rows)validRow(b,s);
     // the add path closes tubs through prep.js's own write, so it is counted here
-    const write=()=>counted(send);
+    const write=()=>counted(Promise.resolve(send()));
     const entries=rows.map(batch=>({key:s.context.identity,batch}));
     entries.forEach(h=>inFlight.add(h));
     views.forEach(view=>view(s.context.identity,entries,'start'));
@@ -151,19 +141,13 @@
      tubs from the server, oldest tick first, or nothing. No listener, nothing kept on disk, never the cache. 1 tub read a
      tub and at most 101, plus the rules' own lookups. full, on a tap only: every page after the first too, as one picture.
      The answer carries the device's count from when it was asked, for the page to compare. */
-  async function every(full) {
-    const identity=scope().context.identity, asked=generation, rows=[];
-    let cursor=null, more=false;
-    do {
-      const sn=await io().page(io().openQuery(cursor));
-      if(scope().context.identity!==identity)throw error('cancelled','This Prep session changed.');
-      if(sn.metadata?.fromCache || sn.metadata?.hasPendingWrites || sn.docs.some(d=>d.metadata?.hasPendingWrites))
-        throw error('unavailable','Reconnect to check every section.');
-      const docs=sn.docs.slice(0,100);
-      rows.push(...docs.map(d=>Object.assign({},d.data(),{id:d.id})));
-      more=sn.docs.length>100;cursor=docs.at(-1);
-    } while(full && more);
-    return {rows,more,asked};
+  async function every() {
+    const identity=scope().context.identity, asked=generation;
+    const sn=await io().page(io().openQuery());
+    if(scope().context.identity!==identity)throw error('cancelled','This Prep session changed.');
+    if(sn.metadata?.fromCache || sn.metadata?.hasPendingWrites || sn.docs.some(d=>d.metadata?.hasPendingWrites))
+      throw error('unavailable','Reconnect to check every section.');
+    return {rows:sn.docs.slice(0,100).map(d=>Object.assign({},d.data(),{id:d.id})),more:sn.docs.length>100,asked};
   }
   async function readForDraft(id,version,identity) {
     const s=scope('tick');
@@ -398,5 +382,5 @@
     if(changed)publish(s,changed);
     undoTickets.delete(token);
   }
-  window.LK_PREP_EXPIRY_STORE=Object.freeze({watch,every,device,changes,readForDraft,tick,cancelTick,usedOps,trackUsed,act,undoMore});
+  window.LK_PREP_EXPIRY_STORE=Object.freeze({watch,every,device,readForDraft,tick,cancelTick,usedOps,trackUsed,act,undoMore});
 })();

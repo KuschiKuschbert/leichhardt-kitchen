@@ -333,7 +333,7 @@ async function undoOnAll(b) {
     await says(p, /1 due today/);
     await box(p, 'soupline').click();
     await L.waitFor(p, k => __fake.dump()[k].open === false, done.key);
-    await says(p, /Changed · read/);
+    await says(p, /May be old · read/);
     await unfold(p);
     await checkAgain(p);
     await says(p, /None due/);
@@ -425,7 +425,7 @@ async function latePage(b) {
       await p.evaluate(() => __fake.arrive());
       await L.settle(p, 500);
       assert.match(await loud(p), /^Not checked$/, 'an answer from before the ' + (done ? 'tick' : 'Undo') + ' is dropped');
-      assert.match(await sub(p), /^Changed/);
+      assert.match(await sub(p), /^May be old/);
       assert.deepEqual((await reads(p)).filter(x => /^query/.test(x)).length, 1, 'and it is not asked again by itself');
       await checkAgain(p);
       await says(p, /All · read/);
@@ -435,46 +435,89 @@ async function latePage(b) {
 }
 
 async function overAHundred(b) {
-  const later = n => upcoming(n);
   const late = tub('z', 'Potato salad', 'Larder', 'Prepared coleslaw, potato or pasta salad', 0, { category: 'Prepared side or garden salads', made: day(0), useBy: day(0) });
-  await page(b, later(230).concat(late), {}, async p => {
-    assert.match(await loud(p), /^Not all read$/, 'nothing due in the first hundred is not none due');
+  await page(b, upcoming(230).concat(late), {}, async p => {
+    assert.match(await loud(p), /^Check each section$/, 'nothing due in the first hundred is not none due');
+    assert.match(await sub(p), /^Part only · read 14:00$/);
     assert.deepEqual(await reads(p), ['query 101'], 'a look never reads more than 101');
     await unfold(p);
-    assert.match(await body(p), /Only the oldest 100 tubs are read/);
-    assert.doesNotMatch(await body(p), /none due|coming up/i);
+    assert.match(await body(p), /only the oldest 100 are read here\. Tubs due today may be further down\. Check each section\./);
+    assert.doesNotMatch(await body(p), /none due|coming up|read them all/i);
     await clear(p);
-    await p.evaluate(() => { __fake.failReads = /\/expiryBatches$/; });
-    await p.locator(act('every-all')).click();
-    await says(p, /Could not check/);
-    assert.doesNotMatch(await loud(p), /none due/i);
-    await p.evaluate(() => { __fake.failReads = null; });
-    await p.locator(act('every-all')).click();
-    await says(p, /1 due today/);
-    assert.equal(await p.locator(act('every-all')).count(), 0);
-    assert.deepEqual(await reads(p), ['query 101', 'query 101', 'query 31'], 'every tub, from the top, on a tap');
+    await checkAgain(p);
+    await says(p, /Part only · read/);
+    await L.settle(p, 500);
+    assert.deepEqual(await reads(p), ['query 101'], 'one read, and no further pages');
   });
-  await page(b, later(120).concat(dated()), {}, async p => assert.match(await loud(p), /^At least 2 past date/));
+  await page(b, upcoming(120).concat(dated()), {}, async p => assert.match(await loud(p), /^At least 2 past date/));
 }
 
-// past its section's first 100: the choice is kept, and the section's own Load more opens it. Nothing pages by itself
-async function aTubPastTheFirstHundred(b) {
-  const late = tub('z', 'Potato salad', 'Pans', 'Prepared coleslaw, potato or pasta salad', 0, { category: 'Prepared side or garden salads', made: day(0), useBy: day(0) });
-  await page(b, upcoming(210).concat(late), {}, async p => {
+// over 100 open in a section: a tub on All is among the section's first 100 too, so a missing one has been closed
+async function closedInABigSection(b) {
+  const soup = tub('a', 'Pumpkin soup', 'Pans', 'Soups', 3);
+  await page(b, upcoming(120).concat(soup), {}, async p => {
     await unfold(p);
-    await p.locator(act('every-all')).click();
-    await says(p, /1 due today/);
+    await gone(p, soup);
+    await row(p, 'Pumpkin soup').click();
+    await L.waitFor(p, () => /Pumpkin soup is not open in Pans any more\./.test((document.querySelector('.px-receipt') || {}).innerText || ''));
+    assert.equal(await p.locator(act('load')).count(), 1, 'the section has more than a hundred');
+  });
+}
+
+async function signalDropsAndReturns(b) {
+  await page(b, upcoming(2), {}, async p => {
+    assert.match(await loud(p), /^None due$/);
+    await unfold(p);
     await clear(p);
-    await row(p, 'Potato salad').click();
-    await L.waitFor(p, () => /Potato salad is further down this list/.test((document.querySelector('.px-receipt') || {}).innerText || ''));
+    await p.context().setOffline(true);
+    await says(p, /No signal/);
+    await p.context().setOffline(false);
+    await says(p, /May be old · read 14:00/);
+    await L.settle(p, 800);
+    assert.doesNotMatch(await loud(p), /none due/i, 'the old None due does not come back with the signal');
+    assert.match(await body(p), /This may have changed since 14:00\./);
+    assert.deepEqual(await reads(p), [], 'and nothing is read until Check again');
+    await checkAgain(p);
+    await says(p, /All · read/);
+    assert.match(await loud(p), /^None due$/);
+    assert.deepEqual(await reads(p), ['query 2']);
+  });
+}
+
+// a line the food chart does not know is an ordinary tick: it never goes through the expiry store
+const benchLine = { [key('days', day(0), 'items', 'bench')]: { text: 'Set up bench', station: 'Pans', qty: '', recipe: '', addedBy: 'Bo', addedById: 'bo', addedAt: L.NOW - 9000000, done: false, deleted: false } };
+async function ordinaryTickWaiting(b) {
+  await page(b, upcoming(2), { ...wide, extra: { ...kitchen(upcoming(2)), ...benchLine } }, async p => {
+    await says(p, /None due/);
+    await clear(p);
+    await p.evaluate(() => { __fake.mode = 'hold'; });
+    await box(p, 'bench').click();
+    await lineDone(p, 'bench', true);
+    await says(p, /Waiting to send/);
+    assert.doesNotMatch(await loud(p), /none due/i, 'not while a tick is unsent');
+    await p.evaluate(() => { __fake.mode = 'ok'; __fake.release(); });
+    await says(p, /All · read 14:00\s+None due/);
+    assert.deepEqual((await reads(p)).filter(x => /^query/.test(x)), [], 'an ordinary tick changes no tub: nothing is read again');
+  });
+}
+
+async function arrivingWithATickWaiting(b) {
+  await page(b, upcoming(2), { ...wide, extra: { ...kitchen(upcoming(2)), ...benchLine } }, async p => {
+    await says(p, /None due/);
+    await p.locator('[data-p="tab"][data-v="Pans"]').first().click();
+    await p.evaluate(() => { __fake.mode = 'hold'; });
+    await box(p, 'bench').click();
+    await lineDone(p, 'bench', true);
+    await clear(p);
+    await p.locator('[data-p="tab"][data-v=""]').first().click();
+    await says(p, /Waiting to send/);
     await L.settle(p, 500);
-    assert.deepEqual(await reads(p), ['listen 101'], 'no page is read by itself');
-    await p.locator(act('load')).click();
+    assert.doesNotMatch(await loud(p), /none due/i);
+    assert.deepEqual((await reads(p)).filter(x => /^query/.test(x)), [], 'nothing is asked while it is unsent');
+    await p.evaluate(() => { __fake.mode = 'ok'; __fake.release(); });
+    await says(p, /All · read 14:00\s+None due/);
     await L.settle(p, 500);
-    await p.locator(act('load')).click();
-    await p.locator(act('batch') + '[data-id="' + late.id + '"][aria-expanded="true"]').waitFor();
-    assert.equal(await p.locator(act('used')).isVisible(), true);
-    assert.deepEqual(await reads(p), ['listen 101', 'query 101', 'query 11']);
+    assert.deepEqual((await reads(p)).filter(x => /^query/.test(x)), ['query 2'], 'one look once it is sent');
   });
 }
 
@@ -545,7 +588,7 @@ async function fitsEveryScreen(b) {
   const browser = await L.start();
   try {
     for (const test of [oneRowForChefs, staffAndLeadsAsBefore, threeTapsToUsedUp, doubleTap, backToTheSamePlace, closedBySomebodyElse, oddSections, nothingDue, holdQualityAndOld,
-      couldNotLoad, noSignal, overAHundred, addSheetAndLeaving, pastMidnight, wordsStayWords, staleAfterAFailedCheck, whatTheSectionShowsReachesAll, undoOnAll, aTubPastTheFirstHundred, refusedUndo, refusedStillHere, latePage, lockedAway, fitsEveryScreen]) {
+      couldNotLoad, noSignal, overAHundred, addSheetAndLeaving, pastMidnight, wordsStayWords, staleAfterAFailedCheck, whatTheSectionShowsReachesAll, undoOnAll, closedInABigSection, signalDropsAndReturns, ordinaryTickWaiting, arrivingWithATickWaiting, refusedUndo, refusedStillHere, latePage, lockedAway, fitsEveryScreen]) {
       if (process.env.ONLY && !process.env.ONLY.split(',').includes(test.name)) continue;
       try { await test(browser); console.log('PASS ' + test.name); }
       catch (e) { if (!process.env.ALL) throw Object.assign(e, { message: test.name + ': ' + e.message }); process.exitCode = 1; console.log('FAIL ' + test.name + ': ' + e.message.split('\n').slice(0, 12).join('\n')); }
