@@ -20,7 +20,10 @@ const open = (b, hash, o = {}) => L.open(b, hash, Object.assign({ who: 'ann', wa
     ok(/^Booked today 92: lunch 28, dinner 64 Numbers from 12:10 · Hours and the week/.test(t), width + ': the line: ' + t);
     ok(!(await txt(p, '#hm-covers')), width + ': no card as well'); ok(!(await L.overflow(p)), width + ': no sideways scroll');
     ok(await p.evaluate(() => document.querySelector('.bk-line').getBoundingClientRect().height >= 44), width + ': a full tap');
-    if (width === 390) ok(await p.evaluate(() => document.querySelector('#hm-day').getBoundingClientRect().top < 260), 'Your day stays at the top');
+    if (width === 390) {   // the line's own height and gap, not the place on the page: CI's stand-in font is wider and wraps it to two rows
+      const q = await p.evaluate(() => { const l = document.querySelector('.bk-line').getBoundingClientRect(), d = document.querySelector('#hm-day').getBoundingClientRect(); return { line: Math.round(l.height), gap: Math.round(d.top - l.bottom) }; });
+      ok(q.line <= 80 && q.gap >= 0 && q.gap <= 20, 'Your day comes straight after the line, two rows at most: ' + JSON.stringify(q));
+    }
     await p.click('.bk-line'); await L.waitFor(p, () => !!document.querySelector('#covers-root .bk-w'));
     const g = await txt(p, '#covers-root');
     ok(/Functions included\. Walk-ins not counted/.test(g) && /12:00 to 13:00 14/.test(g) && /19:00 to 20:00 None/.test(g), width + ': the page by the hour, a gap says None');
