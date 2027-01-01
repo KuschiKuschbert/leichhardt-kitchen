@@ -96,6 +96,8 @@
       const own=entries.filter(h=>sectionMatch(h.batch));
       if(!own.length)return;
       if(status==='changed'){
+        // a new tub comes with the live list's own answer
+        if(!own.some(h=>previous.some(b=>b.id===h.batch.id)))return;
         for(const h of own){
           const at=previous.findIndex(b=>b.id===h.batch.id);
           if(at>=0 && previous[at].v<=h.batch.v)previous[at]=bind(Object.assign({},h.batch),s);
@@ -129,12 +131,21 @@
     return function(){active=false;previous=[];views.delete(settle);stop();};
   }
   /* Every section at once, for the chef's row on All (docs/expiry-seen-options/brief.md, step 1). Never a listener: look()
-     is one server read of the open tubs, oldest tick first, 1 read a tub and at most 101. The page asks when a chef
-     opens All and on Check again. more() is the next 100, on a tap only. This phone's own saves reach the list through
-     the same views as a section's list, at no read. Nothing here is kept on disk, and the cache is never used. */
+     is one server read of the open tubs, oldest tick first: 1 tub read each and at most 101, plus the rules' own lookups.
+     The page asks when a chef opens All and on Check again. more() is the next 100, on a tap only. Nothing here is kept on
+     disk, and the cache is never used. One record of each tub, whoever read it last: this list's own pages, a section's
+     live list and this phone's acknowledged saves all write to it, the newest version wins and a closed tub never comes
+     back. The last two cost no read. */
   function every(next) {
-    const identity=scope().context.identity;
-    let active=true, rows=[], cursor=null, more=false, turn=0;
+    const identity=scope().context.identity, closed=new Set();
+    let active=true, rows=[], cursor=null, more=false, read=0, turn=0;
+    function learn(b) {
+      if(b.open===false){close(b.id);return;}
+      if(closed.has(b.id))return;
+      const at=rows.findIndex(x=>x.id===b.id);
+      if(at<0)rows.push(b);else if(!(rows[at].v>b.v))rows[at]=b;
+    }
+    function close(id) {closed.add(id);rows=rows.filter(b=>b.id!==id);}
     function notify() {
       const visible=rows.slice();
       for(const h of inFlight){
@@ -143,12 +154,12 @@
         const at=visible.findIndex(b=>b.id===h.batch.id), row=Object.assign({},h.batch,{_expiryPending:true});
         if(at<0)visible.push(row);else visible[at]=row;
       }
-      next({rows:visible,more,read:rows.length});
+      next({rows:visible,more,read});
     }
     function settle(key,entries,status) {
       if(!active || key!==identity)return;
-      if(status==='saved')rows=rows.filter(b=>!entries.some(h=>h.batch.id===b.id));
-      if(status==='changed')rows=rows.map(b=>{const h=entries.find(x=>x.batch.id===b.id && x.batch.v>=b.v);return h?Object.assign({},h.batch):b;});
+      if(status==='saved')entries.forEach(h=>close(h.batch.id));
+      if(status==='changed')entries.forEach(h=>learn(Object.assign({},h.batch)));
       notify();
     }
     async function page(from) {
@@ -156,9 +167,14 @@
       if(!active || t!==turn)return false;
       if(scope().context.identity!==identity)throw error('cancelled','This Prep session changed.');
       if(sn.metadata?.fromCache)throw error('unavailable','Reconnect to check every section.');
-      const docs=sn.docs.slice(0,100), got=docs.map(d=>Object.assign({},d.data(),{id:d.id},d.metadata?.hasPendingWrites?{_expiryPending:true}:{}));
-      rows=from?rows.filter(b=>!got.some(x=>x.id===b.id)).concat(got):got;
-      more=sn.docs.length>100;cursor=more?docs.at(-1):null;
+      const docs=sn.docs.slice(0,100), known=new Map(rows.map(b=>[b.id,b]));
+      // A look from the top replaces the list: what it no longer has was closed.
+      if(!from){rows=[];read=0;}
+      for(const d of docs){
+        const got=Object.assign({},d.data(),{id:d.id},d.metadata?.hasPendingWrites?{_expiryPending:true}:{}), old=known.get(d.id);
+        learn(old && old.v>got.v?old:got);
+      }
+      read+=docs.length;more=sn.docs.length>100;cursor=more?docs.at(-1):null;
       notify();
       return true;
     }
@@ -166,13 +182,16 @@
     return {
       look:()=>page(null),
       more:()=>cursor?page(cursor):Promise.resolve(false),
-      // A section's own live list is newer than the last look: a tub it no longer has was closed by someone.
-      section(name,live) {
-        const names=io().sectionNames(name), kept=rows.filter(b=>!names.includes(b.section) || live.some(x=>x.id===b.id));
-        if(kept.length===rows.length)return;
-        rows=kept;notify();
+      // A section's own live list is newer than the last look. It overrides what it holds, and a tub it no longer has was
+      // closed. A list of more than 100 is not complete: a tub past its last one is not missing.
+      section(name,live,complete) {
+        const names=io().sectionNames(name), have=new Set(live.map(b=>b.id));
+        const last=live.filter(b=>!b._expiryPending).reduce((m,b)=>b.id>m?b.id:m,'');
+        rows=rows.filter(b=>!names.includes(b.section) || have.has(b.id) || !complete && b.id>last);
+        live.filter(b=>!b._expiryPending).forEach(b=>learn(Object.assign({},b)));
+        notify();
       },
-      drop(id) {rows=rows.filter(b=>b.id!==id);notify();},
+      drop(id) {close(id);notify();},
       stop() {active=false;rows=[];cursor=null;views.delete(settle);}
     };
   }
@@ -213,6 +232,7 @@
       // A queued ordinary tick can be acknowledged in the same turn. Record this paired
       // commit before the ordinary tick's receipt checks which Prep lines are still pending.
       io().recordTickAck?.(item.id,patch.doneAt);
+      publish(s,Object.assign({},data,{id}));
     }
     return id;
   }
@@ -221,6 +241,8 @@
     if (day>s.day || !io().canUntick(item) || !id || id !== sourceKey(day,item.id,item.doneAt) || patch.done)
       throw error('failed-precondition','This tub has changed. Review the tick again.');
     const ref=io().batchRef(id), ops=[];
+    // Acknowledged: the tub is closed on every list this phone holds, with no read.
+    const cancelled=()=>views.forEach(view=>view(s.context.identity,[{batch:{id,section:rawSection(item)}}],'saved'));
     const sourceOp=['upd',io().itemRef(day,item.id),Object.assign({},patch,{expiryId:''})];
     const recent=recentTicks.get(id);
     if(!check && recent?.key===s.key && io().time()-recent.at<120000){
@@ -228,7 +250,7 @@
       // a newer stock action makes the revision pair fail together, never reviving a discarded tub.
       try {
         await io().write([sourceOp,['upd',ref,change({v:1},'cancel',{open:false,outcome:'cancelled'})]],context || s.context);
-        recentTicks.delete(id);return;
+        recentTicks.delete(id);cancelled();return;
       } catch(e) {
         if(!['permission-denied','failed-precondition'].includes(e?.code))throw e;
         current(s,day,true);recentTicks.delete(id);
@@ -245,6 +267,7 @@
       ops.push(sourceOp);
       if(b.open)ops.push(['upd',ref,change(b,'cancel',{open:false,outcome:'cancelled'})]);
     });
+    cancelled();
   }
   function change(b,op,fields) {
     return Object.assign({v:b.v+1,lastOp:op,at:io().time()},fields);

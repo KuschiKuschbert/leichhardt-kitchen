@@ -110,14 +110,30 @@
       seen.add(mark);
     });
     // another cook's Used up in this section reaches the chef's list too, at no extra read
-    if (all && all.tubs && value.fresh && !truncated) all.tubs.section(section,rows);
+    if (all && all.tubs && value.fresh) all.tubs.section(section,rows,!truncated);
     var tub = want && want.section===section ? want : null;
     if (tub && read!=='ok') { getShift(); redraw(); return; }
+    // further down than the section's first 100: the next ones, until the chef's tub is here
+    if (tub && truncated && !rows.some(function (b) {return b.id===tub.id;})) { getShift(); redraw(); seek(tub); return; }
     want=null;
     if (!rows.some(function (b) {return b.id===selected;})) selected='';
     if (tub && selected) unfoldTo(selected);
     getShift(); redraw();
     if (tub) { if (selected) api.show('[data-p="px-batch"][data-id="'+CSS.escape(selected)+'"]'); else closedSince(tub); }
+  }
+  // The one tap on a tub asked for it: 100 more at a time (101 tub reads a page) until it is here or the list ends
+  function seek(tub) {
+    if (loadingMore || !loadMore) return;
+    var page=generation, had=rows.length;
+    loadingMore=true; redraw();
+    Promise.resolve().then(loadMore).then(function () { return true; },function () {
+      if (current() && page===generation) { want=null; say(tub.name+' is further down this list and could not be reached. Load more batches to find it.'); }
+    }).then(function (ok) {
+      if (!current() || page!==generation) return;
+      loadingMore=false; redraw();
+      // nothing new came (no signal, or the live list is catching up): the next answer or Load more carries on
+      if (ok && want===tub && rows.length!==had) seek(tub);
+    });
   }
   // the folds a tub sits in, so the one the chef tapped is never behind another tap
   function unfoldTo(id) {
@@ -127,7 +143,6 @@
   }
   // The chef tapped a tub that its section no longer has: say who closed it (one read, on that tap only)
   function closedSince(tub) {
-    if (truncated) { say(tub.name+' is further down this list. Load more batches to reach it.'); return; }
     var serial=generation;
     store().outcome(tub.id).then(function (r) {
       if (!current() || serial!==generation) return;
@@ -167,7 +182,7 @@
     var same=id===scope && api.day()===scopeDay;
     if (same && wanted===section) {getShift();arrive(onAll);return;}
     reset({retainDraft:true,identity:id,keepAll:same}); scope=id; scopeDay=api.day(); section=wanted;
-    if (want && want.section===section) { open=true; selected=want.id; }
+    if (want && want.section===section) { open=true; selected=want.id; } else want=null;
     if(section) refresh(section);
     arrive(onAll);
   }
@@ -184,12 +199,14 @@
   }
   // next: the following 100 tubs, on a tap. A half-dropped line gets 15 seconds, then the row says so; a late answer still counts
   function look(next) {
-    if (!all) all={tubs:null,rows:[],more:false,read:0,at:0,state:'',busy:'',turn:0,open:false,folds:new Set(),timer:0};
+    if (!all) all={tubs:null,rows:[],more:false,read:0,at:0,state:'',stale:false,busy:'',turn:0,open:false,folds:new Set(),timer:0};
     var mine=all, n=++mine.turn;
     clearTimeout(mine.timer);
     function here() { return mine===all && n===mine.turn && current(); }
-    function end(state) { clearTimeout(mine.timer); mine.busy=''; mine.state=state; if (whole) redraw(); }
-    if (navigator.onLine===false) { mine.busy=''; mine.state=next?'rest':'error'; return; }
+    // A look from the top that failed leaves old tubs on the list until another one succeeds, whatever else is read
+    function note(state) { mine.busy=''; mine.state=state; if (state==='error') mine.stale=true; else if (state==='ok' && !next) mine.stale=false; }
+    function end(state) { clearTimeout(mine.timer); note(state); if (whole) redraw(); }
+    if (navigator.onLine===false) { note(next?'rest':'error'); return; }
     mine.busy=next?'rest':'look';
     mine.timer=setTimeout(function () { if (here() && mine.busy) end(next?'rest':'error'); },LOOK_WAIT);
     Promise.resolve().then(function () {
@@ -229,7 +246,7 @@
     var held=of(['blocked']), past=of(['overdue']), due=of(['due','quality','stock']), labels=of(['review']);
     var old=labels.filter(function (r) { return r.batch.sourceDay<today; }), pending=items.some(function (r) { return r.batch._expiryPending; });
     var parts=[held.length?held.length+' on hold':'',past.length?past.length+' past date':'',due.length?due.length+' due today':'',old.length?many(old.length,'old label','old labels'):''].filter(Boolean);
-    var never=!all.at, failed=all.state==='error', denied=all.state==='denied', checking=all.busy==='look', time=never?'':api.clock(all.at);
+    var never=!all.at, failed=all.stale, denied=all.state==='denied', checking=all.busy==='look', time=never?'':api.clock(all.at);
     var sub=denied || never?'All sections':(off?'No signal':checking?'Checking':failed?'Could not check':'All')+' · read '+time;
     var count=denied?'Access required':never?(checking?'Loading':off?'No signal':'Could not load'):
       parts.length?(all.more?'At least ':'')+parts.join(' · '):checking?'Checking':all.more?'Not all read':off || failed?'Not checked since '+time:pending?'Awaiting save':
@@ -542,7 +559,7 @@
     if(a==='forget-draft'){var old=drafts.get(id);if(old && old.identity===scope && !old.sending){drafts.delete(id);redraw();}return;}
     if(a==='fold'){open=!open;redraw();return;}
     if(['more','upcoming','stock','details'].includes(a)){toggleKey(a==='details'?a+':'+id:a);redraw();return;}
-    if(a==='batch'){selected=selected===id?'':id;redraw();return;}
+    if(a==='batch'){want=null;selected=selected===id?'':id;redraw();return;}
     if(a==='load'){
       if(!loadMore || loadingMore)return;
       var page=generation;loadingMore=true;redraw();

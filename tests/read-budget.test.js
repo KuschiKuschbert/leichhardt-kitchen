@@ -337,13 +337,14 @@ async function reportData(p) {
   }
   // the expiry check for every section (1 Jan 2027, docs/expiry-seen-options/brief.md): the head chef's Prep, All reads
   // every open tub once on arriving (12 here) and again only on Check again; no listener, and nothing for an hour of
-  // minute ticks and redraws. Past a hundred tubs a look stops at 101. A cook's All reads only their own section, as before
+  // minute ticks and redraws. Past a hundred tubs a look stops at 101 tub reads
+  // (the rules' lookups are counted by the budgets above, not here). A cook's All reads only their own section, as before
   {
     const K = require('./expiry-kitchen'), tubs = n => Array.from({ length: n }, (_, i) => K.tub('rb' + String(i).padStart(3, '0'), 'Mushroom soup', ['Larder', 'Pans', 'Grill'][i % 3], 'Soups', 1));
     const px = async q => (await billed(q)).filter(x => /\/expiryBatches/.test(x.path)).map(x => x.kind + ' ' + x.n).join(', ');
     const go = (n, who) => measure(b, '#/prep', { who, extra: Object.assign({}, extra, K.kitchen(tubs(n))) });
     let q = await go(12, 'head');
-    ok(await px(q) === 'query 12', 'expiry check, every section: 12 open tubs are 12 reads and no listener (' + await px(q) + ')');
+    ok(await px(q) === 'query 12', 'expiry check, every section: 12 open tubs are 12 tub reads and no listener (' + await px(q) + ')');
     await q.clock.runFor(60 * 60000); await L.settle(q, 800);
     ok(await px(q) === 'query 12', 'expiry check, every section: an hour later, nothing more is read (' + await px(q) + ')');
     await q.evaluate(() => { document.querySelector('details.px-every').querySelector('[data-p="px-every-fold"]').click(); });
@@ -352,7 +353,7 @@ async function reportData(p) {
     ok(q.errors.length === 0, 'expiry check, every section: no page errors ' + q.errors.join(' | '));
     await q.context().close();
     q = await go(140, 'head');
-    ok(await px(q) === 'query 101', 'expiry check, every section: 140 open tubs still cost 101 on arriving (' + await px(q) + ')');
+    ok(await px(q) === 'query 101', 'expiry check, every section: 140 open tubs still cost 101 tub reads on arriving (' + await px(q) + ')');
     await q.context().close();
     q = await go(12, 'ann');
     ok(!/query/.test(await px(q)), 'expiry check, every section: a cook on Prep reads no other section (' + (await px(q) || 'nothing') + ')');

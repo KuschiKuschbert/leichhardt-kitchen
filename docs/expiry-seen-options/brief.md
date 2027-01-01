@@ -36,7 +36,9 @@ The scores are for the first drawings. Most of the faults the seven found in the
 
 What the head chef and sous chefs get on today's whole prep list (All): one **Expiry check** row above the first section, or at the top of Handy on a laptop and the section screen. Staff, leads, the wall board, past days and later days are as before.
 
-**When it reads.** Every open tub once, each time the chef comes to All (from another page, a section's tab, another day or the PIN screen), and on **Check again**. Never on a redraw, when the row is opened, with Add a line open, or on Back from a tub. No timer, no listener, and not by itself when the signal returns. A new day is a new look. A look stops at 101 reads; **Read the next 100** reads one more page for each tap. A tap on a tub starts that section's own check, as its tab does today. If the tub is already closed, one more read says who closed it.
+**When it reads.** Every open tub once, each time the chef comes to All (from another page, a section's tab, another day or the PIN screen), and on **Check again**. Never on a redraw, when the row is opened, with Add a line open, or on Back from a tub. No timer, no listener, and not by itself when the signal returns. A new day is a new look. A look stops at 101 tub reads (the rules' own lookups are on top); **Read the next 100** reads one more page for each tap. A tap on a tub starts that section's own check, as its tab does today. If the tub is further down than the section's first 100, that one tap reads on, 101 tub reads a page, until it is there. If the tub is already closed, one more read says who closed it.
+
+**What the row knows after the look.** What a section's own check shows, and each tick, Undo and save this device makes, once the server has it, reach the row with no read. A **Check again** that fails leaves the row on Could not check until one works, and it does not say None due. Other devices' changes in sections not opened show at the next look.
 
 **Measured in the built book** (made-up kitchen, 15 jobs, row closed, old book then new): whole prep lines in view 6 then 5 at 390 px, 9 then 9 at 768 px, 9 then 9 at 1920 px. From All to Used up on a tub: 3 taps. Adding and ticking a line are unchanged.
 
@@ -46,12 +48,12 @@ What the head chef and sous chefs get on today's whole prep list (All): one **Ex
 | --- | --- |
 | Old labels stay out of the loud number (question 3, still open) | A tub with no label from an earlier day is counted ("1 old label"), as today's section check does. Today's labels are named beside "None due" |
 | Labels fold with the names of who ticked | One quiet line for each section, "2 labels to finish". It opens the section at the oldest one, with today's label sheet |
-| Read the rest | Read the next 100, so one tap never costs more than 101 reads |
+| Read the rest | Read the next 100, so one tap never costs more than 101 tub reads |
 | No picture of tubs nobody closed | Four or more tubs over a week past their date sit in one fold at the top of the list. They still count in the loud number |
 
 The choices above are the careful ones. The head chef can overrule any of them.
 
-**Break-it findings that belong to step 1:** a tub on hold counts first. A tub closed by someone else says who and when. A section that is switched off or renamed still opens its tub. A double tap on a tub cannot reach Used up. Each has a check in `tests/prep-expiry-every.test.js`. Two real phones were not tried.
+**Break-it findings that belong to step 1:** a tub on hold counts first. A tub closed by someone else says who and when. A section that is switched off or renamed still opens its tub. A double tap on a tub cannot reach Used up. An independent review added four: a failed Check again is not forgotten when a later page is read, what a section shows reaches the row, Undo takes the tub off the row, and a tub past a section's first 100 still opens. Each has a check in `tests/prep-expiry-every.test.js`. Two real phones were not tried.
 
 ## What is wrong today
 
