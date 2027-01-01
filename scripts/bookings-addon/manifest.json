@@ -1,0 +1,12 @@
+{
+  "manifest_version": 3,
+  "name": "Bookings Numbers",
+  "version": "1.0.0",
+  "description": "SevenRooms covers for today and the next 7 days. Reads only, with the sign-in this browser already has.",
+  "minimum_chrome_version": "116",
+  "permissions": ["storage", "alarms", "webRequest"],
+  "host_permissions": ["https://www.sevenrooms.com/*"],
+  "background": { "service_worker": "background.js", "type": "module" },
+  "action": { "default_popup": "popup.html", "default_title": "Bookings Numbers" },
+  "icons": { "16": "icon16.png", "32": "icon32.png", "48": "icon48.png", "128": "icon128.png" }
+}

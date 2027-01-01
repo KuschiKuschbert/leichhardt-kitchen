@@ -1,0 +1,17 @@
+BOOKINGS NUMBERS
+Covers from SevenRooms for today and the next 7 days, for Edge or Chrome on a computer.
+You need your own SevenRooms login. Nothing is installed in Windows and no admin password is needed.
+
+1. Right-click the zip, choose Extract All, and keep the folder in Documents. Do not delete it later.
+2. In Edge type  edge://extensions  in the address bar. In Chrome type  chrome://extensions
+3. Turn on Developer mode.
+4. Click Load unpacked and choose the folder you extracted (the one with manifest.json in it).
+5. Sign in to SevenRooms and open your venue. Already signed in? Reload the SevenRooms page.
+6. Click the jigsaw piece by the address bar and pin Bookings Numbers. Its icon shows today's covers.
+7. Click the icon for all 8 days. Click Float, then Float the numbers now, for a small window that
+   stays on top. Keep its pinned tab open.
+
+? means a day could not be read. A number in italics is old. ! means sign in to SevenRooms again.
+It reads every 5 minutes while the browser is open. It never changes a booking or sees your password.
+For a newer version, download it again, replace the files in the folder and press Reload on the extensions page.
+If Developer mode is greyed out, the workplace has blocked extensions. Ask whoever looks after the computer.

@@ -51,6 +51,7 @@ const versionColours = (p, ready) => p.evaluate(ready => {
   await p.click('.st-you [data-who="out"]');
   await L.waitFor(p, () => /Nobody signed in/.test((document.querySelector('.st-you .st-name') || {}).textContent || ''), null, 8000);
   ok(JSON.stringify(await groups(p)) === JSON.stringify(['This phone', 'About and help']), 'staff: Sign out on the card signs out, and You and Notifications go (' + (await groups(p)) + ')');
+  ok(await value(p, 'bookings') === 'For Edge or Chrome', 'nobody signed in: Bookings on your computer is still there');
   ok(p.errors.length === 0, 'staff: no page errors ' + p.errors.join(' | '));
   await p.context().close();
 
@@ -287,9 +288,19 @@ const versionColours = (p, ready) => p.evaluate(ready => {
   p = await L.open(b, '#/settings', { who: 'ann', width: 1280, height: 900, wait: 1200 });
   ok(await p.$eval('[aria-labelledby="st-g-phone"]', e => e.querySelector('.st-gh').getBoundingClientRect().right < e.querySelector('.st-rows').getBoundingClientRect().left), 'computer: the group names sit in a left column');
   ok(await p.$eval('[data-row="qr"]', e => e.offsetHeight > 0), 'computer: Open on another phone is there');
+  // Bookings on your computer (owner, 1 Jan 2027, docs/bookings-addon.md): for everyone, and the file is really there
+  await L.setRow(p, 'bookings');
+  const [zip] = await Promise.all([p.waitForEvent('download'), p.click('[data-row="bookings"] a[download]')]);
+  const saved = require('path').join(require('os').tmpdir(), 'lk-bookings-' + process.pid + '.zip');
+  await zip.saveAs(saved);
+  const got = require('fs').readFileSync(saved); require('fs').unlinkSync(saved);
+  ok(zip.suggestedFilename() === 'Bookings Numbers.zip' && got.equals(require('fs').readFileSync(require('path').join(__dirname, '../downloads/bookings-numbers.zip'))), 'computer: Bookings on your computer downloads the add-on');
+  ok(await p.$$eval('[data-row="bookings"] li', e => e.length) === 5 && !(await L.overflow(p)) && p.errors.length === 0, 'computer: with the five steps, no sideways scroll, no page errors');
   await p.context().close();
   p = await L.open(b, '#/settings', { who: 'ann', wait: 1200 });
   ok(await p.$eval('[data-row="qr"]', e => e.offsetHeight === 0), 'phone: no QR code row (it is for scanning from a bigger screen)');
+  await L.setRow(p, 'bookings');
+  ok(/on a computer/.test(await L.txt(p, '#st-b-bookings')) && !(await L.overflow(p)), 'phone: Bookings on your computer says it is for a computer and fits');
   await p.context().close();
 
   // Settings rows alternate (head chef, 5 Nov 2026): every second row on screen in a group has a light tint, counted again
