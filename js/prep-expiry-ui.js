@@ -228,7 +228,8 @@
     var waiting=!!api.unsent(), checking=all.busy, changed=all.asked!==store().device().generation;
     all.waiting=waiting;
     var never=!all.at, failed=all.failed, denied=all.denied, time=never?'':api.clock(all.at);
-    var said=waiting?'Waiting to send':checking?'Checking':off?'No signal':failed?'Could not check':changed?'May be old':all.more?'Part only':'';
+    // short words: this line never wraps, so the row keeps its height
+    var said=waiting?'Not sent':checking?'Checking':off?'No signal':failed?'No answer':changed?'May be old':all.more?'Part only':'';
     var sub=denied || never?'All sections':(said || 'All')+' · read '+time;
     // what it found stays up, with the time. With nothing found it never says none due unless the picture is whole and current
     var count=denied?'Access required':never?(waiting?'Waiting to send':checking?'Loading':off?'No signal':failed?'Could not load':'Not checked'):
@@ -240,12 +241,11 @@
 
     function everyBody() {
       function p(text) { return '<p class="px-note">'+esc(text)+'</p>'; }
-      function again(text,word) { return '<p class="px-note px-foot-note">'+(text?esc(text)+' ':'')+link('every-check',word || 'Check again')+'</p>'; }
+      function again(text,word) { return '<p class="px-note px-foot-note">'+(text?'<span class="px-words">'+esc(text)+'</span> ':'')+link('every-check',word || 'Check again')+'</p>'; }
       if (denied) return again('This sign-in cannot read the expiry checks.','Try again');
-      if (never) return waiting?p('Waiting for this device\'s changes to send. '+(all.due?'The tubs are read after that.':'Then tap Check again.'))+(all.due?'':again('')):checking?p('Reading the open tubs.'):
-        again((off?'No signal, so the tubs could not be read.':failed?'The tubs could not be read.':'Something may have changed while the tubs were read.')+' Nothing here says what is due. Each section\'s own check may still open.','Try again');
-      var note=!waiting && !checking && (off || failed)?'This is from '+time+(off?', before the signal went':', the last time it could be read')+'. Tubs finished since then still show.':'';
-      var head=note?p(note):'';
+      if (never) return '<div class="px-every-never">'+(waiting?p('Waiting for this device\'s changes to send. '+(all.due?'The tubs are read after that.':'Then tap Check again.'))+(all.due?'':again('')):checking?p('Reading the open tubs.'):
+        again((off?'No signal, so the tubs could not be read.':failed?'The tubs could not be read.':'Something may have changed while the tubs were read.')+' Nothing here says what is due. Each section\'s own check may still open.','Try again'))+'</div>';
+      var head='';
       if (all.more) head+=p('More than '+all.rows.length+' tubs are open, so only the oldest '+all.rows.length+' are read here. Tubs due today may be further down. Check each section.');
       var weekAgo=engine().addDays(today,-WEEK_OLD), stale=past.filter(function (r) { return r.status.due<weekAgo; });
       if (stale.length<4) stale=[];
@@ -274,12 +274,14 @@
       }).join('');
       else {
         var next=of(['upcoming']).filter(function (r) { return r.status.due; })[0], sure=!all.more && !said;
-        if (sure) body+=p(next?'The next one is '+next.batch.name+', '+next.section+', '+short(next.status.due)+'.':items.length?'No tub has a date coming up.':'No open tubs in any section.');
+        // when the picture is not sure the line keeps its room, unseen, so nothing under it moves
+        if (!all.more) body+='<p class="px-note'+(sure?'':' px-every-unsure')+'">'+esc(next?'The next one is '+next.batch.name+', '+next.section+', '+short(next.status.due)+'.':items.length?'No tub has a date coming up.':'No open tubs in any section.')+'</p>';
         if (labels.length) body+=fold('labels',many(labels.length,'label','labels')+' to finish, by section','',list.map(function (g) { return labelRow(g,true); }).join(''));
       }
       // what is going on sits under the list, on the line that is always there: coming back from a tub must not move it
-      return head+body+again(waiting?'Waiting to send. This is from '+time+'.':checking?'Reading again. This is from '+time+'.':
-        off?'No signal to check with now.':changed?'This may have changed since '+time+'.':'This list does not change by itself.');
+      var older=off?', before the signal went':failed?', the last time it could be read':'';
+      return head+body+'<div class="px-every-state">'+again(waiting?'Waiting to send. This is from '+time+'.':checking?'Reading again. This is from '+time+'.':
+        older?'This is from '+time+older+'. Tubs finished since then still show.':changed?'This may have changed since '+time+'.':'This list does not change by itself.')+'</div>';
     }
   }
   function openTub(id) {

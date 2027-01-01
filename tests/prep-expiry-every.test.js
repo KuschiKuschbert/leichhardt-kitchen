@@ -246,7 +246,7 @@ async function couldNotLoad(b) {
     await p.evaluate(() => { __fake.failReads = /\/expiryBatches$/; });
     await p.clock.fastForward(20 * 60000);
     await p.locator(act('every-check')).click();
-    await says(p, /Could not check · read 14:00/);
+    await says(p, /No answer · read 14:00/);
     assert.match(await loud(p), /2 past date · 3 due today/);
     // refused: nothing is left on screen
     await p.evaluate(() => { __fake.failReads = null; __fake.denyReads = /\/expiryBatches$/; });
@@ -294,7 +294,7 @@ async function staleAfterAFailedCheck(b) {
     await unfold(p);
     await p.evaluate(([k, d]) => { __fake.failReads = /\/expiryBatches$/; __fake.write(k, d); }, [tubs[0].key, { ...tubs[0].data, made: day(-9), v: 2 }]);
     await p.locator(act('every-check')).click();
-    await says(p, /Could not check/);
+    await says(p, /No answer/);
     assert.match(await loud(p), /^Not checked$/, 'a failed check never says none due');
     await p.evaluate(() => { __fake.failReads = null; });
     await p.locator(act('every-check')).click();
@@ -368,13 +368,13 @@ async function refusedUndo(b) {
     await lineDone(p, 'fresh', false);
     // reads answer again. The book tries a refused Undo once more, as a checked save: the server refuses that too
     await p.evaluate(() => { __fake.mode = 'ok'; __fake.deny = /\/items\/fresh$|\/expiryBatches\//; });
-    await says(p, /Waiting to send/);
+    await says(p, /Not sent/);
     assert.doesNotMatch(await loud(p), /none due/i);
     await p.locator('.px-go-labels').click();
     await L.settle(p, 900);
     await clear(p);
     await p.locator('[data-p="tab"][data-v=""]').first().click();
-    await says(p, /Waiting to send/);
+    await says(p, /Not sent/);
     await L.settle(p, 500);
     assert.deepEqual((await reads(p)).filter(x => /^query/.test(x)), [], 'nothing is read while it waits');
     assert.doesNotMatch(await loud(p), /none due/i);
@@ -554,7 +554,7 @@ async function ordinaryTickWhileReading(b) {
     await lineDone(p, 'bench', true);
     await p.evaluate(() => __fake.arrive());
     await L.settle(p, 500);
-    await says(p, /Waiting to send/);
+    await says(p, /Not sent/);
     assert.doesNotMatch(await loud(p), /none due/i);
     await p.evaluate(() => { __fake.mode = 'ok'; __fake.release(); });
     await says(p, /All · read 14:00\s+1 due today/);
@@ -580,6 +580,25 @@ async function arrivingWithATickWaiting(b) {
     await L.settle(p, 500);
     assert.deepEqual((await reads(p)).filter(x => /^query/.test(x)), ['query 2'], 'one look once it is sent');
   });
+}
+
+// A list must not move under a thumb: the row is one height whatever it says, in a font as wide as a kitchen tablet's
+async function oneHeight(b) {
+  for (const [name, tubs] of [['none due', upcoming(2)], ['busy', busy()]]) for (const openIt of [false, true]) {
+    await page(b, tubs, { extra: { ...kitchen(tubs), ...benchLine } }, async p => {
+      await p.evaluate(() => document.documentElement.style.setProperty('--body', "Verdana, 'DejaVu Sans', sans-serif"));
+      if (openIt) await unfold(p);
+      const height = () => p.locator('li.px-line:has(> details.px-every)').evaluate(el => Math.round(el.getBoundingClientRect().height));
+      const held = async () => { await p.evaluate(() => { __fake.mode = 'hold'; }); await box(p, 'bench').click(); await L.settle(p, 600); };
+      const release = async () => { await p.evaluate(() => { __fake.mode = 'ok'; __fake.release(); }); await L.settle(p, 600); };
+      const seen = { before: await height() };
+      await held(); seen.unsent = await height(); await release(); seen.sent = await height();
+      await p.context().setOffline(true); await says(p, /No signal/); seen.noSignal = await height();
+      await held(); seen.noSignalTick = await height();
+      await p.context().setOffline(false); await release();
+      assert.deepEqual(Object.values(seen), Object.values(seen).map(() => seen.before), name + (openIt ? ', open' : ', closed') + ' ' + JSON.stringify(seen));
+    });
+  }
 }
 
 async function addSheetAndLeaving(b) {
@@ -649,7 +668,7 @@ async function fitsEveryScreen(b) {
   const browser = await L.start();
   try {
     for (const test of [oneRowForChefs, staffAndLeadsAsBefore, threeTapsToUsedUp, doubleTap, backToTheSamePlace, closedBySomebodyElse, oddSections, nothingDue, holdQualityAndOld,
-      couldNotLoad, noSignal, overAHundred, addSheetAndLeaving, pastMidnight, wordsStayWords, staleAfterAFailedCheck, whatTheSectionShowsReachesAll, undoOnAll, closedInABigSection, pushedPastAHundred, checkAgainWhileCoolingWaits, signalDropsAndReturns, ordinaryTickWaiting, ordinaryTickWhileReading, arrivingWithATickWaiting, refusedUndo, refusedStillHere, latePage, lockedAway, fitsEveryScreen]) {
+      couldNotLoad, noSignal, overAHundred, addSheetAndLeaving, pastMidnight, wordsStayWords, staleAfterAFailedCheck, whatTheSectionShowsReachesAll, undoOnAll, closedInABigSection, pushedPastAHundred, checkAgainWhileCoolingWaits, signalDropsAndReturns, ordinaryTickWaiting, ordinaryTickWhileReading, oneHeight, arrivingWithATickWaiting, refusedUndo, refusedStillHere, latePage, lockedAway, fitsEveryScreen]) {
       if (process.env.ONLY && !process.env.ONLY.split(',').includes(test.name)) continue;
       try { await test(browser); console.log('PASS ' + test.name); }
       catch (e) { if (!process.env.ALL) throw Object.assign(e, { message: test.name + ': ' + e.message }); process.exitCode = 1; console.log('FAIL ' + test.name + ': ' + e.message.split('\n').slice(0, 12).join('\n')); }

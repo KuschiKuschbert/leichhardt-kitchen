@@ -74,9 +74,15 @@
 }
 /* Every section in one row on All, for the head chef and sous chefs: tubs by section, each a way into its own section */
 .px-every-list { margin: 0; }
-.px-every > summary { min-height: 48px; }   /* a count on two lines: the row keeps one height */
-.px-every > summary > b { flex: none; max-width: 60%; }
+/* A list must not move under a thumb: the row is one height whatever it is saying. Its words keep one width, so a
+   change of state never re-wraps the count, and there is room for a count on three lines. */
+.px-every > summary { min-height: 3.25rem; padding-block: 0; }
+.px-every > summary > b { flex: 0 0 10.25rem; white-space: nowrap; }
 .px-every > summary > b > small { display: block; font: 400 .82rem/1.25 var(--body); color: var(--muted); }
+.px-every > summary > span { min-width: 0; line-height: 1.15; }
+.px-every-state .px-words { display: block; min-height: 4.2em; line-height: 1.4; }   /* room for three lines */
+.px-every-never { min-height: 8.4em; }
+.px-every-unsure { visibility: hidden; }
 .px-every:not(.px-attention):not(.px-read-error) > summary > span { color: var(--ink); }
 .px-sec { margin: 0; min-height: 30px; box-sizing: border-box; padding: .5rem .55rem .2rem; border-top: 1px solid var(--line);
   font: 700 .9375rem/1.2 var(--display); letter-spacing: .1em; text-transform: uppercase; color: var(--ink); }
@@ -139,6 +145,7 @@
   .px-side-list > .px-line { border-bottom: 0; }
   .px-side-card .px-shift { margin: 0; border-top: 1px solid var(--line); }
   .px-side-card .px-expiry > summary { padding: .4rem .65rem; }
+  .px-side-card .px-every > summary { padding-block: 0; }
   .px-side-card .px-go b { font-size: 1.2rem; }
   .px-side-card .px-go small, .px-side-card .px-go-labels { font-size: 1rem; }
   .px-side-card .px-go .px-due strong { font-size: 1.05rem; }
