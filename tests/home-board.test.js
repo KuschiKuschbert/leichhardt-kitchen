@@ -46,8 +46,9 @@ const board = p => p.evaluate(() => [...document.querySelectorAll('#hm-board .hm
 const secs = p => p.evaluate(() => [...document.querySelectorAll('#hm-prep .hm-sec')].map(a => a.querySelector('.hm-sn').textContent + ':' + a.querySelector('.hm-sl').textContent));
 const bad = p => p.evaluate(() => ({ i: document.querySelectorAll('#pwn').length, img: document.querySelectorAll('img[src="x"]').length, attr: document.querySelectorAll('[data-pwn]').length, run: !!window.__pwn }));
 // Home's one read of the person's own line from the covers (cheer/<me>, docs/kbsnap.md) is counted on its own: the board
-// itself reads nothing that Recipes does not
-const bill = p => p.evaluate(() => window.__fake.bill.filter(x => !/\/cheer\//.test(x.path)).reduce((n, x) => n + x.n, 0));
+// itself reads nothing that Recipes does not. So is the booked covers' one read a send (2 Jan 2027, js/booked.js),
+// counted in tests/booked-covers.test.js
+const bill = p => p.evaluate(() => window.__fake.bill.filter(x => !/\/cheer\/|\/summary\/bookings$/.test(x.path)).reduce((n, x) => n + x.n, 0));
 const cheer = p => p.evaluate(() => window.__fake.bill.filter(x => /\/cheer\//.test(x.path)).map(x => x.path.split('/').pop()).join(','));
 const shut = async p => { if (await p.$('.nt-wrap')) { await p.keyboard.press('Escape'); await L.settle(p, 300); } };
 

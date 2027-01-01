@@ -105,6 +105,62 @@ jobs:
           KITCHEN_PIN: ${{ secrets.KITCHEN_PIN }}
         run: node function-order-receipts.mjs
 
+  # Booked covers (2 Jan 2027, docs/booked-covers.md): the booking system's own report emails, sent every even hour, read
+  # from the book's mailbox into one record the phones read. Its own job, so a slow or closed mailbox never holds back or
+  # turns red a push. The mailbox is only looked at from 10 to 69 minutes past an even hour, four times a send at most.
+  # Naming a venue by hand looks at once.
+  bookings:
+    needs: venues
+    name: Bookings (${{ matrix.venue.id }})
+    continue-on-error: true
+    strategy:
+      fail-fast: false
+      matrix:
+        venue: ${{ fromJSON(needs.venues.outputs.list) }}
+    environment:
+      name: ${{ matrix.venue.env }}
+      deployment: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Is a send due
+        id: due
+        if: ${{ matrix.venue.bookings && !inputs.prep_chart_only }}
+        env:
+          BY_HAND: ${{ github.event_name == 'workflow_dispatch' && inputs.venue != '' && '1' || '' }}
+        run: |
+          m=$(( $(date -u +%s) / 60 % 120 ))
+          if [ -n "$BY_HAND" ] || { [ "$m" -ge 10 ] && [ "$m" -lt 70 ]; }; then echo "go=1" >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/checkout@v4
+        if: ${{ steps.due.outputs.go == '1' }}
+      - uses: actions/setup-node@v4
+        if: ${{ steps.due.outputs.go == '1' }}
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: scripts/package-lock.json
+      - name: This venue's own project
+        if: ${{ steps.due.outputs.go == '1' }}
+        env:
+          VENUE: ${{ matrix.venue.id }}
+          VENUE_PROJECT: ${{ vars.VENUE_PROJECT }}
+          FIREBASE_SA: ${{ secrets.FIREBASE_SA }}
+        run: node scripts/venues.cjs guard "$VENUE"
+      - name: Install
+        if: ${{ steps.due.outputs.go == '1' }}
+        working-directory: scripts
+        run: npm ci --no-audit --no-fund
+      - name: Read the booked covers
+        if: ${{ steps.due.outputs.go == '1' }}
+        working-directory: scripts
+        env:
+          VENUE: ${{ matrix.venue.id }}
+          FIREBASE_SA: ${{ secrets.FIREBASE_SA }}
+          KITCHEN_PIN: ${{ secrets.KITCHEN_PIN }}
+          KBSNAP_MAIL_APP_PASSWORD: ${{ secrets.KBSNAP_MAIL_APP_PASSWORD }}
+          FORCE: ${{ github.event_name == 'workflow_dispatch' && inputs.venue != '' && '1' || '' }}
+        run: node bookings-read.mjs
+
   # The night watch (14 Dec 2026, docs/night-watch.md): GitHub's own timer started the 03:00 jobs 2 to 21 hours late and
   # some nights not at all, while this workflow runs every 10 minutes on time. Each run starts the night jobs that are due
   # and have not passed tonight: Nightly learning from 03:00, Nightly backup from 03:30, Fold recipes from 04:40 once

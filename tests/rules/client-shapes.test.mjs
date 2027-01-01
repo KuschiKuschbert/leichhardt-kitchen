@@ -178,7 +178,7 @@ const seed = {
   'activity/ann': { name: 'Ann', visits: 1, by: 'ann' }, 'sections/larder': { name: 'Larder', uses: 1, by: 'ann' },
   'learned/slice-onion': { text: 'Slice onion', uses: 3 }, 'ordlearned/cream': { text: 'Cream', uses: 3 },
   'summary/learned': { day: TODAY, items: [] }, 'summary/ordlearned': { day: TODAY, items: [] }, 'summary/waste': { day: TODAY, items: [] },
-  'summary/transfers': { day: TODAY, venues: [], items: [] }, 'summary/events': { v: 1, from: TODAY, okAt: 1, triedAt: 1, failedAt: 0, days: {} }, 'summary/usage': { day: TODAY, days: {} },
+  'summary/transfers': { day: TODAY, venues: [], items: [] }, 'summary/events': { v: 1, from: TODAY, okAt: 1, triedAt: 1, failedAt: 0, days: {} }, 'summary/usage': { day: TODAY, days: {} }, 'summary/bookings': { v: 1, at: 1, days: {} },
   [`digest/${PAST}`]: { v: 1, day: PAST, at: 1, prep: [], orders: [] },
   'views/burger': { name: 'Burger', n: 1, by: 'ann' }, 'misses/tofu': { q: 'tofu', n: 1, by: 'ann' },
   'deliveries/del1': { day: TODAY, receivedAt: NOW - 60000, recordedAt: NOW, supplier: 'Valley Veg', chilled: 3, frozen: null, note: '', receivedBy: 'Ann', receivedById: 'ann', by: 'ann' },
@@ -431,6 +431,7 @@ row('js/prep.js book().requests(): today\'s order lines not ordered yet (Supplie
 
 // wastage
 row('js/prep.js watchWaste(): today\'s wastage lines listener', { ok: KITCHEN, asks: KITCHEN, run: db => listen(C(db, `waste/${TODAY}/lines`)) });
+row('js/booked.js load(): summary/bookings get', { ok: KITCHEN, asks: KITCHEN, run: db => getDoc(D(db, 'summary/bookings')) });
 row('js/prep.js loadWSum(): summary/waste get', { ok: KITCHEN, asks: KITCHEN, run: db => getDoc(D(db, 'summary/waste')) });
 row('js/prep.js loadPageReview() and loadWNote(): today\'s waste review and the last days\' (waste/<day>)', { ok: KITCHEN, asks: KITCHEN, run: db => Promise.all([getDoc(D(db, `waste/${TODAY}`)), getDoc(D(db, `waste/${YDAY}`))]) });
 row('js/prep.js pastRead() (admin Reports): a past day\'s wastage lines', { ok: GOOGLE, asks: GOOGLE, run: db => getDocs(C(db, `waste/${PAST}/lines`)) });

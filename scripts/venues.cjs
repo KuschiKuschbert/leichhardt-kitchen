@@ -30,7 +30,9 @@ const OPTIONAL_FLAGS = ['supplierSales', 'prepChart'];
 // Events page on the same site (ticketed shows and their acts, 14 Dec 2026). Public web addresses only.
 // The book's own mailbox and the mail label where KBSnap's report copies land, read each night for the cover numbers
 // (scripts/nightly-kbsnap.mjs, docs/kbsnap.md). The mailbox is the book's, never a person's; its password is a secret.
-const OPTIONAL_OBJECTS = ['events', 'kbsnap'];
+// bookings: the same mailbox, and the label where the booking system's own reports land, read every two hours for the
+// booked covers (scripts/bookings-read.mjs, docs/booked-covers.md).
+const OPTIONAL_OBJECTS = ['events', 'kbsnap', 'bookings'];
 const WEB = ['apiKey', 'authDomain', 'projectId', 'storageBucket', 'messagingSenderId', 'appId', 'appCheckEnterpriseKey'];
 // A name goes into page text and into quoted strings in the copied code, so it holds only plain letters and spaces.
 const NAME = /^[A-Za-z0-9][A-Za-z0-9 .-]{1,38}[A-Za-z0-9.]$/;
@@ -56,6 +58,12 @@ function validVenue(v, file) {
     if (!k || typeof k !== 'object' || Array.isArray(k) || Object.keys(k).sort().join() !== 'label,mailbox') fail(file, 'kbsnap is { mailbox, label }');
     if (typeof k.mailbox !== 'string' || !/^[a-z0-9.]+@gmail\.com$/.test(k.mailbox)) fail(file, 'kbsnap.mailbox is the book\'s own Gmail address');
     if (k.label !== 'KBSnap/' + v.id) fail(file, 'kbsnap.label is KBSnap/<venue id>');
+  }
+  if (keys.includes('bookings')) {
+    const b = v.bookings;
+    if (!b || typeof b !== 'object' || Array.isArray(b) || Object.keys(b).sort().join() !== 'label,mailbox') fail(file, 'bookings is { mailbox, label }');
+    if (typeof b.mailbox !== 'string' || !/^[a-z0-9.]+@gmail\.com$/.test(b.mailbox)) fail(file, 'bookings.mailbox is the book\'s own Gmail address');
+    if (b.label !== 'Bookings/' + v.id) fail(file, 'bookings.label is Bookings/<venue id>');
   }
   for (const flag of OPTIONAL_FLAGS) {
     if (keys.includes(flag) && typeof v[flag] !== 'boolean') fail(file, flag + ' is true or false');
@@ -133,7 +141,7 @@ function matrix(list, hosted, live, pick) {
   if (named && !list.some(v => v.id === named)) fail('', 'no venue named ' + JSON.stringify(String(named).slice(0, 40)) + '. Nothing was done.');
   return list.filter(v => !hosted || v.host === 'firebase')
     .filter(v => named ? v.id === named : (!live || v.live === true))
-    .map(v => ({ id: v.id, name: v.name, project: v.firebase.projectId, env: v.id, address: v.address, host: v.host, prepChart: v.prepChart === true, events: !!v.events, kbsnap: !!v.kbsnap }));
+    .map(v => ({ id: v.id, name: v.name, project: v.firebase.projectId, env: v.id, address: v.address, host: v.host, prepChart: v.prepChart === true, events: !!v.events, kbsnap: !!v.kbsnap, bookings: !!v.bookings }));
 }
 
 // The venues the scheduled jobs leave out, as plain lines for the job summary.

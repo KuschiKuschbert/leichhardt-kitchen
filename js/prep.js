@@ -18172,8 +18172,9 @@
     // functions ahead of time (10 Nov 2026): the Function this week card or the Next function line, under Your day
     var ahead = window.LK_FN && window.LK_FN.homeAhead ? window.LK_FN.homeAhead() : '';
     var first = '<div class="hm-staff-first"><section class="hm-board" id="hm-day" aria-labelledby="hm-day-h"' + (day ? '' : ' hidden') + '>' + day + '</section>' + ahead +
-      '<section class="hm-paper hm-with" id="hm-with" aria-label="Your team"><div id="hm-with-body">' + crew + '</div>' +
-      '<details class="hm-full-team" id="hm-full-team"' + (homeFold ? '' : ' hidden') + '><summary>View today\'s full team</summary>' + team + '</details></section></div>';
+      // the right column from 1100 px: On with you, then the booked covers (js/booked.js fills them)
+      '<div class="hm-side"><section class="hm-paper hm-with" id="hm-with" aria-label="Your team"><div id="hm-with-body">' + crew + '</div>' +
+      '<details class="hm-full-team" id="hm-full-team"' + (homeFold ? '' : ' hidden') + '><summary>View today\'s full team</summary>' + team + '</details></section><section class="hm-paper bk" id="hm-covers" aria-label="Booked covers" hidden></section></div></div>';
     return first + '<section class="hm-board" id="hm-board" aria-labelledby="hm-board-h"' + (b ? '' : ' hidden') + '>' + b + '</section>' + prep;
   }
   function homePaint() {

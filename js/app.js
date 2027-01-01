@@ -897,7 +897,7 @@
   function homeBoard(dt) {
     var P = window.LK_PREP;
     return '<div class="wall is-home">' + topBar() +
-      '<main id="main" class="wall-main">' + homeHeading(dt, true) + '<div id="hm-season"></div>' + (P.missedHTML ? '<div class="hm-missed" id="hm-missed">' + P.missedHTML() + '</div>' : '') +
+      '<main id="main" class="wall-main">' + homeHeading(dt, true) + '<div id="hm-covline" hidden></div><div id="hm-season"></div>' + (P.missedHTML ? '<div class="hm-missed" id="hm-missed">' + P.missedHTML() + '</div>' : '') +
       minCard() + (window.LK_FN && window.LK_FN.checkSlot ? window.LK_FN.checkSlot() : '') +
       // kb-home: where the celebrations hang their note (before it) and their Coming up line (in its slot)
       '<div class="hm kb-home">' + P.homeSlot() + '<section class="hm-paper hm-up" aria-labelledby="hm-up-h"><div class="hm-ph"><h3 class="hm-pt" id="hm-up-h">Coming up</h3></div><div class="hm-kb" data-kb-coming-slot></div>' + (P.homeCutSlot ? P.homeCutSlot() : '') + (window.LK_FN ? window.LK_FN.landSlot(true) : '') + '</section></div>' +
@@ -2410,6 +2410,7 @@
       return { name: 'suppliers', stack: [], sid: parts[1] === 'manage' ? '' : valid(parts[1]), mode: parts[1] === 'manage' || parts[2] === 'manage' ? 'manage' : 'order', cutoffId: '', cutoffDay: '' };
     }
     if (parts[0] === 'deliveries') return { name: 'deliveries', stack: [] };
+    if (parts[0] === 'covers') return { name: 'covers', stack: [] };
     if (parts[0] === 'order-names') return { name: 'order-names', stack: [] };
     if (parts[0] === 'cooling') return { name: 'prep', stack: [], cooling: true };
     if (parts[0] === 'night-close') return {name:'night-close', stack:[]};
@@ -2476,7 +2477,7 @@
     return '#/';
   }
   function backTitle(hash) {
-    var r = parseRoute(hash), names = { landing: 'Kitchen Book', home: 'recipes', prep: 'prep list', orders: 'order list', waste: 'wastage', transfers: 'transfers', minutes: 'meeting minutes', mail: 'kitchen mail', drinks: 'drinks run', todo: 'Chef to-do', admin: 'admin panel', chef: 'chef panel', settings: 'Settings', guides: 'guides', fn: 'Functions and events', functions: 'Drafts and past functions', manage: 'Recipes & drawings', suppliers: 'Supplier order', deliveries: 'Delivery received', cleaning: 'cleaning', 'order-names': 'Names staff see' };
+    var r = parseRoute(hash), names = { landing: 'Kitchen Book', covers: 'booked covers', home: 'recipes', prep: 'prep list', orders: 'order list', waste: 'wastage', transfers: 'transfers', minutes: 'meeting minutes', mail: 'kitchen mail', drinks: 'drinks run', todo: 'Chef to-do', admin: 'admin panel', chef: 'chef panel', settings: 'Settings', guides: 'guides', fn: 'Functions and events', functions: 'Drafts and past functions', manage: 'Recipes & drawings', suppliers: 'Supplier order', deliveries: 'Delivery received', cleaning: 'cleaning', 'order-names': 'Names staff see' };
     if (r.name === 'recipe') return 'recipe';
     return names[r.name] || 'Kitchen Book';
   }
@@ -2616,6 +2617,7 @@
     else if (route.name === 'manage') html = viewManage();
     else if (route.name === 'suppliers') html = viewSuppliers();
     else if (route.name === 'deliveries') html = viewDeliveries();
+    else if (route.name === 'covers') html = window.LK_BOOKED ? window.LK_BOOKED.page() : viewLanding();
     else if (route.name === 'order-names') html = viewOrderNames();
     else if (route.name === 'cleaning') html = viewCleaning();
     else if (route.name === 'fn') html = viewFn(route);
@@ -2651,6 +2653,7 @@
     var close = function (form, editor) { guarded(form, function () { editor.unmount(); }, true); };
     if (!locked && route.name === 'manage') mountManage(route); else if (window.LK_MG) close('Recipes', window.LK_MG);
     if (!locked && route.name === 'deliveries') mountDeliveries(); else if (window.LK_DELIVERY) close('Delivery', window.LK_DELIVERY);
+    if (!locked && (route.name === 'landing' || route.name === 'covers') && window.LK_BOOKED) window.LK_BOOKED.open();
     if (!locked && route.name === 'order-names') mountOrderNames(); else if (window.LK_ORDER_NAMES) close('Order names', window.LK_ORDER_NAMES);
     if (!locked && route.name === 'cleaning') mountCleaning(); else if (window.LK_CLEANING && (locked || route.name !== 'night-close')) close('Cleaning', window.LK_CLEANING);
     if (!locked && route.name === 'suppliers') mountSuppliers(route); else if (window.LK_SUP) close('Suppliers', window.LK_SUP);
@@ -2664,7 +2667,7 @@
     foolsSync(); seasonSync(); cheerSync();
     koSync();   // Keep screen on: holds on a recipe page when chosen, lets go everywhere else and while this device is locked
     var r = route.stack.length ? byId[route.stack[route.stack.length - 1]] : null;
-    document.title = (r ? r.name + ' · ' : (route.name === 'night-close' ? 'Night close · ' : route.name === 'settings' ? 'Settings · ' : route.name === 'prep' ? 'Prep list · ' : route.name === 'orders' ? 'Order list · ' : route.name === 'waste' ? 'Wastage · ' : route.name === 'transfers' ? 'Transfers · ' : route.name === 'minutes' ? 'Meeting minutes · ' : route.name === 'mail' ? 'Kitchen mail · ' : route.name === 'drinks' ? 'Drinks run · ' : route.name === 'todo' ? 'Chef to-do · ' : route.name === 'team' ? 'Today\'s team · ' : route.name === 'order-names' ? 'Names staff see · ' : route.name === 'suppliers' ? 'Supplier order · ' : route.name === 'manage' ? 'Recipes & drawings · ' : route.name === 'fn' ? 'Functions and events · ' : route.name === 'functions' ? 'Functions · ' : route.name === 'cleaning' ? 'Cleaning · ' : route.name === 'guides' ? 'Guides · ' : route.name === 'landing' ? '' : route.name === 'home' ? 'Recipes · ' : route.name === 'admin' ? 'Admin panel · ' : route.name === 'chef' ? 'Chef panel · ' : '')) + 'Leichhardt Kitchen Book';
+    document.title = (r ? r.name + ' · ' : (route.name === 'night-close' ? 'Night close · ' : route.name === 'settings' ? 'Settings · ' : route.name === 'prep' ? 'Prep list · ' : route.name === 'orders' ? 'Order list · ' : route.name === 'waste' ? 'Wastage · ' : route.name === 'transfers' ? 'Transfers · ' : route.name === 'minutes' ? 'Meeting minutes · ' : route.name === 'mail' ? 'Kitchen mail · ' : route.name === 'drinks' ? 'Drinks run · ' : route.name === 'todo' ? 'Chef to-do · ' : route.name === 'team' ? 'Today\'s team · ' : route.name === 'covers' ? 'Booked covers · ' : route.name === 'order-names' ? 'Names staff see · ' : route.name === 'suppliers' ? 'Supplier order · ' : route.name === 'manage' ? 'Recipes & drawings · ' : route.name === 'fn' ? 'Functions and events · ' : route.name === 'functions' ? 'Functions · ' : route.name === 'cleaning' ? 'Cleaning · ' : route.name === 'guides' ? 'Guides · ' : route.name === 'landing' ? '' : route.name === 'home' ? 'Recipes · ' : route.name === 'admin' ? 'Admin panel · ' : route.name === 'chef' ? 'Chef panel · ' : '')) + 'Leichhardt Kitchen Book';
     var prevRoute = lastRoute; lastRoute = route.name;
     if (changed && route.name === 'recipe') noteView(route.stack[route.stack.length - 1]);
     // opening the recipes checks for the head chef's recipe changes when the last check is 30 minutes old (one read)
