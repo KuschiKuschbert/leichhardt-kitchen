@@ -77,8 +77,8 @@
 /* A list must not move under a thumb: the row is one height whatever it is saying. Its words keep one width, so a
    change of state never re-wraps the count, and there is room for a count on three lines. */
 .px-every > summary { min-height: 3.25rem; padding-block: 0; }
-.px-every > summary > b { flex: 0 0 10.25rem; white-space: nowrap; }
-.px-every > summary > b > small { display: block; font: 400 .82rem/1.25 var(--body); color: var(--muted); }
+.px-every > summary > b { flex: 0 0 7.25rem; white-space: nowrap; line-height: 1.25; }
+.px-every > summary > b > small { display: block; font: 400 .82rem/1.2 var(--body); color: var(--muted); }
 .px-every > summary > span { min-width: 0; line-height: 1.15; }
 .px-every-state .px-words { display: block; min-height: 4.2em; line-height: 1.4; }   /* room for three lines */
 .px-every-never { min-height: 8.4em; }

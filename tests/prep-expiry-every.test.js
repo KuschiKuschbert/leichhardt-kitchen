@@ -26,7 +26,7 @@ async function oneRowForChefs(b) {
   for (const who of ['head', 'sam']) await page(b, busy(), { who }, async p => {
     assert.equal(await p.locator('.px-expiry').count(), 1, who + ' has one expiry row on All');
     assert.match(await loud(p), /^2 past date · 3 due today$/);
-    assert.match(await sub(p), /^All · read 14:00$/);
+    assert.match(await sub(p), /^All\s+read 14:00$/);
     assert.deepEqual(await reads(p), ['query 8'], 'one look reads each open tub once and starts no listener');
     assert.equal(await p.evaluate(sel => { const e = document.querySelector(sel), h = document.querySelector('.nb-left .nb-hd'); return !!(e.compareDocumentPosition(h) & 4); }, ROW), true, 'above the first section');
     await unfold(p);
@@ -85,7 +85,7 @@ async function threeTapsToUsedUp(b) {
     await L.waitFor(p, () => /used up/.test((document.querySelector('.px-receipt') || {}).innerText || ''));
     await clear(p);
     await p.locator(act('every-back')).click();
-    await says(p, /All · read 14:00\s+1 past date · 3 due today/);
+    await says(p, /All\s+read 14:00\s+1 past date · 3 due today/);
     assert.equal(await p.locator(ROW).evaluate(e => e.open), true, 'the list is still open');
     assert.equal(await row(p, 'Pumpkin soup').count(), 0, 'the tub just used up is off the list');
     assert.deepEqual(await reads(p), ['query 7'], 'coming back from a section is one new look');
@@ -129,15 +129,21 @@ async function backToTheSamePlace(b) {
   await page(b, many, {}, async p => {
     await unfold(p);
     await row(p, 'Soup 24').scrollIntoViewIfNeeded();
-    const before = await row(p, 'Soup 24').evaluate(e => Math.round(e.getBoundingClientRect().top));
+    // found and measured in one step: the row is repainted when the read lands, and an element held from before is gone
+    const top = () => p.evaluate(() => Math.round([...document.querySelectorAll('[data-p="px-every-tub"]')].find(e => /Soup 24/.test(e.textContent)).getBoundingClientRect().top));
+    const before = await top();
     await row(p, 'Soup 24').click();
     const sel = act('batch') + '[data-id="' + many[14].id + '"]';
     await p.locator(sel + '[aria-expanded="true"]').waitFor();
     assert.equal(await p.locator(act('used')).isVisible(), true, 'a tub after the third is not behind another tap');
+    await p.evaluate(() => { __fake.slowReads = /\/expiryBatches$/; });
     await p.locator(act('every-back')).click();
     await p.locator(ROW).waitFor();
-    const after = await row(p, 'Soup 24').evaluate(e => Math.round(e.getBoundingClientRect().top));
-    assert.ok(Math.abs(after - before) <= 2, 'Back returns to the same place (' + before + ', ' + after + ')');
+    const same = async when => { const after = await top(); assert.ok(Math.abs(after - before) <= 2, 'Back returns to the same place ' + when + ' (' + before + ', ' + after + ')'); };
+    await same('while it reads again');
+    await p.evaluate(() => { __fake.slowReads = null; __fake.arrive(); });
+    await says(p, /All\s+read 14:00/);
+    await same('after the read lands');
     assert.match(await p.evaluate(() => document.activeElement.innerText), /Soup 24/);
   });
 }
@@ -182,7 +188,7 @@ async function oddSections(b) {
       await L.waitFor(p, k => __fake.dump()[k].open === false, t.key);
       await L.waitFor(p, () => /used up/.test((document.querySelector('.px-receipt') || {}).innerText || ''));
       await p.locator(act('every-back')).click();
-      await says(p, /All · read/);
+      await says(p, /All\s+read/);
       assert.equal(await row(p, name).count(), 0, name + ' can be closed from its section');
       await L.settle(p, 500);
     }
@@ -220,7 +226,7 @@ async function holdQualityAndOld(b) {
   const hold = tub('hold', 'Pumpkin soup', 'Grill', 'Prepared coleslaw, potato or pasta salad', 0, { storage: 'vac' });
   const old = Array.from({ length: 5 }, (_, i) => tub('w' + i, 'Old soup ' + i, 'Pans', 'Soups', 12 + i));
   await page(b, [hold, ...old, ...dated()], {}, async p => {
-    assert.match(await loud(p), /^1 on hold · 7 past date · 3 due today$/, 'a tub on hold is counted, and first');
+    assert.match(await loud(p), /^1 hold · 7 past · 3 due$/, 'a tub on hold is counted, and first');
     await unfold(p);
     assert.match(await body(p), /5 tubs over a week past their date/);
     assert.equal(await row(p, 'Old soup').count() > 0 && await row(p, 'Old soup').first().isVisible(), false);
@@ -246,7 +252,7 @@ async function couldNotLoad(b) {
     await p.evaluate(() => { __fake.failReads = /\/expiryBatches$/; });
     await p.clock.fastForward(20 * 60000);
     await p.locator(act('every-check')).click();
-    await says(p, /No answer · read 14:00/);
+    await says(p, /No answer\s+read 14:00/);
     assert.match(await loud(p), /2 past date · 3 due today/);
     // refused: nothing is left on screen
     await p.evaluate(() => { __fake.failReads = null; __fake.denyReads = /\/expiryBatches$/; });
@@ -262,7 +268,7 @@ async function noSignal(b) {
     const was = await tall();
     await unfold(p);
     await p.context().setOffline(true);
-    await says(p, /No signal · read 14:00/);
+    await says(p, /No signal\s+read 14:00/);
     assert.equal(await tall(), was, 'with counts too, the closed row keeps its height');
     assert.match(await loud(p), /2 past date · 3 due today/, 'the last numbers stay, with their time');
     assert.match(await body(p), /This is from 14:00, before the signal went/);
@@ -299,7 +305,7 @@ async function staleAfterAFailedCheck(b) {
     await p.evaluate(() => { __fake.failReads = null; });
     await p.locator(act('every-check')).click();
     await says(p, /1 past date/);
-    assert.match(await sub(p), /^All · read/);
+    assert.match(await sub(p), /^All\s+read/);
   });
 }
 
@@ -333,7 +339,7 @@ async function undoOnAll(b) {
     await says(p, /1 due today/);
     await box(p, 'soupline').click();
     await L.waitFor(p, k => __fake.dump()[k].open === false, done.key);
-    await says(p, /May be old · read/);
+    await says(p, /May be old\s+read/);
     await unfold(p);
     await checkAgain(p);
     await says(p, /None due/);
@@ -428,7 +434,7 @@ async function latePage(b) {
       assert.match(await sub(p), /^May be old/);
       assert.deepEqual((await reads(p)).filter(x => /^query/.test(x)).length, 1, 'and it is not asked again by itself');
       await checkAgain(p);
-      await says(p, /All · read/);
+      await says(p, /All\s+read/);
       assert.match(await loud(p), done ? /^None due, 1 needs a label$/ : /^None due$/);
     }
   });
@@ -438,18 +444,18 @@ async function overAHundred(b) {
   const late = tub('z', 'Potato salad', 'Larder', 'Prepared coleslaw, potato or pasta salad', 0, { category: 'Prepared side or garden salads', made: day(0), useBy: day(0) });
   await page(b, upcoming(230).concat(late), {}, async p => {
     assert.match(await loud(p), /^Check each section$/, 'nothing due in the first hundred is not none due');
-    assert.match(await sub(p), /^Part only · read 14:00$/);
+    assert.match(await sub(p), /^Part only\s+read 14:00$/);
     assert.deepEqual(await reads(p), ['query 101'], 'a look never reads more than 101');
     await unfold(p);
     assert.match(await body(p), /only the oldest 100 are read here\. Tubs due today may be further down\. Check each section\./);
     assert.doesNotMatch(await body(p), /none due|coming up|read them all/i);
     await clear(p);
     await checkAgain(p);
-    await says(p, /Part only · read/);
+    await says(p, /Part only\s+read/);
     await L.settle(p, 500);
     assert.deepEqual(await reads(p), ['query 101'], 'one read, and no further pages');
   });
-  await page(b, upcoming(120).concat(dated()), {}, async p => assert.match(await loud(p), /^At least 2 past date/));
+  await page(b, upcoming(120).concat(dated()), {}, async p => assert.match(await loud(p), /^2\+ past/));
 }
 
 // over 100 open in a section: a tub on All is among the section's first 100 too, so a missing one has been closed
@@ -510,13 +516,13 @@ async function signalDropsAndReturns(b) {
     await p.context().setOffline(true);
     await says(p, /No signal/);
     await p.context().setOffline(false);
-    await says(p, /May be old · read 14:00/);
+    await says(p, /May be old\s+read 14:00/);
     await L.settle(p, 800);
     assert.doesNotMatch(await loud(p), /none due/i, 'the old None due does not come back with the signal');
     assert.match(await body(p), /This may have changed since 14:00\./);
     assert.deepEqual(await reads(p), [], 'and nothing is read until Check again');
     await checkAgain(p);
-    await says(p, /All · read/);
+    await says(p, /All\s+read/);
     assert.match(await loud(p), /^None due$/);
     assert.deepEqual(await reads(p), ['query 2']);
   });
@@ -534,7 +540,7 @@ async function ordinaryTickWaiting(b) {
     await says(p, /Waiting to send/);
     assert.doesNotMatch(await loud(p), /none due/i, 'not while a tick is unsent');
     await p.evaluate(() => { __fake.mode = 'ok'; __fake.release(); });
-    await says(p, /All · read 14:00\s+None due/);
+    await says(p, /All\s+read 14:00\s+None due/);
     assert.deepEqual((await reads(p)).filter(x => /^query/.test(x)), [], 'an ordinary tick changes no tub: nothing is read again');
   });
 }
@@ -557,7 +563,7 @@ async function ordinaryTickWhileReading(b) {
     await says(p, /Not sent/);
     assert.doesNotMatch(await loud(p), /none due/i);
     await p.evaluate(() => { __fake.mode = 'ok'; __fake.release(); });
-    await says(p, /All · read 14:00\s+1 due today/);
+    await says(p, /All\s+read 14:00\s+1 due today/);
     assert.equal((await reads(p)).filter(x => /^query/.test(x)).length, 1, 'the one read is the answer');
   });
 }
@@ -576,29 +582,73 @@ async function arrivingWithATickWaiting(b) {
     assert.doesNotMatch(await loud(p), /none due/i);
     assert.deepEqual((await reads(p)).filter(x => /^query/.test(x)), [], 'nothing is asked while it is unsent');
     await p.evaluate(() => { __fake.mode = 'ok'; __fake.release(); });
-    await says(p, /All · read 14:00\s+None due/);
+    await says(p, /All\s+read 14:00\s+None due/);
     await L.settle(p, 500);
     assert.deepEqual((await reads(p)).filter(x => /^query/.test(x)), ['query 2'], 'one look once it is sent');
   });
 }
 
-// A list must not move under a thumb: the row is one height whatever it says, in a font as wide as a kitchen tablet's
+// A list must not move under a thumb: the closed row is one height in every state and every kitchen, in a font as wide
+// as a kitchen tablet's. All the heights are gathered first, so a failure shows every state that grew.
 async function oneHeight(b) {
-  for (const [name, tubs] of [['none due', upcoming(2)], ['busy', busy()]]) for (const openIt of [false, true]) {
-    await page(b, tubs, { extra: { ...kitchen(tubs), ...benchLine } }, async p => {
-      await p.evaluate(() => document.documentElement.style.setProperty('--body', "Verdana, 'DejaVu Sans', sans-serif"));
-      if (openIt) await unfold(p);
-      const height = () => p.locator('li.px-line:has(> details.px-every)').evaluate(el => Math.round(el.getBoundingClientRect().height));
-      const held = async () => { await p.evaluate(() => { __fake.mode = 'hold'; }); await box(p, 'bench').click(); await L.settle(p, 600); };
-      const release = async () => { await p.evaluate(() => { __fake.mode = 'ok'; __fake.release(); }); await L.settle(p, 600); };
-      const seen = { before: await height() };
-      await held(); seen.unsent = await height(); await release(); seen.sent = await height();
-      await p.context().setOffline(true); await says(p, /No signal/); seen.noSignal = await height();
-      await held(); seen.noSignalTick = await height();
-      await p.context().setOffline(false); await release();
-      assert.deepEqual(Object.values(seen), Object.values(seen).map(() => seen.before), name + (openIt ? ', open' : ', closed') + ' ' + JSON.stringify(seen));
+  const seen = {};
+  const many = (tag, n, name, ago, more) => Array.from({ length: n }, (_, i) => tub(tag + String(i).padStart(3, '0'), name + ' ' + i, 'Pans', 'Soups', ago, more));
+  const old = many('w', 12, 'Old soup', 12), held = Array.from({ length: 11 }, (_, i) => tub('h' + i, 'Held salad ' + i, 'Grill', 'Prepared coleslaw, potato or pasta salad', 0, { storage: 'vac' }));
+  const unlabelled = n => Array.from({ length: n }, (_, i) => tub('n' + i, 'Rocket ' + i, 'Larder', '', 2));
+  // two digits of every kind among the oldest hundred, and more than a hundred open
+  const partMixed = [...old, ...many('p', 30, 'Pea soup', 5), ...many('d', 30, 'Leek soup', 2), ...unlabelled(12), ...held, ...many('z', 20, 'Mushroom soup', 0)];
+  const kitchens = [['none due', upcoming(2)], ['a label to finish', upcoming(2).concat(tub('new', 'Rocket', 'Larder', '', 0))],
+    ['all four kinds', [...old.slice(0, 2), ...dated(), held[0], ...unlabelled(1)]], ['mixed and partial', partMixed], ['partial with nothing found', upcoming(120)]];
+  const views = [['390', {}], ['1280', wide]];
+  const start = async (p, name) => {
+    await p.evaluate(() => document.documentElement.style.setProperty('--body', "Verdana, 'DejaVu Sans', sans-serif"));
+    return async state => { await L.settle(p, 300); seen[name + ', ' + state] = await p.evaluate(() => {
+      const s = document.querySelector('details.px-every > summary');
+      return { h: Math.round(s.getBoundingClientRect().height), says: s.innerText.replace(/\s+/g, ' ') };
+    }); };
+  };
+  const again = async p => { await unfold(p); await checkAgain(p); await unfold(p); };
+  for (const [view, size] of views) for (const [name, tubs] of kitchens) {
+    await page(b, tubs, { ...size, extra: { ...kitchen(tubs), ...benchLine } }, async p => {
+      const note = await start(p, view + ' ' + name);
+      await note('at rest');
+      await p.evaluate(() => { __fake.slowReads = /\/expiryBatches$/; });
+      await again(p); await says(p, /Checking/); await note('checking');
+      await p.evaluate(() => { __fake.slowReads = null; __fake.arrive(); });
+      await p.evaluate(() => { __fake.mode = 'hold'; });
+      await box(p, 'bench').click(); await says(p, /Not sent|Waiting to send/); await note('unsent');
+      await p.evaluate(() => { __fake.mode = 'ok'; __fake.release(); });
+      await p.context().setOffline(true); await says(p, /No signal/); await note('no signal');
+      await p.context().setOffline(false); await says(p, /May be old/); await note('may be old');
+      await p.evaluate(() => { __fake.failReads = /\/expiryBatches$/; });
+      await again(p); await says(p, /No answer/); await note('no answer');
+      await p.evaluate(() => { __fake.failReads = null; });
+      // every tub is finished somewhere else, then Check again
+      await p.evaluate(list => list.forEach(([k, d]) => __fake.write(k, { ...d, open: false, outcome: 'used', v: 2 })), tubs.map(t => [t.key, t.data]));
+      await again(p); await says(p, /None due/); await note('then none due');
     });
   }
+  // before anything has been read
+  for (const [view, size] of views) {
+    const tubs = dated();
+    for (const [state, flag, word] of [['loading', 'slowReads', /Loading/], ['could not load', 'failReads', /Could not load/], ['access required', 'denyReads', /Access required/]]) {
+      await page(b, tubs, { ...size, init: 'window.__fake = Object.assign(window.__fake || {}, { mode: "ok", writes: [], reads: [], ' + flag + ': /\\/expiryBatches$/ });' }, async p => {
+        const note = await start(p, view + ' never read');
+        await says(p, word); await note(state);
+      });
+    }
+    for (const [state, word] of [['no signal', /No signal/], ['waiting to send', /Waiting to send/]]) {
+      await page(b, tubs, { ...size, extra: { ...kitchen(tubs), ...benchLine }, init: 'window.__fake = Object.assign(window.__fake || {}, { mode: "ok", writes: [], reads: [], failReads: /\\/expiryBatches$/ });' }, async p => {
+        const note = await start(p, view + ' never read');
+        await says(p, /Could not load/);
+        if (state === 'no signal') await p.context().setOffline(true);
+        else { await p.evaluate(() => { __fake.mode = 'hold'; }); await box(p, 'bench').click(); }
+        await says(p, word); await note(state);
+      });
+    }
+  }
+  const grown = Object.entries(seen).filter(([, v]) => v.h !== 52).map(([k, v]) => k + ': ' + v.h + ' px, ' + v.says);
+  assert.deepEqual(grown, [], Object.keys(seen).length + ' states, every closed row 52 px');
 }
 
 // The row's own news repaints the row alone: the keyboard and what is on screen elsewhere are never replaced
@@ -614,7 +664,7 @@ async function onlyTheRow(b) {
     await says(p, /Checking/);
     let held = await outside();
     await p.evaluate(() => { __fake.slowReads = null; __fake.arrive(); });
-    await says(p, /All · read 14:00/);
+    await says(p, /All\s+read 14:00/);
     await stayed(held, 'a read landing replaces only the row');
     // a write sent
     await p.evaluate(() => { __fake.mode = 'hold'; });
@@ -630,7 +680,7 @@ async function onlyTheRow(b) {
     // and a keyboard on the row itself keeps its place
     await p.locator(act('every-check')).focus();
     await p.keyboard.press('Enter');
-    await says(p, /All · read 14:00/);
+    await says(p, /All\s+read 14:00/);
     await L.settle(p, 500);
     assert.equal(await p.evaluate(() => document.activeElement.getAttribute('data-p')), 'px-every-check');
   });

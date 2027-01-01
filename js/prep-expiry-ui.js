@@ -236,19 +236,22 @@
     function of(states) { return items.filter(function (r) { return states.includes(r.status.state); }); }
     var held=of(['blocked']), past=of(['overdue']), due=of(['due','quality','stock']), labels=of(['review']);
     var old=labels.filter(function (r) { return r.batch.sourceDay<today; });
-    var parts=[held.length?held.length+' on hold':'',past.length?past.length+' past date':'',due.length?due.length+' due today':'',old.length?many(old.length,'old label','old labels'):''].filter(Boolean);
+    var kinds=[[held.length,'on hold','hold'],[past.length,'past date','past'],[due.length,'due today','due'],[old.length,old.length===1?'old label':'old labels',old.length===1?'label':'labels']].filter(function (k) {return k[0];});
+    // the closed row is one height: three kinds or more, or a partial list, take the short words, and + means at least
+    var brief=all.more || kinds.length>2, parts=kinds.map(function (k) { return k[0]+(all.more?'+':'')+' '+k[brief?2:1]; });
     var waiting=!!api.unsent(), checking=all.busy, changed=all.asked!==store().device().generation;
     all.waiting=waiting;
     var never=!all.at, failed=all.failed, denied=all.denied, time=never?'':api.clock(all.at);
-    // short words: this line never wraps, so the row keeps its height
+    // short words: these lines never wrap, so the row keeps its height
     var said=waiting?'Not sent':checking?'Checking':off?'No signal':failed?'No answer':changed?'May be old':all.more?'Part only':'';
-    var sub=denied || never?'All sections':(said || 'All')+' · read '+time;
+    // the state and the time each have their own line, so the name's column stays narrow and the counts have room
+    var sub=denied || never?'All sections':esc(said || 'All')+'<br>read '+esc(time);
     // what it found stays up, with the time. With nothing found it never says none due unless the picture is whole and current
     var count=denied?'Access required':never?(waiting?'Waiting to send':checking?'Loading':off?'No signal':failed?'Could not load':'Not checked'):
-      parts.length?(all.more?'At least ':'')+parts.join(' · '):waiting?'Waiting to send':checking?'Checking':all.more?'Check each section':
+      parts.length?parts.join(' · '):waiting?'Waiting to send':checking?'Checking':all.more?'Check each section':
       off || failed || changed?'Not checked':'None due'+(labels.length?', '+many(labels.length,'needs a label','need labels'):'');
     var tone=denied || never && !checking && !waiting?' px-read-error':!never && (parts.length || all.more || said)?' px-attention':'';
-    return '<li class="px-line"><details class="px-expiry px-every'+tone+'"'+(all.open?' open':'')+'><summary data-p="px-every-fold"><b>Expiry check <small>'+esc(sub)+'</small></b><span>'+esc(count)+'</span></summary>'+
+    return '<li class="px-line"><details class="px-expiry px-every'+tone+'"'+(all.open?' open':'')+'><summary data-p="px-every-fold"><b>Expiry check <small>'+sub+'</small></b><span>'+esc(count)+'</span></summary>'+
       (all.open?everyBody():'')+'</details></li>';
 
     function everyBody() {

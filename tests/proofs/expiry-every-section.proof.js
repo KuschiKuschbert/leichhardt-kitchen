@@ -39,7 +39,7 @@ module.exports = {
     const many = Array.from({ length: 130 }, (_, i) => K.tub('a' + String(i).padStart(3, '0'), 'Mushroom soup', 'Pans', 'Soups', 1)).concat(K.dated());
     p = await open(many, phone);
     await P.step('More than 100 open tubs', p, () => tap(p, act('every-fold')));
-    await P.check('It says it is only part of the tubs and to check each section', async () => /^(Check each section|At least)/.test(await loud(p)) && p.evaluate(() => /Check each section\./.test(document.querySelector('details.px-every').innerText)));
+    await P.check('It says it is only part of the tubs and to check each section', async () => /^(Check each section|\d+\+ )/.test(await loud(p)) && p.evaluate(() => /Check each section\./.test(document.querySelector('details.px-every').innerText)));
     await p.context().close();
     p = await open(K.busy(), { ...phone, who: 'ann' });
     await P.step('A cook on Pans opens Prep: nothing has changed', p, async () => { await L.settle(p, 500); await tap(p, '.ks-b[data-v="pans"]'); await L.settle(p, 900); });
