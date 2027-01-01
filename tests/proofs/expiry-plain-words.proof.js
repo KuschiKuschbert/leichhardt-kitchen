@@ -14,7 +14,7 @@ module.exports = {
     for (const [name, width, height] of [['phone', 390, 844], ['section screen', 1920, 1080]]) {
       const p = await open(tubs(), { width, height });
       await P.step(name + ': the head chef opens Prep, All', p);
-      await P.check(name + ': the row says "ask chef", "too old", "check today" and "label to fill in"', async () => /^1 ask chef · 2 too old · 3 check today · 1 label$/.test(await words(p, 'details.px-every > summary > span')));
+      await P.check(name + ': the row says "ask chef", "too old", "check today" and "label"', async () => /^1 ask chef · 2 too old · 3 check today · 1 label$/.test(await words(p, 'details.px-every > summary > span')));
       await P.step(name + ': they open the Expiry check', p, () => tap(p, act('every-fold')));
       await P.check(name + ': tubs say "Too old", "Last day today" and "Ask the chef"', async () => { const t = await words(p, 'details.px-every'); return /Too old/.test(t) && /Last day today/.test(t) && /Ask the chef/.test(t); });
       await P.step(name + ': they tap Pumpkin soup', p, async () => { await tap(p, act('every-tub'), 'Pumpkin soup'); await L.settle(p, 900); });
@@ -23,7 +23,7 @@ module.exports = {
         await P.step(name + ': they open Details', p, async () => { await p.evaluate(() => { const e = document.querySelector('[data-p="px-details"]'); if (e) e.click(); }); await L.settle(p, 500); }, { full: true });
         await P.check(name + ': Details says "Kind of food", "How it is stored" and "Made or opened"', async () => { const t = await words(p, '.px-chart'); return /Kind of food/.test(t) && /How it is stored/.test(t) && /Made or opened/.test(t) && !/Chart category|Batch record/.test(t); });
         await P.step(name + ': they tap Thrown out', p, async () => { await tap(p, act('discard')); await L.settle(p, 600); });
-        await P.check(name + ': the sheet is "Add to Wastage" and asks for the "Amount left"', async () => { const t = await words(p, 'dialog.px-sheet'); return /Add to Wastage/.test(t) && /Amount left/.test(t) && /Weigh or count what you threw out/.test(t); });
+        await P.check(name + ': the sheet says "Log wastage" and asks for the "Amount left"', async () => { const t = await words(p, 'dialog.px-sheet'); return /Log wastage/.test(t) && /Amount left/.test(t) && /Weigh or count what you threw out/.test(t); });
       }
       await p.context().close();
     }

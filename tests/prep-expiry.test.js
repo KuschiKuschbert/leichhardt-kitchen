@@ -306,7 +306,7 @@ async function lastTubFocus(browser) {
     await L.pick(p, '[data-px-form="discard"] [name="unit"]', 'kg');
     await L.pick(p, '[data-px-form="discard"] [name="reason"]', 'expired');
     await form.locator('[type="submit"]').press('Enter');
-    await waitForSlip(p, /added to wastage/i);
+    await waitForSlip(p, /wastage logged/i);
     await L.waitFor(p, () => document.activeElement?.matches('#nbr-job0 .nb-box'));
     assert.equal(await fold(p).count(), 0);
     assert.equal((await dump(p))[items(day(0)) + 'job0'].done, false);
@@ -686,7 +686,7 @@ async function expiryHighlight(browser) {
     const dueFill = await summary.evaluate(el => getComputedStyle(el).backgroundColor);
     assert.notEqual(dueFill, 'rgba(0, 0, 0, 0)');
     await p.evaluate(key => __fake.write(key, { ...__fake.dump()[key], open: false }), a.key);
-    await summary.getByText('Nothing today', { exact: true }).waitFor();
+    await summary.getByText('Nothing to check today', { exact: true }).waitFor();
     assert.equal(await check.evaluate(el => el.classList.contains('px-attention')), false);
     assert.notEqual(await summary.evaluate(el => getComputedStyle(el).backgroundColor), dueFill);
     await p.evaluate(() => { __fake.denyListen = /\/expiryBatches$/; });

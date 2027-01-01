@@ -226,8 +226,8 @@
       (s.due && (s.state!=='due' || s.kind==='useby')?'<small>'+esc(deadline(b,s))+'</small>':'')+'</span></button>';
   }
   /* The row: how many tubs are on hold, past their date and due today, every section together, and when they were read.
-     "None due" is only said of a whole read that nothing has changed since, with nothing waiting to send. An unlabelled tub from an earlier day is counted too, as a section's own
-     check counts it; today's labels are named beside "None due", because a tub with no label has no date. */
+     "Nothing to check today" is only said of a whole read that nothing has changed since, with nothing waiting to send. An unlabelled tub from an earlier day is counted too, as a section's own
+     check counts it; today's labels are named beside "Nothing to check today", because a tub with no label has no date. */
   function every() {
     if (!whole || !all || !current()) return '';
     var today=day(), off=navigator.onLine===false, order=api.sections();
@@ -236,7 +236,7 @@
     function of(states) { return items.filter(function (r) { return states.includes(r.status.state); }); }
     var held=of(['blocked']), past=of(['overdue']), due=of(['due','quality','stock']), labels=of(['review']);
     var old=labels.filter(function (r) { return r.batch.sourceDay<today; });
-    var kinds=[[held.length,'ask chef'],[past.length,'too old'],[due.length,'check today'],[old.length,old.length===1?'label to fill in':'labels to fill in',old.length===1?'label':'labels']].filter(function (k) {return k[0];});
+    var kinds=[[held.length,'ask chef'],[past.length,'too old'],[due.length,'check today'],[old.length,old.length===1?'old label':'old labels',old.length===1?'label':'labels']].filter(function (k) {return k[0];});
     // the closed row is one height: three kinds or more, or a partial list, take the short word for labels, and + means at least
     var brief=all.more || kinds.length>2, parts=kinds.map(function (k) { return k[0]+(all.more?'+':'')+' '+(brief && k[2] || k[1]); });
     var waiting=!!api.unsent(), checking=all.busy, changed=all.asked!==store().device().generation;
@@ -274,7 +274,7 @@
       function place(g) { var i=order.indexOf(g.name); return i<0?order.length:i; }
       var list=Object.values(groups).sort(function (a,b) { return a.rank-b.rank || place(a)-place(b) || a.name.localeCompare(b.name); });
       function labelRow(g,named) {
-        // the oldest first: its section opens on that tub, with today's Confirm label button
+        // the oldest first: its section opens on that tub, with today's Fill in label button
         var waiting=g.labels.slice().sort(function (a,b) { return a.batch.tickAt-b.batch.tickAt; }), before=waiting.filter(function (r) { return r.batch.sourceDay<today; });
         var days=new Set(before.map(function (r) { return r.batch.sourceDay; }));
         return '<button type="button" class="px-batch px-go px-go-labels" data-p="px-every-tub" data-id="'+esc(waiting[0].batch.id)+'"><span>'+esc((named?g.name+': ':'')+many(waiting.length,'label','labels')+' to fill in'+
@@ -330,7 +330,7 @@
     return label+' '+short(s.due);
   }
   function prompt(batch,s) {
-    if(s.state==='blocked')return 'Do not use it yet. Ask the chef how to store it.';
+    if(s.state==='blocked')return 'Do not use it yet. It may be stored the wrong way. Ask the chef.';
     if(s.state==='overdue' && ['useby','fixed'].includes(s.kind))return 'Do not use it. Throw it out.';
     if(s.state==='review')return s.reason || 'Read the label. Fill in the food and how it is stored.';
     if(s.state==='quality')return 'Look at the food. Is it still good?';
@@ -388,7 +388,7 @@
     var quiet=list.filter(function(r){return r.status.state==='quiet';});
     var overdue=due.filter(function(r){return r.status.state==='overdue';}).length, held=due.filter(function(r){return r.status.state==='blocked';}).length;
     var count=due.length+' to check'+(held?' · '+held+' ask chef':overdue?' · '+overdue+' too old':'');
-    if(!due.length)count='Nothing today';
+    if(!due.length)count='Nothing to check today';
     var pending=rows.some(function(b){return b._expiryPending;});
     var tone = '';
     if (read === 'error' || read === 'denied') {
@@ -490,7 +490,7 @@
       var r=await store().act(b,action,payload); if(!current() || serial!==generation)return;
       if(action==='more'){
         say(b.name+(r.reused?' is already on Prep.':' added to Prep.'),{undo:r.undo,planId:r.planId,timed:true,focusPlan:true});
-      }else if(action==='discard')say('Added to Wastage: '+b.name+' · '+stamp(b)+' · '+short(r.batch.wasteDay)+'.',{waste:r.batch});
+      }else if(action==='discard')say('Wastage logged for '+b.name+' · '+stamp(b)+' · '+short(r.batch.wasteDay)+'.',{waste:r.batch});
       else if(action==='still')say(stamp(b)+' found. The dates did not change.');
       else if(action==='quality')say('Saved: '+stamp(b)+' is still good.');
       else if(action==='used')say(stamp(b)+' used up.');
@@ -717,13 +717,13 @@
       field('Reason','<select name="reason" required>'+options([['','Choose reason']].concat(w.reasons),reason)+'</select>')+'</div>';
     var record=retained || {type:'discard',key:'discard|'+day()+'|'+b.id,day:day(),at:api.time(),identity:scope,
       name:b.name,section:b.section,batch:b.id,version:b.v,batchStamp:stamp(b)};
-    var earlier=record.day!==day(), title='Add to Wastage';
+    var earlier=record.day!==day(), title='Log wastage';
     if(earlier) html+=field('What day was this tub thrown out?','<select name="disposalDay" required>'+
       options([['','Choose the day'],[record.day,short(record.day)+' · when you started'],[day(),short(day())+' · today']],'')+'</select>');
     var large='';
     modal({type:'discard',title:title,description:b.name+' · '+stamp(b)+' · '+b.section+' · '+short(record.day)+'. Weigh or count what you threw out.',
       record:record,html:html,submitText:title,
-      validate:function(v){var key=v.amount+' '+v.unit;if(+v.amount>w.big[v.unit] && large!==key){large=key;return 'Check '+key+'. If it is right, tap Add to Wastage again.';}return '';},
+      validate:function(v){var key=v.amount+' '+v.unit;if(+v.amount>w.big[v.unit] && large!==key){large=key;return 'Check '+key+'. If it is right, tap Log wastage again.';}return '';},
       save:function(v){
         if(earlier && v.disposalDay!==record.day && v.disposalDay!==day())throw new Error('Choose the day it was thrown out.');
         if(earlier && v.disposalDay===record.day)v.disposalAt=record.at;

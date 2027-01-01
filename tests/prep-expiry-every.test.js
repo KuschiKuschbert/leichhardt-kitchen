@@ -211,7 +211,7 @@ async function nothingDue(b) {
   });
   // a tub nobody labelled yesterday is not quiet: a section's own check counts it too
   await page(b, quiet.concat(tub('o1', 'Side salad', 'Larder', '', 1)), {}, async p => {
-    assert.match(await loud(p), /^1 label to fill in$/);
+    assert.match(await loud(p), /^1 old label$/);
     assert.equal(await p.locator(ROW).evaluate(e => e.classList.contains('px-attention')), true);
     await unfold(p);
     assert.match(await body(p), /3 labels to fill in, 1 from /);
@@ -598,7 +598,8 @@ async function oneHeight(b) {
   // two digits of every kind among the oldest hundred, and more than a hundred open
   const partMixed = [...old, ...many('p', 30, 'Pea soup', 5), ...many('d', 30, 'Leek soup', 2), ...unlabelled(12), ...held, ...many('z', 20, 'Mushroom soup', 0)];
   const kitchens = [['none due', upcoming(2)], ['a label to finish', upcoming(2).concat(tub('new', 'Rocket', 'Larder', '', 0))],
-    ['all four kinds', [...old.slice(0, 2), ...dated(), held[0], ...unlabelled(1)]], ['mixed and partial', partMixed], ['partial with nothing found', upcoming(120)]];
+    ['all four kinds', [...old.slice(0, 2), ...dated(), held[0], ...unlabelled(1)]], ['mixed and partial', partMixed], ['partial with nothing found', upcoming(120)],
+    ['two long kinds', [...old, ...Array.from({ length: 12 }, (_, i) => tub('o' + i, 'Slaw ' + i, 'Larder', '', 2))]]];
   const views = [['390', {}], ['1280', wide]];
   const start = async (p, name) => {
     await p.evaluate(() => document.documentElement.style.setProperty('--body', "Verdana, 'DejaVu Sans', sans-serif"));
