@@ -101,6 +101,20 @@ const { R, ok } = L.results();
     ok(!!c && /Getting today's order list/.test(c.words) && c.anim === 'none', 'reduce motion: the words name the order list and the rows do not move ' + JSON.stringify(c));
     ok(p.errors.length === 0, 'reduce motion: no page errors ' + p.errors.join(' | '));
     await p.context().close();
+    // Today's team opened while the kitchen clock has no answer (1 Jan 2027): when the clock limit passes, the page
+    // draws itself. With nobody signed in it used to stay on "Still waiting" until the person left and came back
+    const slow = 'const f = window.fetch; window.fetch = function (u, o) { return o && o.method === "HEAD" ? new Promise(() => {}) : f.apply(this, arguments); };';
+    for (const who of ['', 'sam']) {
+      const name = who ? 'a chef signed in' : 'no name signed in';
+      p = await L.open(b, '#/team', { who, wait: 100, init: slow });
+      ok(await p.evaluate(() => !window.LK_TIME.ready() && !!document.querySelector('[data-wait]')), 'Today\'s team, ' + name + ': the card waits for the clock');
+      await p.clock.runFor(11000);
+      const drawn = await L.waitFor(p, () => !document.querySelector('[data-wait]'), null, 3000).then(() => true, () => false);
+      const seen = await p.evaluate(() => ({ ready: window.LK_TIME.ready(), title: (document.querySelector('#rtitle') || {}).textContent || '', text: document.body.innerText.slice(0, 200) }));
+      ok(drawn && seen.ready, 'Today\'s team, ' + name + ': past the clock limit the page replaces the card by itself ' + JSON.stringify(seen));
+      ok(p.errors.length === 0, 'Today\'s team, ' + name + ': no page errors ' + p.errors.join(' | '));
+      await p.context().close();
+    }
   } catch (e) { console.error(e); process.exit(1); }
   await b.close();
   L.report(R);

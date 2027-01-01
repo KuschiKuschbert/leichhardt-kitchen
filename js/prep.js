@@ -14579,7 +14579,8 @@
   // back on the screen: a sheet whose pings ran out while the screen was off goes before anyone sees it
   document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible' && /^\d{4,6}$/.test(S.pin) && fb) { noteRefresh(); noteBell(); loadNotes(); noteMaybePop(); rxSync(); lpTick(); } });
   window.addEventListener('lk-clock', function () {
-    if (teamHere() && tm.day === dayNow() && (!tmPlan.day || tmPlan.epoch === accessEpoch)) { tmAwayPaint(); return; }
+    // the quiet paint only once the page is up: a loading card can only go by drawing again
+    if (teamHere() && !(S.root && S.root.querySelector('[data-wait]')) && tm.day === dayNow() && (!tmPlan.day || tmPlan.epoch === accessEpoch)) { tmAwayPaint(); return; }
     draw();
   });
   document.addEventListener('click', function (e) {
