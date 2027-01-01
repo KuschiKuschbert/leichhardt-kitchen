@@ -98,7 +98,7 @@
   const stateLabels = {
     blocked: 'Ask the chef', review: 'Check label', upcoming: 'Later', due: 'Last day today',
     overdue: 'Too old', quality: 'Is it still good?', stock: 'Find this tub',
-    quiet: 'Still good', terminal: 'Finished', future: 'Not saved yet'
+    quiet: 'Checked', terminal: 'Finished', future: 'Not saved yet'
   };
 
   function rule(category, storage) {
@@ -180,7 +180,7 @@
       kind = 'useby';
       return Object.assign(result(useBy === day ? 'due' : 'overdue'), { due:useBy, safetyDue:useBy });
     }
-    if (!made || (tickDay && made > tickDay)) return result('review', recheck, 'Fill in the day it was made or opened.');
+    if (!made || (tickDay && made > tickDay)) return result('review', recheck, 'Check the date on the tub. Fill in the day it was made or opened.');
     if (batch.tickAt != null && !tickDay ||
         ['useBy', 'bestBefore', 'checkOn', 'qualityOn', 'recheckOn'].some(k => batch[k] != null && batch[k] !== '' && !validDate(batch[k]))) {
       return result('review', recheck, 'Check the dates against the labels on the packets.');

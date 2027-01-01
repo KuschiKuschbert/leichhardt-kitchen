@@ -444,14 +444,14 @@ async function overAHundred(b) {
   const late = tub('z', 'Potato salad', 'Larder', 'Prepared coleslaw, potato or pasta salad', 0, { category: 'Prepared side or garden salads', made: day(0), useBy: day(0) });
   await page(b, upcoming(230).concat(late), {}, async p => {
     assert.match(await loud(p), /^Check each section$/, 'nothing due in the first hundred is not none due');
-    assert.match(await sub(p), /^Not all\s+at 14:00$/);
+    assert.match(await sub(p), /^Not all shown\s+at 14:00$/);
     assert.deepEqual(await reads(p), ['query 101'], 'a look never reads more than 101');
     await unfold(p);
-    assert.match(await body(p), /Only the oldest 100 are shown here\. Some tubs to check today may be missing\. Check each section\./);
+    assert.match(await body(p), /Only the oldest 100 are here\. Some tubs to check today may be missing\. Check each section\./);
     assert.doesNotMatch(await body(p), /nothing to check today|later date|next to check|read them all/i);
     await clear(p);
     await checkAgain(p);
-    await says(p, /Not all\s+at/);
+    await says(p, /Not all shown\s+at/);
     await L.settle(p, 500);
     assert.deepEqual(await reads(p), ['query 101'], 'one read, and no further pages');
   });
@@ -466,7 +466,7 @@ async function closedInABigSection(b) {
     await gone(p, soup);
     await row(p, 'Pumpkin soup').click();
     await L.waitFor(p, () => !!(document.querySelector('.px-receipt') || {}).innerText);
-    assert.match(await p.locator('.px-receipt').innerText(), /Pumpkin soup is not in the tubs shown yet\. Tap Show more tubs to find it\./, 'a partial list cannot say it was closed');
+    assert.match(await p.locator('.px-receipt').innerText(), /Not all tubs are shown\. Tap Show more tubs to find Pumpkin soup\./, 'a partial list cannot say it was closed');
     assert.equal(await p.locator(act('load')).count(), 1, 'the section has more than a hundred');
   });
 }

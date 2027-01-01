@@ -18,7 +18,7 @@ module.exports = {
       await P.step(name + ': they open the Expiry check', p, () => tap(p, act('every-fold')));
       await P.check(name + ': tubs say "Too old", "Last day today" and "Ask the chef"', async () => { const t = await words(p, 'details.px-every'); return /Too old/.test(t) && /Last day today/.test(t) && /Ask the chef/.test(t); });
       await P.step(name + ': they tap Pumpkin soup', p, async () => { await tap(p, act('every-tub'), 'Pumpkin soup'); await L.settle(p, 900); });
-      await P.check(name + ': it says to throw it out, with a "Thrown out" button', async () => { const t = await words(p, 'details.px-expiry .px-detail'); return /Do not use it\. Throw it out\./.test(t) && /Thrown out/.test(t) && !/Discarded|service/.test(t); });
+      await P.check(name + ': it says not to serve it, with a "Thrown out" button', async () => { const t = await words(p, 'details.px-expiry .px-detail'); return /Take it away\. Do not serve it\./.test(t) && /Thrown out/.test(t) && !/Discarded|service/.test(t); });
       if (width === 390) {
         await P.step(name + ': they open Details', p, async () => { await p.evaluate(() => { const e = document.querySelector('[data-p="px-details"]'); if (e) e.click(); }); await L.settle(p, 500); }, { full: true });
         await P.check(name + ': Details says "Kind of food", "How it is stored" and "Made or opened"', async () => { const t = await words(p, '.px-chart'); return /Kind of food/.test(t) && /How it is stored/.test(t) && /Made or opened/.test(t) && !/Chart category|Batch record/.test(t); });

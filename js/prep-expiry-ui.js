@@ -116,7 +116,7 @@
     if (!rows.some(function (b) {return b.id===selected;})) selected='';
     if (tub && selected) unfoldTo(selected);
     getShift(); redraw();
-    if (tub) { if (selected) api.show('[data-p="px-batch"][data-id="'+CSS.escape(selected)+'"]'); else say(tub.name+(truncated?' is not in the tubs shown yet. Tap Show more tubs to find it.':api.unsent()?' is not in '+section+' right now. A change on this phone is still waiting to send.':' is not on the '+section+' list any more.')); }
+    if (tub) { if (selected) api.show('[data-p="px-batch"][data-id="'+CSS.escape(selected)+'"]'); else say(truncated?'Not all tubs are shown. Tap Show more tubs to find '+tub.name+'.':tub.name+(api.unsent()?' is not in '+section+' right now. A change on this phone is still waiting to send.':' is not on the '+section+' list any more.')); }
   }
   // the folds a tub sits in, so the one the chef tapped is never behind another tap
   function unfoldTo(id) {
@@ -243,7 +243,7 @@
     all.waiting=waiting;
     var never=!all.at, failed=all.failed, denied=all.denied, time=never?'':api.clock(all.at);
     // short words: these lines never wrap, so the row keeps its height
-    var said=waiting?'Not sent':checking?'Checking':off?'No signal':failed?'No answer':changed?'May be old':all.more?'Not all':'';
+    var said=waiting?'Not sent':checking?'Checking':off?'No signal':failed?'No answer':changed?'May be old':all.more?'Not all shown':'';
     // the state and the time each have their own line, so the name's column stays narrow and the counts have room
     var sub=denied || never?'All sections':esc(said || 'All')+'<br>at '+esc(time);
     // what it found stays up, with the time. With nothing found it never says none due unless the picture is whole and current
@@ -261,7 +261,7 @@
       if (never) return '<div class="px-every-never">'+(waiting?p('Waiting to send your changes. '+(all.due?'Then the list loads.':'Then tap Check again.'))+(all.due?'':again('')):checking?p('Getting the list of tubs.'):
         again((off?'No signal, so the list could not load.':failed?'The list of tubs could not load.':'Something may have changed while the list loaded.')+' This does not show what to check. Try the expiry check in each section.','Try again'))+'</div>';
       var head='';
-      if (all.more) head+=p('There are more than '+all.rows.length+' tubs. Only the oldest '+all.rows.length+' are shown here. Some tubs to check today may be missing. Check each section.');
+      if (all.more) head+=p('Not all tubs are shown. Only the oldest '+all.rows.length+' are here. Some tubs to check today may be missing. Check each section.');
       var weekAgo=engine().addDays(today,-WEEK_OLD), stale=past.filter(function (r) { return r.status.due<weekAgo; });
       if (stale.length<4) stale=[];
       var groups={};
@@ -330,8 +330,8 @@
     return label+' '+short(s.due);
   }
   function prompt(batch,s) {
-    if(s.state==='blocked')return 'Do not use it yet. It may be stored the wrong way. Ask the chef.';
-    if(s.state==='overdue' && ['useby','fixed'].includes(s.kind))return 'Do not use it. Throw it out.';
+    if(s.state==='blocked')return 'Do not use it yet. Ask the chef to check how it is stored.';
+    if(s.state==='overdue' && ['useby','fixed'].includes(s.kind))return 'Take it away. Do not serve it.';
     if(s.state==='review')return s.reason || 'Read the label. Fill in the food and how it is stored.';
     if(s.state==='quality')return 'Look at the food. Is it still good?';
     if(s.recheck)return 'Find this tub and check its label.';
@@ -347,7 +347,7 @@
     if(held)controls.push('<span role="status">'+(b._expiryPending || navigator.onLine===false ? 'Not sent yet. Waiting to send.' : 'Saving. Please wait.')+'</span>');
     else {
       if(p.tick && s.recheck) controls.push(btn('still','Still here',b.id));
-      if(p.tick && s.state==='quality' && !s.qualityChecked) controls.push(btn('quality','Still good',b.id));
+      if(p.tick && s.state==='quality' && !s.qualityChecked) controls.push(btn('quality','Checked',b.id));
       if(p.tick && (s.state==='review'||s.state==='blocked' && (!b.made||!b.category||!b.storage||b.storage==='unknown')))controls.push(btn('label','Fill in label',b.id));
       if(p.tick && s.state!=='blocked')controls.push(btn('used','Used up',b.id));
       if(p.tick && p.add)controls.push(btn('discard','Thrown out',b.id));
@@ -414,7 +414,7 @@
       (due.length?batches(due.slice(0,3)):read==='ok'&&!truncated?'<p class="px-note">Nothing to check today.</p>':'')+
       (due.length>3?group('more','Show '+(due.length-3)+' more'+(due.slice(3).some(function(r){return r.status.state==='overdue';})?' · some too old':''),batches(due.slice(3))):'')+
       (later.length?group('upcoming','To check later ('+later.length+')',batches(later)):'')+
-      (quiet.length?group('stock','Still good ('+quiet.length+')',batches(quiet)):'');
+      (quiet.length?group('stock','Checked ('+quiet.length+')',batches(quiet)):'');
     return '<li class="px-line"><details class="px-expiry'+tone+'" data-section="'+esc(section)+'"'+(open?' open':'')+
       '><summary data-p="px-fold"><b>Expiry check'+(showSection?' <small>'+esc(name)+'</small>':'')+'</b><span>'+esc(count)+'</span></summary>'+contents+'</details>'+((!receipt || !receipt.planId || !api.planVisible(receipt.planId))?noticeHTML():'')+'</li>';
   }
@@ -430,7 +430,7 @@
   function addHTML(sectionName,text) {
     var matches=matching(sectionName,text);
     if(!matches.length)return '';
-    return '<fieldset class="px-repeat"><legend>Earlier tubs used up?</legend><p>Tick only the tubs that are used up.</p>'+
+    return '<fieldset class="px-repeat"><legend>Earlier tubs used up?</legend><p>Tick only the tubs used up in service, not tubs thrown out.</p>'+
       matches.map(function(r){var b=r.batch;return '<label><input type="checkbox" data-px-repeat-id="'+esc(b.id)+'"'+(checked.has(b.id)?' checked':'')+'><span>'+
         esc(b.name+' · '+stamp(b)+' · '+(b.made?'made or opened '+short(b.made):'made date not known')+' · '+(deadline(b,r.status)||statusText(r.status)))+'</span></label>';}).join('')+'</fieldset>';
   }
@@ -492,7 +492,7 @@
         say(b.name+(r.reused?' is already on Prep.':' added to Prep.'),{undo:r.undo,planId:r.planId,timed:true,focusPlan:true});
       }else if(action==='discard')say('Wastage logged for '+b.name+' · '+stamp(b)+' · '+short(r.batch.wasteDay)+'.',{waste:r.batch});
       else if(action==='still')say(stamp(b)+' found. The dates did not change.');
-      else if(action==='quality')say('Saved: '+stamp(b)+' is still good.');
+      else if(action==='quality')say(stamp(b)+' was checked.');
       else if(action==='used')say(stamp(b)+' used up.');
       else say('Label saved for '+stamp(b)+'.');
     }finally{busy.delete(id);if(current() && serial===generation)redraw();}
