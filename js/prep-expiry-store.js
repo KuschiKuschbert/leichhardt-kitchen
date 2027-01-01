@@ -12,9 +12,28 @@
   }
   const inFlight = new Set();
   const views = new Set();
-  async function holdTerminal(rows,s,write) {
-    if(!rows.length)return write();
+  /* What the chef's row on All has to know about this device: how many stock writes the server has not confirmed, and a
+     count that moves when one starts and ends. A look asked before either cannot be trusted (every() below). */
+  let generation=0, unconfirmed=0;
+  const watchers=new Set();
+  function tell() { generation++; Promise.resolve().then(()=>watchers.forEach(f=>f())); }
+  function counted(write) {
+    let p;
+    unconfirmed++;tell();
+    const done=()=>{unconfirmed--;tell();};
+    try { p=Promise.resolve(write()); } catch(e) { p=Promise.reject(e); }
+    // first in line, so the count is right by the time the caller hears the answer
+    p.then(done,done);
+    return p;
+  }
+  function write(ops,context,check) { return counted(()=>io().write(ops,context,check)); }
+  function device() { return {generation,unconfirmed}; }
+  function changes(f) { watchers.add(f);return ()=>watchers.delete(f); }
+  async function holdTerminal(rows,s,send) {
+    if(!rows.length)return send();
     for(const b of rows)validRow(b,s);
+    // the add path closes tubs through prep.js's own write, so it is counted here
+    const write=()=>counted(send);
     const entries=rows.map(batch=>({key:s.context.identity,batch}));
     entries.forEach(h=>inFlight.add(h));
     views.forEach(view=>view(s.context.identity,entries,'start'));
@@ -89,15 +108,13 @@
         if(at<0)visible.push(row);else visible[at]=row;
         pending=true;
       }
-      next({rows:visible,fresh,fromCache:!fresh,pending,truncated,upto:truncated && cursor?cursor.id:'',loadMore});
+      next({rows:visible,fresh,fromCache:!fresh,pending,truncated,loadMore});
     }
     function settle(key,entries,status) {
       if(!here() || key!==s.context.identity)return;
       const own=entries.filter(h=>sectionMatch(h.batch));
       if(!own.length)return;
       if(status==='changed'){
-        // a new tub comes with the live list's own answer
-        if(!own.some(h=>previous.some(b=>b.id===h.batch.id)))return;
         for(const h of own){
           const at=previous.findIndex(b=>b.id===h.batch.id);
           if(at>=0 && previous[at].v<=h.batch.v)previous[at]=bind(Object.assign({},h.batch),s);
@@ -130,77 +147,23 @@
     views.add(settle);
     return function(){active=false;previous=[];views.delete(settle);stop();};
   }
-  /* Every section at once, for the chef's row on All (docs/expiry-seen-options/brief.md, step 1). Never a listener: look()
-     is one server read of the open tubs, oldest tick first: 1 tub read each and at most 101, plus the rules' own lookups.
-     The page asks when a chef opens All and on Check again. more() is the next 100, on a tap only. Nothing here is kept on
-     disk, and the cache is never used. One record of each tub, whoever read it last: this list's own pages, a section's
-     live list and this phone's acknowledged saves all write to it, the newest version wins and a closed tub never comes
-     back. The last two cost no read. */
-  function every(next) {
-    const identity=scope().context.identity, closed=new Set();
-    let active=true, rows=[], cursor=null, more=false, read=0, turn=0;
-    function learn(b) {
-      if(b.open===false){close(b.id);return;}
-      if(closed.has(b.id))return;
-      const at=rows.findIndex(x=>x.id===b.id);
-      if(at<0)rows.push(b);else if(!(rows[at].v>b.v))rows[at]=b;
-    }
-    function close(id) {closed.add(id);rows=rows.filter(b=>b.id!==id);}
-    function notify() {
-      const visible=rows.slice();
-      for(const h of inFlight){
-        if(h.key!==identity)continue;
-        // A close still on its way is not a close yet: the tub stays on the list, marked, until the server has it.
-        const at=visible.findIndex(b=>b.id===h.batch.id), row=Object.assign({},h.batch,{_expiryPending:true});
-        if(at<0)visible.push(row);else visible[at]=row;
-      }
-      next({rows:visible,more,read});
-    }
-    function settle(key,entries,status) {
-      if(!active || key!==identity)return;
-      if(status==='saved')entries.forEach(h=>close(h.batch.id));
-      if(status==='changed')entries.forEach(h=>learn(Object.assign({},h.batch)));
-      notify();
-    }
-    async function page(from) {
-      const t=++turn, sn=await io().page(io().openQuery(from));
-      if(!active || t!==turn)return false;
+  /* Every section at once, for the chef's row on All (docs/expiry-seen-options/brief.md, step 1): one picture of the open
+     tubs from the server, oldest tick first, or nothing. No listener, nothing kept on disk, never the cache. 1 tub read a
+     tub and at most 101, plus the rules' own lookups. full, on a tap only: every page after the first too, as one picture.
+     The answer carries the device's count from when it was asked, for the page to compare. */
+  async function every(full) {
+    const identity=scope().context.identity, asked=generation, rows=[];
+    let cursor=null, more=false;
+    do {
+      const sn=await io().page(io().openQuery(cursor));
       if(scope().context.identity!==identity)throw error('cancelled','This Prep session changed.');
-      if(sn.metadata?.fromCache)throw error('unavailable','Reconnect to check every section.');
-      const docs=sn.docs.slice(0,100), known=new Map(rows.map(b=>[b.id,b]));
-      // A look from the top replaces the list: what it no longer has was closed.
-      if(!from){rows=[];read=0;}
-      for(const d of docs){
-        const got=Object.assign({},d.data(),{id:d.id},d.metadata?.hasPendingWrites?{_expiryPending:true}:{}), old=known.get(d.id);
-        learn(old && old.v>got.v?old:got);
-      }
-      read+=docs.length;more=sn.docs.length>100;cursor=more?docs.at(-1):null;
-      notify();
-      return true;
-    }
-    views.add(settle);
-    return {
-      look:()=>page(null),
-      more:()=>cursor?page(cursor):Promise.resolve(false),
-      // A section's own live list is newer than the last look. It overrides what it holds, and a tub it no longer has was
-      // closed. A list of more than 100 is not complete: upto is the last tub its pages reached, and one past it is not missing.
-      section(name,live,upto) {
-        const names=io().sectionNames(name), have=new Set(live.map(b=>b.id));
-        rows=rows.filter(b=>!names.includes(b.section) || have.has(b.id) || upto && b.id>upto);
-        live.filter(b=>!b._expiryPending).forEach(b=>learn(Object.assign({},b)));
-        notify();
-      },
-      drop(id) {close(id);notify();},
-      stop() {active=false;rows=[];cursor=null;views.delete(settle);}
-    };
-  }
-  // One named tub, on a tap, when its section's live list no longer has it: 1 read, to say who closed it and how.
-  async function outcome(id) {
-    const s=scope(), sn=await io().get(io().batchRef(id));
-    current(s);
-    if(sn.metadata?.fromCache)throw error('unavailable','Reconnect to check this tub.');
-    const b=sn.exists() && sn.data();
-    return b?{open:b.open!==false,outcome:b.outcome,by:b.by,at:b.at}:{open:false,outcome:'',by:'',at:0};
+      if(sn.metadata?.fromCache || sn.metadata?.hasPendingWrites || sn.docs.some(d=>d.metadata?.hasPendingWrites))
+        throw error('unavailable','Reconnect to check every section.');
+      const docs=sn.docs.slice(0,100);
+      rows.push(...docs.map(d=>Object.assign({},d.data(),{id:d.id})));
+      more=sn.docs.length>100;cursor=docs.at(-1);
+    } while(full && more);
+    return {rows,more,asked};
   }
   async function readForDraft(id,version,identity) {
     const s=scope('tick');
@@ -224,14 +187,13 @@
     const data = Object.assign(labels(facts,day), {sourceDay:day,sourceId:item.id,tickAt:patch.doneAt,
       name:item.text,section:rawSection(item),open:true,outcome:'',qualityOn:'',recheckOn:'',recheckNext:'',
       planDay:'',planId:'',wasteDay:'',moreBefore:{},v:1,lastOp:'tick',at:patch.doneAt});
-    await io().write([['upd',io().itemRef(day,item.id),Object.assign({},patch,{expiryId:id})],
+    await write([['upd',io().itemRef(day,item.id),Object.assign({},patch,{expiryId:id})],
       ['set',io().batchRef(id),data]],context || s.context,check);
     if(io().scope()?.key===s.key){
       rememberTick(id,s);
       // A queued ordinary tick can be acknowledged in the same turn. Record this paired
       // commit before the ordinary tick's receipt checks which Prep lines are still pending.
       io().recordTickAck?.(item.id,patch.doneAt);
-      publish(s,Object.assign({},data,{id}));
     }
     return id;
   }
@@ -240,16 +202,14 @@
     if (day>s.day || !io().canUntick(item) || !id || id !== sourceKey(day,item.id,item.doneAt) || patch.done)
       throw error('failed-precondition','This tub has changed. Review the tick again.');
     const ref=io().batchRef(id), ops=[];
-    // Acknowledged: the tub is closed on every list this phone holds, with no read.
-    const cancelled=()=>views.forEach(view=>view(s.context.identity,[{batch:{id,section:rawSection(item)}}],'saved'));
     const sourceOp=['upd',io().itemRef(day,item.id),Object.assign({},patch,{expiryId:''})];
     const recent=recentTicks.get(id);
     if(!check && recent?.key===s.key && io().time()-recent.at<120000){
       // A just-confirmed personal tick has a known v1. Its native Undo can queue atomically offline;
       // a newer stock action makes the revision pair fail together, never reviving a discarded tub.
       try {
-        await io().write([sourceOp,['upd',ref,change({v:1},'cancel',{open:false,outcome:'cancelled'})]],context || s.context);
-        recentTicks.delete(id);cancelled();return;
+        await write([sourceOp,['upd',ref,change({v:1},'cancel',{open:false,outcome:'cancelled'})]],context || s.context);
+        recentTicks.delete(id);return;
       } catch(e) {
         if(!['permission-denied','failed-precondition'].includes(e?.code))throw e;
         current(s,day,true);recentTicks.delete(id);
@@ -257,7 +217,7 @@
     }
     // A tracked undo needs the current stock version, including other devices' outcomes. The paired untick
     // is never sent on its own; an offline transaction leaves the original tick and stock intact for retry.
-    await io().write(ops,context || s.context,async tx=>{
+    await write(ops,context || s.context,async tx=>{
       ops.length=0;current(s,day,true);
       if(check)await check(tx);
       const sn=await tx.get(ref);
@@ -266,7 +226,6 @@
       ops.push(sourceOp);
       if(b.open)ops.push(['upd',ref,change(b,'cancel',{open:false,outcome:'cancelled'})]);
     });
-    cancelled();
   }
   function change(b,op,fields) {
     return Object.assign({v:b.v+1,lastOp:op,at:io().time()},fields);
@@ -339,7 +298,7 @@
     // W's native authenticated queue captures the exact day, paths and recorder. Revision rules reject
     // stale writes; one physical ID as the Wastage line ID prevents duplicate entries or half a discard.
     const commit=async()=>{
-      try { await io().write(ops,s.context); }
+      try { await write(ops,s.context); }
       catch (e) {
         if(!['unknown','deadline-exceeded','unavailable'].includes(e?.code) || io().scope()?.key!==s.key)throw e;
         // One exact-document read only after an uncertain acknowledgement. Never infer a save from cache,
@@ -377,7 +336,7 @@
     let result, ticket, createdJob, changed;
     // Only this deliberate tap reads two documents. Re-read inside W's transaction on a race, so two cooks
     // asking for the same food share the same unchecked job and each physical tub retains its own follow-up.
-    await io().write(ops,s.context,async tx=>{
+    await write(ops,s.context,async tx=>{
       current(s);ops.length=0;ticket=null;createdJob=null;changed=null;
       const [stock,planned]=await Promise.all([tx.get(ref),tx.get(item)]);
       const live=stock.exists()?stock.data():null, job=planned.exists()?planned.data():null;
@@ -420,7 +379,7 @@
       throw error('failed-precondition','This prep action can no longer be undone.');
     const ref=io().batchRef(u.batchId),item=io().itemRef(u.day,u.planId),ops=[];
     let changed;
-    await io().write(ops,s.context,async tx=>{
+    await write(ops,s.context,async tx=>{
       current(s);ops.length=0;
       const [stock,plan]=await Promise.all([tx.get(ref),tx.get(item)]);
       const live=stock.exists() && stock.data(), job=plan.exists() && plan.data();
@@ -439,5 +398,5 @@
     if(changed)publish(s,changed);
     undoTickets.delete(token);
   }
-  window.LK_PREP_EXPIRY_STORE=Object.freeze({watch,every,outcome,readForDraft,tick,cancelTick,usedOps,trackUsed,act,undoMore});
+  window.LK_PREP_EXPIRY_STORE=Object.freeze({watch,every,device,changes,readForDraft,tick,cancelTick,usedOps,trackUsed,act,undoMore});
 })();

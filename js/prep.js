@@ -8883,7 +8883,7 @@
   }
   /* Every section's tubs in one row on today's whole list, All (head chef, 1 Jan 2027): the head chef and sous chefs. Staff
      and leads keep the one section they are on, and the wall board stays a list of jobs. */
-  function pxEvery() { return pxActive() && canBrowse() && !S.tab && !wallOn(); }
+  function pxEvery() { return !(pxActive() && canBrowse() && !S.tab) ? false : wallOn() ? null : true; }   // null: the wall board
   function pxPaintAdd() {
     var slot = S.root && S.root.querySelector('[data-px-add]');
     if (!slot || !pxUI()) return;
@@ -23732,8 +23732,9 @@
 
   // The expiry module uses the same personal session, clock, writer and paths as the native Prep and Wastage lists.
   // Only today's open section is watched, at most 100 batches plus a sentinel. No extra listener on Home or All: the head
-  // chef and sous chefs get one server read of every open tub when they open All and on Check again (1 read a tub, 101
-  // at most; 60 tubs, 2 chefs and 6 looks a day are 720), and nobody else reads anything there.
+  // chef and sous chefs get one server read of every open tub each time they come to All (back from a section too) and
+  // on Check again (1 read a tub, 101 at most unless they tap Read them all; 60 tubs, 2 chefs and 20 looks each a day
+  // are 2,400), and nobody else reads anything there.
   window.LK_PREP_EXPIRY_IO = {
     scope: function (viewDay, trackedUndo) {
       if (!fb || !kitchenAccess() || !canW() || !me() || S.name !== 'prep') return null;

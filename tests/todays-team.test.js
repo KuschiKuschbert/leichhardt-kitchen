@@ -73,8 +73,13 @@ const countInBookFonts = async (b, who, extra, ready, want, words) => {
   }
   else {
     await p.evaluate(() => document.fonts.ready); await L.settle(p, 400);
+    // A chef's Expiry check row on All takes one line of this height (head chef, 1 January 2027, every section in one
+    // place, docs/expiry-seen-options/brief.md). The page's own lines are counted without it, and it may cost one only
+    const withIt = await linesSeen(p);
+    await p.evaluate(() => { const e = document.querySelector('details.px-every'); if (e) e.closest('li').style.display = 'none'; });
     const r = await withoutViewChoice(p), seen = await linesSeen(p);
     ok(seen === want && r.seen === want + 1, words + ', in the book\'s fonts: ' + want + ' lines, ' + (want + 1) + ' without the view choice (' + seen + ', ' + r.seen + ')');
+    ok(withIt >= want - 1, words + ': the Expiry check row costs one line at most (' + withIt + ' of ' + want + ')');
   }
   await p.context().close();
 };

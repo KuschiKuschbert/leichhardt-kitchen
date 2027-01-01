@@ -85,10 +85,10 @@ async function threeTapsToUsedUp(b) {
     await L.waitFor(p, () => /used up/.test((document.querySelector('.px-receipt') || {}).innerText || ''));
     await clear(p);
     await p.locator(act('every-back')).click();
-    await says(p, /1 past date · 3 due today/);
+    await says(p, /All · read 14:00\s+1 past date · 3 due today/);
     assert.equal(await p.locator(ROW).evaluate(e => e.open), true, 'the list is still open');
     assert.equal(await row(p, 'Pumpkin soup').count(), 0, 'the tub just used up is off the list');
-    assert.deepEqual(await reads(p), [], 'coming back reads nothing');
+    assert.deepEqual(await reads(p), ['query 7'], 'coming back from a section is one new look');
     await p.locator('[data-p="tab"][data-v="Grill"]').click();
     await L.settle(p, 300);
     await clear(p);
@@ -148,7 +148,8 @@ async function closedBySomebodyElse(b) {
     await gone(p, busy()[0]);
     assert.equal(await row(p, 'Pumpkin soup').count(), 1, 'the list does not change by itself');
     await row(p, 'Pumpkin soup').click();
-    await L.waitFor(p, () => /Pumpkin soup was already used up \(Bo, \d\d:\d\d\)/.test((document.querySelector('.px-receipt') || {}).innerText || ''));
+    await L.waitFor(p, () => /Pumpkin soup is not open in Pans any more\./.test((document.querySelector('.px-receipt') || {}).innerText || ''));
+    assert.deepEqual((await reads(p)).filter(x => /^get/.test(x)), [], 'no read of the one tub');
     await p.locator(act('every-back')).click();
     await says(p, /1 past date · 3 due today/);
     assert.equal(await row(p, 'Pumpkin soup').count(), 0);
@@ -181,7 +182,7 @@ async function oddSections(b) {
       await L.waitFor(p, k => __fake.dump()[k].open === false, t.key);
       await L.waitFor(p, () => /used up/.test((document.querySelector('.px-receipt') || {}).innerText || ''));
       await p.locator(act('every-back')).click();
-      await p.locator(ROW).waitFor();
+      await says(p, /All · read/);
       assert.equal(await row(p, name).count(), 0, name + ' can be closed from its section');
       await L.settle(p, 500);
     }
@@ -272,31 +273,29 @@ async function noSignal(b) {
   });
   await page(b, [tub('up', 'Mushroom soup', 'Pans', 'Soups', 0)], {}, async p => {
     assert.match(await loud(p), /^None due$/);
+    const tall = () => p.locator(ROW + ' > summary').evaluate(e => Math.round(e.getBoundingClientRect().height));
+    const was = await tall();
     await p.context().setOffline(true);
-    await says(p, /Not checked since 14:00/);
+    await says(p, /read 14:00\s+Not checked/);
+    assert.equal(await tall(), was, 'the closed row keeps its height, so the prep lines under it do not move');
     assert.doesNotMatch(await p.locator(ROW).innerText(), /none due/i, 'an earlier read never says none due');
   });
 }
 
 const upcoming = n => Array.from({ length: n }, (_, i) => tub('a' + String(i).padStart(3, '0'), 'Mushroom soup', 'Pans', 'Soups', 1));
 
-// the review of 54661c94: each of these said something the fridges did not
+// the first review, of 54661c94: each of these said something the fridges did not
 async function staleAfterAFailedCheck(b) {
-  const tubs = upcoming(101);
+  const tubs = upcoming(5);
   await page(b, tubs, {}, async p => {
     await unfold(p);
-    await p.evaluate(() => { __fake.failReads = /\/expiryBatches$/; });
+    await p.evaluate(([k, d]) => { __fake.failReads = /\/expiryBatches$/; __fake.write(k, d); }, [tubs[0].key, { ...tubs[0].data, made: day(-9), v: 2 }]);
     await p.locator(act('every-check')).click();
     await says(p, /Could not check/);
-    // another device finds the first tub was made long ago, then only the next page is read
-    await p.evaluate(([k, d]) => { __fake.failReads = null; __fake.write(k, d); }, [tubs[0].key, { ...tubs[0].data, made: day(-9), v: 2 }]);
-    await p.locator(act('every-more')).click();
-    await L.waitFor(p, () => !document.querySelector('[data-p="px-every-more"]') && !/Reading more/.test(document.querySelector('details.px-every').innerText));
-    assert.doesNotMatch(await loud(p), /none due/i, 'the first hundred are still the old ones');
-    assert.match(await sub(p), /^Could not check · read 14:00$/);
+    assert.match(await loud(p), /^Not checked$/, 'a failed check never says none due');
+    await p.evaluate(() => { __fake.failReads = null; });
     await p.locator(act('every-check')).click();
-    await says(p, /Not all read|At least/);
-    assert.match(await loud(p), /1 past date/);
+    await says(p, /1 past date/);
     assert.match(await sub(p), /^All · read/);
   });
 }
@@ -318,83 +317,162 @@ async function whatTheSectionShowsReachesAll(b) {
   });
 }
 
+const pumpkinLine = (id, more) => ({ [key('days', day(0), 'items', id)]: { text: 'Pumpkin soup', station: 'Pans', qty: '1 tub', recipe: '', addedBy: 'Bo', addedById: 'bo', addedAt: L.NOW - 9000000, done: false, deleted: false, ...more } });
+const box = (p, id) => p.locator('[data-p="tick"][data-id="' + id + '"]:visible').first();
+const wide = { width: 1280, height: 900 };
+const lineDone = (p, id, done) => L.waitFor(p, ([k, d]) => __fake.dump()[k].done === d, [key('days', day(0), 'items', id), done]);
+const checkAgain = p => p.locator(act('every-check')).click();
+
 async function undoOnAll(b) {
-  const line = (id, more) => ({ [key('days', day(0), 'items', id)]: { text: 'Pumpkin soup', station: 'Pans', qty: '1 tub', recipe: '', addedBy: 'Bo', addedById: 'bo', addedAt: L.NOW - 9000000, done: false, deleted: false, ...more } });
   const done = tub('soupline', 'Pumpkin soup', 'Pans', 'Soups', 0, { useBy: day(0), by: 'head' });
   const ticked = { done: true, doneAt: done.data.tickAt, doneBy: 'Alex', doneById: 'head', preparedBy: 'Alex', preparedById: 'head', preparedAt: done.data.tickAt, expiryId: done.id };
-  const box = (p, id) => p.locator('[data-p="tick"][data-id="' + id + '"]:visible').first();
-  const wide = { width: 1280, height: 900 };
-  // an older tick, undone: the book reads the tub before it closes it
-  await page(b, [done], { ...wide, extra: { ...kitchen([done]), ...line('soupline', ticked) } }, async p => {
+  await page(b, [done], { ...wide, extra: { ...kitchen([done]), ...pumpkinLine('soupline', ticked) } }, async p => {
     await says(p, /1 due today/);
     await box(p, 'soupline').click();
     await L.waitFor(p, k => __fake.dump()[k].open === false, done.key);
+    await says(p, /Changed · read/);
+    await unfold(p);
+    await checkAgain(p);
     await says(p, /None due/);
     assert.doesNotMatch(await loud(p), /label/);
   });
-  // a tick made on All reaches the row, and its Undo takes it off again, neither with a read
-  await page(b, [], { ...wide, extra: { ...kitchen([]), ...line('fresh') } }, async p => {
+  // a tick made on All: the row says it changed, never none due, and reads nothing until asked
+  await page(b, [], { ...wide, extra: { ...kitchen([]), ...pumpkinLine('fresh') } }, async p => {
     await says(p, /None due/);
+    await unfold(p);
     await clear(p);
     await box(p, 'fresh').click();
+    await says(p, /read 14:00\s+Not checked/);
+    assert.deepEqual((await reads(p)).filter(x => /query/.test(x)), [], 'a tick reads nothing');
+    await checkAgain(p);
     await says(p, /None due, 1 needs a label/);
     await box(p, 'fresh').click();
-    await L.waitFor(p, () => document.querySelector('details.px-every > summary > span').innerText === 'None due');
-    assert.deepEqual((await reads(p)).filter(x => /query/.test(x)), []);
+    await says(p, /read 14:00\s+Not checked/);
   });
 }
 
-async function aTubPastTheFirstHundred(b) {
-  // made today, so it is last in the book's order, behind 210 older ones
-  const late = tub('z', 'Potato salad', 'Pans', 'Prepared coleslaw, potato or pasta salad', 0, { category: 'Prepared side or garden salads', made: day(0), useBy: day(0) });
-  const first = tub('early', 'Pumpkin soup', 'Pans', 'Soups', 3);
-  await page(b, upcoming(210).concat(first, late), {}, async p => {
+// the second review, of f4de3e05
+async function refusedUndo(b) {
+  await page(b, [dated()[0]], { ...wide, extra: { ...kitchen([dated()[0]]), ...pumpkinLine('fresh') } }, async p => {
     await unfold(p);
-    for (const n of ['200', '']) {
-      await p.locator(act('every-more')).click();
-      if (n) await L.waitFor(p, () => /oldest 200/.test(document.querySelector('details.px-every').innerText));
-    }
-    await says(p, /1 past date · 1 due today/);
-    // the section's first hundred say nothing about the tubs past them
-    await row(p, 'Pumpkin soup').click();
-    await p.locator(act('used')).waitFor();
-    await p.locator(act('every-back')).click();
-    await says(p, /1 past date · 1 due today/);
+    await box(p, 'fresh').click();
+    await lineDone(p, 'fresh', true);
+    await checkAgain(p);
+    await L.waitFor(p, () => /1 label to finish/.test(document.querySelector('details.px-every').innerText));
+    // no signal for the Undo: it waits on this device, and reads show it as if it had happened
+    await p.evaluate(() => { __fake.mode = 'hold'; });
+    await box(p, 'fresh').click();
+    await lineDone(p, 'fresh', false);
+    // reads answer again. The book tries a refused Undo once more, as a checked save: the server refuses that too
+    await p.evaluate(() => { __fake.mode = 'ok'; __fake.deny = /\/items\/fresh$|\/expiryBatches\//; });
+    await says(p, /Waiting to send/);
+    assert.doesNotMatch(await loud(p), /none due/i);
+    await p.locator('.px-go-labels').click();
+    await L.settle(p, 900);
     await clear(p);
-    await row(p, 'Potato salad').click();
-    await p.locator(act('batch') + '[data-id="' + late.id + '"][aria-expanded="true"]').waitFor();
-    assert.equal(await p.locator(act('used')).isVisible(), true);
-    assert.deepEqual(await reads(p), ['listen 101', 'query 101', 'query 12'], 'the one tap reads on until the tub is here');
-    await p.locator(act('used')).click();
-    await L.waitFor(p, k => __fake.dump()[k].open === false, late.key);
+    await p.locator('[data-p="tab"][data-v=""]').first().click();
+    await says(p, /Waiting to send/);
+    await L.settle(p, 500);
+    assert.deepEqual((await reads(p)).filter(x => /^query/.test(x)), [], 'nothing is read while it waits');
+    assert.doesNotMatch(await loud(p), /none due/i);
+    // then the server refuses it: the tick and its tub are still there
+    await p.evaluate(() => __fake.failHeld('permission-denied'));
+    await lineDone(p, 'fresh', true);
+    await p.locator('[data-p="tab"][data-v=""]').first().click();
+    await p.locator(ROW).waitFor();
+    if (await p.locator(act('every-check')).count()) await checkAgain(p);
+    await L.waitFor(p, () => /1 label to finish/.test(document.querySelector('details.px-every').innerText));
+  });
+}
+
+async function refusedStillHere(b) {
+  const here = tub('tub0', 'Pumpkin soup', 'Pans', 'Soups', 0, { recheckOn: day(0) });
+  await page(b, [here], {}, async p => {
+    await says(p, /1 due today/);
+    await unfold(p);
+    await row(p, 'Pumpkin soup').click();
+    await p.evaluate(() => { __fake.mode = 'hold'; });
+    await p.locator(act('still')).click();
+    await p.evaluate(() => { __fake.mode = 'ok'; });
     await p.locator(act('every-back')).click();
-    await L.waitFor(p, () => !/due today/.test(document.querySelector('details.px-every > summary').innerText));
-    assert.match(await loud(p), /^1 past date$/);
+    await p.locator(ROW).waitFor();
+    assert.doesNotMatch(await loud(p), /none due/i, 'not while it is waiting to send');
+    if (await p.locator(act('every-check')).count()) { await checkAgain(p); await L.settle(p, 500); }
+    await p.evaluate(() => __fake.failHeld('permission-denied'));
+    await L.settle(p, 500);
+    if (await p.locator(act('every-check')).count()) await checkAgain(p);
+    await L.settle(p, 500);
+    assert.match(await loud(p), /^1 due today$/, 'the recheck is still due');
+  });
+}
+
+async function latePage(b) {
+  await page(b, upcoming(2), { ...wide, extra: { ...kitchen(upcoming(2)), ...pumpkinLine('fresh') } }, async p => {
+    await says(p, /None due/);
+    await unfold(p);
+    for (const done of [true, false]) {
+      await p.evaluate(() => { __fake.slowReads = /\/expiryBatches$/; });
+      await clear(p);
+      await checkAgain(p);
+      await says(p, /Checking/);
+      // a second tap while it is reading asks nothing more
+      if (await p.locator(act('every-check')).count()) await checkAgain(p);
+      await box(p, 'fresh').click();
+      await lineDone(p, 'fresh', done);
+      await p.evaluate(() => __fake.arrive());
+      await L.settle(p, 500);
+      assert.match(await loud(p), /^Not checked$/, 'an answer from before the ' + (done ? 'tick' : 'Undo') + ' is dropped');
+      assert.match(await sub(p), /^Changed/);
+      assert.deepEqual((await reads(p)).filter(x => /^query/.test(x)).length, 1, 'and it is not asked again by itself');
+      await checkAgain(p);
+      await says(p, /All · read/);
+      assert.match(await loud(p), done ? /^None due, 1 needs a label$/ : /^None due$/);
+    }
   });
 }
 
 async function overAHundred(b) {
-  const later = n => Array.from({ length: n }, (_, i) => tub('a' + String(i).padStart(3, '0'), 'Mushroom soup', 'Pans', 'Soups', 1));
+  const later = n => upcoming(n);
   const late = tub('z', 'Potato salad', 'Larder', 'Prepared coleslaw, potato or pasta salad', 0, { category: 'Prepared side or garden salads', made: day(0), useBy: day(0) });
   await page(b, later(230).concat(late), {}, async p => {
     assert.match(await loud(p), /^Not all read$/, 'nothing due in the first hundred is not none due');
     assert.deepEqual(await reads(p), ['query 101'], 'a look never reads more than 101');
     await unfold(p);
-    assert.match(await body(p), /Only the oldest 100 tubs are read so far/);
+    assert.match(await body(p), /Only the oldest 100 tubs are read/);
     assert.doesNotMatch(await body(p), /none due|coming up/i);
-    await p.locator(act('every-more')).click();
-    await L.waitFor(p, () => /oldest 200/.test(document.querySelector('details.px-every').innerText));
-    assert.match(await loud(p), /^Not all read$/);
+    await clear(p);
     await p.evaluate(() => { __fake.failReads = /\/expiryBatches$/; });
-    await p.locator(act('every-more')).click();
-    await L.waitFor(p, () => /The next ones could not be read/.test(document.querySelector('details.px-every').innerText));
+    await p.locator(act('every-all')).click();
+    await says(p, /Could not check/);
+    assert.doesNotMatch(await loud(p), /none due/i);
     await p.evaluate(() => { __fake.failReads = null; });
-    await p.locator(act('every-more')).click();
+    await p.locator(act('every-all')).click();
     await says(p, /1 due today/);
-    assert.equal(await p.locator(act('every-more')).count(), 0);
-    assert.deepEqual(await reads(p), ['query 101', 'query 101', 'query 31'], 'the rest is read on a tap, a hundred at a time');
+    assert.equal(await p.locator(act('every-all')).count(), 0);
+    assert.deepEqual(await reads(p), ['query 101', 'query 101', 'query 31'], 'every tub, from the top, on a tap');
   });
   await page(b, later(120).concat(dated()), {}, async p => assert.match(await loud(p), /^At least 2 past date/));
+}
+
+// past its section's first 100: the choice is kept, and the section's own Load more opens it. Nothing pages by itself
+async function aTubPastTheFirstHundred(b) {
+  const late = tub('z', 'Potato salad', 'Pans', 'Prepared coleslaw, potato or pasta salad', 0, { category: 'Prepared side or garden salads', made: day(0), useBy: day(0) });
+  await page(b, upcoming(210).concat(late), {}, async p => {
+    await unfold(p);
+    await p.locator(act('every-all')).click();
+    await says(p, /1 due today/);
+    await clear(p);
+    await row(p, 'Potato salad').click();
+    await L.waitFor(p, () => /Potato salad is further down this list/.test((document.querySelector('.px-receipt') || {}).innerText || ''));
+    await L.settle(p, 500);
+    assert.deepEqual(await reads(p), ['listen 101'], 'no page is read by itself');
+    await p.locator(act('load')).click();
+    await L.settle(p, 500);
+    await p.locator(act('load')).click();
+    await p.locator(act('batch') + '[data-id="' + late.id + '"][aria-expanded="true"]').waitFor();
+    assert.equal(await p.locator(act('used')).isVisible(), true);
+    assert.deepEqual(await reads(p), ['listen 101', 'query 101', 'query 11']);
+  });
 }
 
 async function addSheetAndLeaving(b) {
@@ -464,7 +542,7 @@ async function fitsEveryScreen(b) {
   const browser = await L.start();
   try {
     for (const test of [oneRowForChefs, staffAndLeadsAsBefore, threeTapsToUsedUp, doubleTap, backToTheSamePlace, closedBySomebodyElse, oddSections, nothingDue, holdQualityAndOld,
-      couldNotLoad, noSignal, overAHundred, addSheetAndLeaving, pastMidnight, wordsStayWords, staleAfterAFailedCheck, whatTheSectionShowsReachesAll, undoOnAll, aTubPastTheFirstHundred, lockedAway, fitsEveryScreen]) {
+      couldNotLoad, noSignal, overAHundred, addSheetAndLeaving, pastMidnight, wordsStayWords, staleAfterAFailedCheck, whatTheSectionShowsReachesAll, undoOnAll, aTubPastTheFirstHundred, refusedUndo, refusedStillHere, latePage, lockedAway, fitsEveryScreen]) {
       if (process.env.ONLY && !process.env.ONLY.split(',').includes(test.name)) continue;
       try { await test(browser); console.log('PASS ' + test.name); }
       catch (e) { if (!process.env.ALL) throw Object.assign(e, { message: test.name + ': ' + e.message }); process.exitCode = 1; console.log('FAIL ' + test.name + ': ' + e.message.split('\n').slice(0, 12).join('\n')); }

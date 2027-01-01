@@ -336,7 +336,7 @@ async function reportData(p) {
     await q.context().close();
   }
   // the expiry check for every section (1 Jan 2027, docs/expiry-seen-options/brief.md): the head chef's Prep, All reads
-  // every open tub once on arriving (12 here) and again only on Check again; no listener, and nothing for an hour of
+  // every open tub once on each arrival (12 here, back from a section too) and on Check again; no listener, and nothing for an hour of
   // minute ticks and redraws. Past a hundred tubs a look stops at 101 tub reads
   // (the rules' lookups are counted by the budgets above, not here). A cook's All reads only their own section, as before
   {
@@ -350,6 +350,9 @@ async function reportData(p) {
     await q.evaluate(() => { document.querySelector('details.px-every').querySelector('[data-p="px-every-fold"]').click(); });
     await q.locator('[data-p="px-every-check"]').click(); await L.settle(q, 800);
     ok(await px(q) === 'query 12, query 12', 'expiry check, every section: Check again reads them once more (' + await px(q) + ')');
+    await q.locator('[data-p="tab"][data-v="Larder"]').first().click(); await L.settle(q, 800);
+    await q.locator('[data-p="tab"][data-v=""]').first().click(); await L.settle(q, 800);
+    ok(/^query 12, query 12, listen \d+, query 12$/.test(await px(q)), 'expiry check, every section: a section is its own list, and coming back is one more look (' + await px(q) + ')');
     ok(q.errors.length === 0, 'expiry check, every section: no page errors ' + q.errors.join(' | '));
     await q.context().close();
     q = await go(140, 'head');
