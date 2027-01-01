@@ -170,12 +170,24 @@
     if (all) clearTimeout(all.timer);
     all=null; whole=false; from=null; want=null;
   }
+  // The row's own news (a read landing or failing, a write sent) repaints the row alone. Nothing else on the page is
+  // replaced, so the keyboard and typed words elsewhere stay where they are.
+  function repaint() {
+    var old=document.querySelector('details.px-every'), holder=document.createElement('template');
+    if (!old) { redraw(); return; }
+    holder.innerHTML=every();
+    var next=holder.content.querySelector('details.px-every');
+    if (!next) return;
+    var a=document.activeElement, mine=old.contains(a) && a.getAttribute('data-p'), id=mine && a.getAttribute('data-id');
+    old.replaceWith(next);
+    if (mine) api.restoreFocus(mine,id);
+  }
   // everything is sent: a row drawn as waiting is drawn again, and a look that was owed is asked.
   // A cooling write is still held when lk-sent fires, so its own event is heard too.
   function sent() {
     if (!all || !whole || !current() || !(all.waiting || all.due)) return;
     if (all.due && !all.busy && !api.unsent()) look();
-    redraw();
+    repaint();
   }
   window.addEventListener('lk-sent', sent);
   window.addEventListener('lk-cooling', sent);
@@ -185,7 +197,7 @@
     var mine=all, n=++mine.turn;
     clearTimeout(mine.timer);
     function latest() { return mine===all && n===mine.turn && current(); }
-    function failed() { clearTimeout(mine.timer); mine.busy=false; mine.due=false; mine.failed=true; if (whole) redraw(); }
+    function failed() { clearTimeout(mine.timer); mine.busy=false; mine.due=false; mine.failed=true; if (whole) repaint(); }
     mine.due=true; mine.busy=false;
     if (api.unsent()) return;
     if (navigator.onLine===false) { mine.due=false; mine.failed=true; return; }
@@ -197,9 +209,9 @@
       // a tub was written here or the signal dropped while it was read: the answer is dropped, and nothing more is asked
       // until Check again or the next arrival. Anything else still unsent changes no tub: the answer is kept, and the
       // row says Waiting to send until it is sent
-      if (got.asked!==store().device().generation) { mine.due=false; mine.failed=false; if (whole) redraw(); return; }
+      if (got.asked!==store().device().generation) { mine.due=false; mine.failed=false; if (whole) repaint(); return; }
       mine.rows=got.rows; mine.more=got.more; mine.asked=got.asked; mine.at=api.time(); mine.due=false; mine.failed=false; mine.denied=false;
-      if (whole) redraw();
+      if (whole) repaint();
     }).catch(function (error) {
       if (!latest()) return;
       if (error && ['permission-denied','unauthenticated'].includes(error.code)) { mine.rows=[]; mine.more=false; mine.at=0; mine.denied=true; }

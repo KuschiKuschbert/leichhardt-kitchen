@@ -601,6 +601,41 @@ async function oneHeight(b) {
   }
 }
 
+// The row's own news repaints the row alone: the keyboard and what is on screen elsewhere are never replaced
+async function onlyTheRow(b) {
+  await page(b, upcoming(2), { ...wide, extra: { ...kitchen(upcoming(2)), ...benchLine } }, async p => {
+    await says(p, /None due/);
+    await unfold(p);
+    const outside = async () => { await box(p, 'bench').focus(); return box(p, 'bench').elementHandle(); };
+    const stayed = (h, why) => h.evaluate(el => el.isConnected && document.activeElement === el).then(same => assert.ok(same, why));
+    // a read landing
+    await p.evaluate(() => { __fake.slowReads = /\/expiryBatches$/; });
+    await checkAgain(p);
+    await says(p, /Checking/);
+    let held = await outside();
+    await p.evaluate(() => { __fake.slowReads = null; __fake.arrive(); });
+    await says(p, /All · read 14:00/);
+    await stayed(held, 'a read landing replaces only the row');
+    // a write sent
+    await p.evaluate(() => { __fake.mode = 'hold'; });
+    await box(p, 'bench').click();
+    await lineDone(p, 'bench', true);
+    await says(p, /Waiting to send/);
+    held = await outside();
+    // the row's own event, fired alone: the real release also brings the list's own answer, which draws the page
+    await p.evaluate(() => { window.dispatchEvent(new Event('lk-sent')); });
+    await stayed(held, 'the added write being sent replaces only the row');
+    await p.evaluate(() => { __fake.mode = 'ok'; __fake.release(); });
+    await says(p, /None due/);
+    // and a keyboard on the row itself keeps its place
+    await p.locator(act('every-check')).focus();
+    await p.keyboard.press('Enter');
+    await says(p, /All · read 14:00/);
+    await L.settle(p, 500);
+    assert.equal(await p.evaluate(() => document.activeElement.getAttribute('data-p')), 'px-every-check');
+  });
+}
+
 async function addSheetAndLeaving(b) {
   for (const width of [390, 1280]) await page(b, busy(), { width, height: 900 }, async p => {
     await unfold(p);
@@ -668,7 +703,7 @@ async function fitsEveryScreen(b) {
   const browser = await L.start();
   try {
     for (const test of [oneRowForChefs, staffAndLeadsAsBefore, threeTapsToUsedUp, doubleTap, backToTheSamePlace, closedBySomebodyElse, oddSections, nothingDue, holdQualityAndOld,
-      couldNotLoad, noSignal, overAHundred, addSheetAndLeaving, pastMidnight, wordsStayWords, staleAfterAFailedCheck, whatTheSectionShowsReachesAll, undoOnAll, closedInABigSection, pushedPastAHundred, checkAgainWhileCoolingWaits, signalDropsAndReturns, ordinaryTickWaiting, ordinaryTickWhileReading, oneHeight, arrivingWithATickWaiting, refusedUndo, refusedStillHere, latePage, lockedAway, fitsEveryScreen]) {
+      couldNotLoad, noSignal, overAHundred, addSheetAndLeaving, pastMidnight, wordsStayWords, staleAfterAFailedCheck, whatTheSectionShowsReachesAll, undoOnAll, closedInABigSection, pushedPastAHundred, checkAgainWhileCoolingWaits, signalDropsAndReturns, ordinaryTickWaiting, ordinaryTickWhileReading, oneHeight, onlyTheRow, arrivingWithATickWaiting, refusedUndo, refusedStillHere, latePage, lockedAway, fitsEveryScreen]) {
       if (process.env.ONLY && !process.env.ONLY.split(',').includes(test.name)) continue;
       try { await test(browser); console.log('PASS ' + test.name); }
       catch (e) { if (!process.env.ALL) throw Object.assign(e, { message: test.name + ': ' + e.message }); process.exitCode = 1; console.log('FAIL ' + test.name + ': ' + e.message.split('\n').slice(0, 12).join('\n')); }
