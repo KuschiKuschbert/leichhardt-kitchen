@@ -45,34 +45,34 @@
   function error(code, message) { return Object.assign(new Error(message), {code}); }
   function scope(capability,viewDay,trackedUndo) {
     const s = io() && io().scope(viewDay,trackedUndo);
-    if (!s || capability && !s[capability]) throw error('permission-denied', 'Unlock today’s Prep with the required permission.');
+    if (!s || capability && !s[capability]) throw error('permission-denied', 'Unlock Prep with your PIN, or ask the chef.');
     return s;
   }
   function current(s,viewDay,trackedUndo) {
-    if (scope(null,viewDay,trackedUndo).key !== s.key) throw error('cancelled', 'This Prep session changed. Open the item again.');
+    if (scope(null,viewDay,trackedUndo).key !== s.key) throw error('cancelled', 'Prep changed. Open it again.');
   }
   function sourceKey(day, id, stamp) { return day + '~' + id + '~' + stamp; }
   function normal(text) { return String(text || '').trim().replace(/\s+/g, ' ').toLowerCase(); }
   function rawSection(item) { return item.station || 'General'; }
   function bind(batch, s) { snapshots.set(batch,{key:s.key,identity:s.context.identity}); return batch; }
   function validRow(b,s,retainDisposal) {
-    if (b && [...inFlight].some(h=>h.key===s.context.identity && h.batch.id===b.id))throw error('failed-precondition','This batch already has a stock outcome waiting to send.');
+    if (b && [...inFlight].some(h=>h.key===s.context.identity && h.batch.id===b.id))throw error('failed-precondition','This tub is already used or thrown out. It is waiting to send.');
     const owner=b && snapshots.get(b);
     if (!owner || (owner.key!==s.key && !(retainDisposal && owner.identity===s.context.identity)) || !Number.isSafeInteger(b.v) || b.v < 1 ||
-      b.id !== sourceKey(b.sourceDay, b.sourceId, b.tickAt)) throw error('failed-precondition', 'Refresh the section and choose the tub again.');
+      b.id !== sourceKey(b.sourceDay, b.sourceId, b.tickAt)) throw error('failed-precondition', 'Open the section again and choose the tub.');
   }
   function labels(raw, day) {
     const data = {}, fields = raw || {};
     data.category = fields.category || '';
-    if (data.category && !chart().categories.includes(data.category)) throw error('invalid-argument', 'Choose a category from the acceptance chart.');
+    if (data.category && !chart().categories.includes(data.category)) throw error('invalid-argument', 'Choose a kind of food from the list.');
     data.storage = fields.storage || 'unknown';
-    if (!['unknown','fridge','vac','freezer'].includes(data.storage)) throw error('invalid-argument', 'Choose the actual storage.');
+    if (!['unknown','fridge','vac','freezer'].includes(data.storage)) throw error('invalid-argument', 'Choose how it is stored.');
     for (const key of ['made','useBy','bestBefore','checkOn']) {
       data[key] = fields[key] || '';
-      if (data[key] && !chart().validDate(data[key])) throw error('invalid-argument', 'Check the date entered for this batch.');
+      if (data[key] && !chart().validDate(data[key])) throw error('invalid-argument', 'Check the date you typed.');
     }
-    if (data.made && data.made > day) throw error('invalid-argument', 'The actual prep or opening date cannot be later than the original prep tick.');
-    if(data.made && data.checkOn && data.checkOn<data.made)throw error('invalid-argument','The quality check date must be on or after the prep date.');
+    if (data.made && data.made > day) throw error('invalid-argument', 'The day it was made or opened cannot be after the day it was ticked.');
+    if(data.made && data.checkOn && data.checkOn<data.made)throw error('invalid-argument','The day to look at it cannot be before it was made.');
     return data;
   }
   function watch(section, next, fail) {
@@ -121,7 +121,7 @@
         // Only a user's Load more tap reads another 100 active batches and one sentinel. No listener per page.
         const sn=await io().page(io().query(section,cursor));
         if(!here() || v!==version)return;
-        if(sn.metadata?.fromCache || sn.metadata?.hasPendingWrites)throw error('unavailable','Reconnect to load more batches.');
+        if(sn.metadata?.fromCache || sn.metadata?.hasPendingWrites)throw error('unavailable','Get signal to show more tubs.');
         append(sn.docs);notify(false);
       } finally { if(v===version)busy=false; }
     }
@@ -144,29 +144,29 @@
   async function every() {
     const identity=scope().context.identity, asked=generation;
     const sn=await io().page(io().openQuery());
-    if(scope().context.identity!==identity)throw error('cancelled','This Prep session changed.');
+    if(scope().context.identity!==identity)throw error('cancelled','Prep changed. Open it again.');
     if(sn.metadata?.fromCache || sn.metadata?.hasPendingWrites || sn.docs.some(d=>d.metadata?.hasPendingWrites))
-      throw error('unavailable','Reconnect to check every section.');
+      throw error('unavailable','Get signal to check every section.');
     return {rows:sn.docs.slice(0,100).map(d=>Object.assign({},d.data(),{id:d.id})),more:sn.docs.length>100,asked};
   }
   async function readForDraft(id,version,identity) {
     const s=scope('tick');
-    if(s.context.identity!==identity)throw error('cancelled','Unlock with the original recorder’s PIN.');
+    if(s.context.identity!==identity)throw error('cancelled','Use the PIN of the person who started this.');
     if(typeof id!=='string' || !/^\d{4}-\d{2}-\d{2}~[a-zA-Z0-9_-]{1,160}~[1-9]\d{0,15}$/.test(id) ||
-      !Number.isSafeInteger(version) || version<1)throw error('failed-precondition','Choose the recorded tub again.');
+      !Number.isSafeInteger(version) || version<1)throw error('failed-precondition','Choose the tub again.');
     // Explicit Resume after lock/day-change only: one server document, even when the cook's section has changed.
     const sn=await io().get(io().batchRef(id));
     current(s);
-    if(sn.metadata?.fromCache || sn.metadata?.hasPendingWrites)throw error('unavailable','Reconnect to verify this tub.');
+    if(sn.metadata?.fromCache || sn.metadata?.hasPendingWrites)throw error('unavailable','Get signal to check this tub.');
     const b=sn.exists() && sn.data();
     if(!b || !b.open || b.v!==version || id!==sourceKey(b.sourceDay,b.sourceId,b.tickAt))
-      throw error('failed-precondition','The stock record changed. Review the tub before recording a new action.');
+      throw error('failed-precondition','This tub has changed. Check it, then try again.');
     return bind(Object.assign({},b,{id}),s);
   }
   async function tick(day, item, patch, facts, context, check) {
     const s = scope('tick');
     if (s.day !== day || !item || !item.id || item.deleted || !patch.done || !Number.isSafeInteger(patch.doneAt))
-      throw error('failed-precondition', 'This prep line changed. Review it again.');
+      throw error('failed-precondition', 'This Prep line changed. Check it again.');
     const id = sourceKey(day,item.id,patch.doneAt);
     const data = Object.assign(labels(facts,day), {sourceDay:day,sourceId:item.id,tickAt:patch.doneAt,
       name:item.text,section:rawSection(item),open:true,outcome:'',qualityOn:'',recheckOn:'',recheckNext:'',
@@ -184,7 +184,7 @@
   async function cancelTick(day,item,patch,context,check) {
     const s = scope('tick',day,true), id=item.expiryId;
     if (day>s.day || !io().canUntick(item) || !id || id !== sourceKey(day,item.id,item.doneAt) || patch.done)
-      throw error('failed-precondition','This tub has changed. Review the tick again.');
+      throw error('failed-precondition','This tub has changed. Check the tick again.');
     const ref=io().batchRef(id), ops=[];
     const sourceOp=['upd',io().itemRef(day,item.id),Object.assign({},patch,{expiryId:''})];
     const recent=recentTicks.get(id);
@@ -205,7 +205,7 @@
       ops.length=0;current(s,day,true);
       if(check)await check(tx);
       const sn=await tx.get(ref);
-      if(!sn.exists())throw error('failed-precondition','This recorded batch could not be found.');
+      if(!sn.exists())throw error('failed-precondition','This tub could not be found.');
       const b=sn.data();
       ops.push(sourceOp);
       if(b.open)ops.push(['upd',ref,change(b,'cancel',{open:false,outcome:'cancelled'})]);
@@ -227,7 +227,7 @@
       validRow(b,s);
       const status=chart().classify(b,s.day);
       if(!b.open || ids.has(b.id) || normal(b.name)!==normal(text) || normal(io().section(b.section))!==normal(io().section(section || 'General')) ||
-        !status.attention || status.state==='blocked' || status.state==='review') throw error('failed-precondition','Choose each matching due tub again.');
+        !status.attention || status.state==='blocked' || status.state==='review') throw error('failed-precondition','Choose the tubs again.');
       ids.add(b.id);
       return ['upd',io().batchRef(b.id),change(b,'used',{outcome:'used',open:false})];
     });
@@ -241,42 +241,42 @@
       const at=fields.disposalAt, t=io().time();
       if(!Number.isSafeInteger(at) || at<b.at || at<t-86400000 || at>t+60000 ||
         !chart().validDate(fields.disposalDay) || io().dayAt(at)!==fields.disposalDay)
-        throw error('failed-precondition','The recorded disposal day or time is no longer valid. Review the measured entry.');
+        throw error('failed-precondition','The time it was thrown out can no longer be saved. Check what you typed.');
       // Locked drafts may only resume under the same persistent device and original person.
       if(snapshots.get(b).key!==s.key)b=bind(Object.assign({},b),s);
     }
     if(op==='more')return planMore(b,s);
-    if(!b.open)throw error('failed-precondition','This tub already has a final stock outcome.');
+    if(!b.open)throw error('failed-precondition','This tub is already used up or thrown out.');
     const view=chart().classify(b,s.day), ref=io().batchRef(b.id);
     let delta, waste=null;
     if(op==='label'){
       delta=labels(Object.assign({},b,fields),b.sourceDay);
       for(const k of Object.keys(delta)) {
-        if(b[k] && b[k]!=='unknown' && delta[k]!==b[k] && !(k==='category' && (!b.made || b.storage==='unknown')))throw error('failed-precondition','A confirmed label value already exists.');
+        if(b[k] && b[k]!=='unknown' && delta[k]!==b[k] && !(k==='category' && (!b.made || b.storage==='unknown')))throw error('failed-precondition','That part of the label is filled in already. It cannot change.');
         if(delta[k]===b[k])delete delta[k];
       }
-      if(!Object.keys(delta).length)throw error('invalid-argument','Enter a missing label detail.');
+      if(!Object.keys(delta).length)throw error('invalid-argument','Fill in something missing on the label.');
     }else if(op==='still'){
-      if(!b.recheckOn || b.recheckOn>s.day)throw error('failed-precondition','There is no stock recheck due for this tub.');
+      if(!b.recheckOn || b.recheckOn>s.day)throw error('failed-precondition','You do not need to find this tub today.');
       delta={recheckOn:b.recheckNext>s.day?b.recheckNext:'',recheckNext:''};
     }else if(op==='quality'){
       if(view.kind!=='quality' && view.kind!=='bestbefore' || !view.attention || !view.qualityDue || view.qualityDue>s.day || b.qualityOn>=view.qualityDue)
-        throw error('failed-precondition','This tub has no quality check due.');
+        throw error('failed-precondition','This tub does not need checking today.');
       delta={qualityOn:s.day};
     }else if(op==='used' || op==='discard'){
-      if(op==='used' && view.state==='blocked')throw error('failed-precondition','Check the prohibited storage with the chef.');
+      if(op==='used' && view.state==='blocked')throw error('failed-precondition','This food should not be stored like this. Ask the chef.');
       delta={open:false,outcome:op==='used'?'used':'discarded'};
       if(op==='discard'){
-        if(!s.add)throw error('permission-denied','Logging wastage also needs Add permission.');
+        if(!s.add)throw error('permission-denied','Your PIN cannot add to Wastage. Ask the chef.');
         const amount=Number(String(fields.amount ?? '').trim().replace(',','.'));
         if(!(amount>0 && amount<100000) || !/^(?:\d+(?:[.,]\d*)?|[.,]\d+)$/.test(String(fields.amount).trim()) ||
-          typeof (fields.action||'')!=='string' || (fields.action||'').length>120)throw error('invalid-argument','Enter the measured quantity and a valid unit.');
+          typeof (fields.action||'')!=='string' || (fields.action||'').length>120)throw error('invalid-argument','Type how much is left and choose a unit.');
         waste=io().waste(b,amount,fields.unit,fields.reason,fields.action||'',b.v+1);
-        if(!waste)throw error('invalid-argument','Choose the wastage unit and reason.');
+        if(!waste)throw error('invalid-argument','Choose a unit and a reason.');
         if(retained)waste.addedAt=fields.disposalAt;
         delta.wasteDay=retained?fields.disposalDay:s.day;
       }
-    }else throw error('invalid-argument','Unknown stock action.');
+    }else throw error('invalid-argument','That did not work. Try again.');
     const patch=change(b,op,delta), ops=[['upd',ref,patch]];
     if(waste){patch.at=waste.addedAt;ops.push(['set',io().wasteRef(delta.wasteDay,b.id),waste]);}
     // W's native authenticated queue captures the exact day, paths and recorder. Revision rules reject
@@ -305,11 +305,11 @@
     return target===b.section || io().sectionIndex(b.section,target)>=0;
   }
   async function planMore(b,s) {
-    if(!s.freshItems)throw error('unavailable','Reconnect to check today’s outstanding Prep jobs.');
+    if(!s.freshItems)throw error('unavailable','Get signal to check today’s Prep list.');
     const compatible=s.items.filter(x=>!x.done && !x.deleted && normal(x.text)===normal(b.name) &&
       normal(io().section(rawSection(x)))===normal(io().section(b.section)));
     if(compatible.length>1 || compatible.some(x=>x._unsent || !sameJob(x,b)))
-      throw error('failed-precondition','There is already matching prep to review. Open the existing job before adding another.');
+      throw error('failed-precondition','This is already on Prep. Check that line before you add another.');
     const hash=await io().hash(normal(b.name)+'\n'+normal(io().section(b.section)));
     current(s);
     const prefix='exp-'+hash.slice(0,48)+'-';
@@ -325,14 +325,14 @@
       const [stock,planned]=await Promise.all([tx.get(ref),tx.get(item)]);
       const live=stock.exists()?stock.data():null, job=planned.exists()?planned.data():null;
       if(!live || live.name!==b.name || live.section!==b.section || live.open!==b.open)
-        throw error('failed-precondition','This batch changed. Check its stock outcome first.');
+        throw error('failed-precondition','This tub changed. Check if it is used up or thrown out.');
       if(job && !sameJob(job,b) || !job && compatible.length)
-        throw error('failed-precondition','Today’s Prep job changed. Refresh the list and try again.');
+        throw error('failed-precondition','Today’s Prep line changed. Open the list again and try.');
       const created=!job, target=job?rawSection(job):io().section(b.section);
       const marker={expiryPrep:true,expiryPlanUse:b.id,dupOk:true};
       if(target!==b.section) {
         const slot=io().sectionIndex(b.section,target);
-        if(slot<0)throw error('failed-precondition','Confirm the current section for this batch and prep job.');
+        if(slot<0)throw error('failed-precondition','Check which section this tub and its Prep line are in.');
         marker.expirySectionIndex=slot;
       }
       if(created){
@@ -360,7 +360,7 @@
   async function undoMore(token) {
     const s=scope('add'), u=undoTickets.get(token);
     if(!u || u.ledger!==s.key || u.day!==s.day || io().time()-u.at>=120000)
-      throw error('failed-precondition','This prep action can no longer be undone.');
+      throw error('failed-precondition','This can no longer be undone.');
     const ref=io().batchRef(u.batchId),item=io().itemRef(u.day,u.planId),ops=[];
     let changed;
     await write(ops,s.context,async tx=>{
@@ -370,7 +370,7 @@
       if(!live || !job || job.done || job.deleted || u.created && (Object.keys(job).length!==Object.keys(u.createdJob).length || Object.keys(job).some(k=>job[k]!==u.createdJob[k])) ||
         u.linked && (live.v!==u.v || live.lastOp!=='more' || live.by!==s.person.id ||
           live.planDay!==u.day || live.planId!==u.planId))
-        throw error('failed-precondition','Another change has been saved. Review this prep job before removing it.');
+        throw error('failed-precondition','Something else changed. Check the Prep line before you remove it.');
       if(u.linked){
         const prev=live.moreBefore;
         const patch=change(live,'undoMore',{recheckOn:prev.recheckOn,recheckNext:prev.recheckNext,

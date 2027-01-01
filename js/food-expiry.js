@@ -96,27 +96,27 @@
   const storageNames = ['fridge', 'vac', 'freezer'];
   const dayMs = 86400000;
   const stateLabels = {
-    blocked: 'Hold for chef', review: 'Check label', upcoming: 'Coming up', due: 'Due today',
-    overdue: 'Past its date', quality: 'Quality check', stock: 'Stock recheck',
-    quiet: 'Quality checked', terminal: 'Closed', future: 'Not recorded yet'
+    blocked: 'Ask the chef', review: 'Check label', upcoming: 'Later', due: 'Last day today',
+    overdue: 'Too old', quality: 'Is it still good?', stock: 'Find this tub',
+    quiet: 'Still good', terminal: 'Finished', future: 'Not saved yet'
   };
 
   function rule(category, storage) {
-    if (!chart.has(category)) return { kind: 'review', text: 'Confirm the food category.' };
-    if (!storageNames.includes(storage)) return { kind: 'review', text: 'Confirm how the batch is stored.' };
+    if (!chart.has(category)) return { kind: 'review', text: 'Choose the kind of food.' };
+    if (!storageNames.includes(storage)) return { kind: 'review', text: 'Choose how the tub is stored.' };
     const cell = chart.get(category)[storage];
     if (typeof cell === 'number') return { kind: 'fixed', days: cell, text: cell + (cell === 1 ? ' day' : ' days') };
     if (cell === '4 weeks') return { kind: 'fixed', days: 28, text: cell };
     if (/^\d+ months?$/.test(cell)) return { kind: 'fixed', months: parseInt(cell, 10), text: cell };
     switch (cell) {
-      case 'Up to a year': return { kind: 'review', maxMonths: 12, text: 'Up to a year. Confirm the actual limit with the chef.' };
-      case 'Check UB': return { kind: 'useby', text: 'Check the original package use-by.' };
+      case 'Up to a year': return { kind: 'review', maxMonths: 12, text: 'Up to a year. Ask the chef for the real limit.' };
+      case 'Check UB': return { kind: 'useby', text: 'Check the use-by on the packet.' };
       case 'Check BB':
-      case 'Refer to BB': return { kind: 'bestbefore', text: 'Check the original package best-before for quality.' };
-      case 'WIBIT': return { kind: 'quality', text: 'Would I buy it? Check the condition of the produce.' };
+      case 'Refer to BB': return { kind: 'bestbefore', text: 'Check the best-before on the packet for quality.' };
+      case 'WIBIT': return { kind: 'quality', text: 'Would I buy it? Look at how good the fruit or vegetables are.' };
       case 'Do not vacuum pack':
       case 'Do not freeze': return { kind: 'blocked', text: cell + '.' };
-      default: return { kind: 'review', text: 'The chart gives no limit for this storage. Check with the chef.' };
+      default: return { kind: 'review', text: 'The food chart gives no time for this. Ask the chef.' };
     }
   }
 
@@ -172,7 +172,7 @@
         label: stateLabels[state], reason };
     }
     if (['used', 'discarded', 'cancelled'].includes(batch.outcome)) return result('terminal', '');
-    if (!validDate(day)) return result('review', '', 'Confirm the date of this check.');
+    if (!validDate(day)) return result('review', '', 'The date of this check is wrong. Ask the chef.');
     if (tickDay && day < tickDay || !tickDay && made && day < made) return result('future', '');
     if (selected.kind === 'blocked') return result('blocked');
     // A readable package deadline applies even while the cook is filling in the other facts.
@@ -180,10 +180,10 @@
       kind = 'useby';
       return Object.assign(result(useBy === day ? 'due' : 'overdue'), { due:useBy, safetyDue:useBy });
     }
-    if (!made || (tickDay && made > tickDay)) return result('review', recheck, 'Confirm the actual prep or opening date on the tub.');
+    if (!made || (tickDay && made > tickDay)) return result('review', recheck, 'Fill in the day it was made or opened.');
     if (batch.tickAt != null && !tickDay ||
         ['useBy', 'bestBefore', 'checkOn', 'qualityOn', 'recheckOn'].some(k => batch[k] != null && batch[k] !== '' && !validDate(batch[k]))) {
-      return result('review', recheck, 'Check the dates against the original labels.');
+      return result('review', recheck, 'Check the dates against the labels on the packets.');
     }
     if (selected.kind === 'review') return result('review');
     if (safetyDue && safetyDue <= day) {
@@ -193,10 +193,10 @@
       answer.due = safetyDue;
       return answer;
     }
-    if (selected.kind === 'useby' && !useBy) return result('review', recheck, 'Read the use-by date on the original package.');
+    if (selected.kind === 'useby' && !useBy) return result('review', recheck, 'Add the use-by date from the packet.');
     if (quality && !qualityDue) return result('review', recheck, selected.kind === 'bestbefore' ?
-      'Read the best-before date on the original package.' : 'Choose a day to check the condition of this batch.');
-    if (selected.kind === 'fixed' && !chartDue) return result('review', recheck, 'Confirm the date on the tub.');
+      'Add the best-before date from the packet.' : 'Choose a day to look at this tub again.');
+    if (selected.kind === 'fixed' && !chartDue) return result('review', recheck, 'Check the date on the tub.');
     if (quality && !qualityChecked && qualityDue <= day) return result('quality');
     if (recheck) return result('stock');
     if (qualityChecked && !safetyDue) return result('quiet');
