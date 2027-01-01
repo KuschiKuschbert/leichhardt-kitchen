@@ -1411,6 +1411,7 @@
     if (e && e.told) { toldFailed(e, restore, pg, key); return; }
     var back = typeof restore === 'function' && restore(e) !== false, many = typeof name === 'function', unsure = !!(e && e.unsure);
     if (e && e.terminalWork) return;
+    var alone = !sendMiss && !(S.toast && S.toastBad);   // no other failure is waiting to be read: this slip is only its own
     slipTurn(); sendMiss++; if (bandSt === 'ok') bandHide();   // the signal band: not all was sent
     var one = { t: name || 'another change', key: name ? key || name : '', back: back };
     var it = many ? name() : name || slipUp() ? { no: unsure ? [] : [one], maybe: unsure ? [one] : [], kept: name && back ? [one] : [] } : null;
@@ -1448,7 +1449,8 @@
     function maybe() { var n = names('maybe'); return n ? ' ' + n + ' may not be saved. Check the list before you add it again.' : ''; }
     // it can name this cook's line, so it waits behind a lock and goes when someone else takes the screen (leave()).
     // write: the slip's words. Nothing left to name (added again meanwhile): nothing to say
-    function say(write, act, ms, kind) { if (it && !list.length) return; list.words = write; toast(write(), act, ms, kind); slipMine(it ? 1 : 0); }
+    var gone = false, shown = null;
+    function say(write, act, ms, kind) { if (gone || it && !list.length) return; list.words = write; toast(write(), act, ms, kind); slipMine(it ? 1 : 0); shown = { msg: S.toast, act: S.toastAct }; }
     function told(why) { return function () { return !it || all('no').length ? 'Not saved' + what() + '.' + why + maybe() + kept() : (maybe() + kept()).trim(); }; }
     var okay = { label: 'OK', fn: function () {} };
     dropUndo();
@@ -1468,7 +1470,12 @@
         toast('Not saved: sign in again with your PIN.' + (back ? ' Your text is kept.' : ''), okay, 0, 'bad'); slipMine(it ? 2 : 0);
       });
       sendMiss = miss;   // the PIN check is not a new round of saves (track()): what failed before it still counts
-      return;
+      /* Takes this slip back, for a refusal that proved to be no failed save (a line already ticked). Only while these
+         very words are still up, for the same person, with no failure before or after it and no other line named: else nothing. */
+      return function () {
+        if (it || !alone || !shown || mine !== slipOwner() || sendMiss !== miss || S.toast !== shown.msg || S.toastAct !== shown.act) return false;
+        gone = true; sendMiss--; slipClear(); draw(); return true;
+      };
     }
     if (unsure) { say(told(''), okay, 0, 'bad'); return; }
     say(it ? told(' Check the connection and try again.') : function () { return 'Not saved. Check the connection and try again.'; }, okay, 0, 'bad');
@@ -1904,6 +1911,17 @@
     return recoverCommit(null, context, null, ops.length ? ops : [['set', { path: 'kitchens/x/none/x' }, {}]], e);
   }
   function writeParts(op) { var path = op && op[1] && op[1].path; return typeof path === 'string' ? path.split('/') : path || []; }
+  /* Is this prep line ticked on the server? A refused tick asks (1 Jan 2027): another phone ticked it first. One read,
+     only after a refusal, shared by the health note and the page while it is out. No answer, a copy still waiting or a
+     removed line is null: the refusal stands. */
+  var lineLooks = {};
+  function lineDone(ref) {
+    var k = accessEpoch + ':' + ref.path;
+    return lineLooks[k] || (lineLooks[k] = fromServer(ref).then(function (sn) {
+      var x = sn.exists() && !(sn.metadata && sn.metadata.hasPendingWrites) && sn.data();
+      return x && x.done === true && x.deleted !== true ? x : null;
+    }).catch(function () { return null; }).then(function (x) { delete lineLooks[k]; return x; }));
+  }
   /* The rules also refuse what another device has just done: the same trip confirmed, the same cancellation cleared, the
      same loan returned, the morning's rolled lines when two devices open the day together. That is no failed save, so a
      refused write is looked at once on the server before it counts: is every record it wrote already as it would have
@@ -1918,6 +1936,9 @@
       if (parts[2] === 'transferOpen') { opens[parts[3]] = data; return false; }
       return savesWork(op) && !(parts[2] === 'config' && Object.keys(data).join() === 'pastEdit');   // the note that a past day changed
     });
+    // a tick: the line being done is what counts. Its new batch label, under this phone's own time, was never written
+    var ticks = work.filter(function (op) { var parts = writeParts(op); return op[0] === 'upd' && parts[2] === 'days' && parts[4] === 'items' && (op[2] || {}).done === true; });
+    if (ticks.length === 1 && work.every(function (op) { return op === ticks[0] || op[0] === 'set' && writeParts(op)[2] === 'expiryBatches'; })) return lineDone(ticks[0][1]).then(Boolean);
     /* Returns, one or a whole card (Mark all returned): a return is for a loan still open, so one that has left the open
        list was closed on another device first, returned or removed. Which one is not asked: the rules hide a closed older
        loan from a cook, and either way nothing is owed. One look for all of them, up to the 30 ids a query takes; it reads
@@ -5115,10 +5136,19 @@
       if (done) secSay(date, id, at, p.id, act);
     }, function (error) {
       if (epoch !== accessEpoch) return;
+      // said at once, as for any refusal. Then one look: somebody else's tick got there first? (1 Jan 2027)
+      var back = lost(error);
+      if (!back || !done || error.code !== 'permission-denied') return;
+      lineDone(itemRef(date, id)).then(function (x) {
+        // the list on screen has to agree: an Undo may have reached it while the reply was on its way
+        var row = ptItem(id);
+        if (x && epoch === accessEpoch && S.name === 'prep' && S.date === date && row && row.done && !row.deleted && back()) markPast('p', date);
+      });
+    });
+    function lost(error) {
       if (!todayPrep || !done || prepTickFaultDay !== date || date !== dayNow() || !error || error.code !== 'unavailable' || error.terminalWork) {
         if (retry && prepTickFaultDay === date) prepTickFaults.delete(id);
-        failed(error);
-        return;
+        return failed(error);
       }
       prepTickFaults.set(id, 'failed');
       if (S.name === 'prep' && S.date === date) liveSay('Not saved: ' + slipName(it.text) + '. Tap the box to retry.');
@@ -5126,7 +5156,7 @@
       if (S.toastAct === act) toastAway('new');
       else if (S.toastOld && S.toastOld.act === act) toastAway('old');
       else draw();
-    });
+    }
     // the stamp's Undo means nothing once the line is ticked: the Ticked toast takes its place, not a chip above it
     if (done && S.toastAct && S.toastAct.stampFor === id) { S.toast = ''; S.toastAct = null; }
     finNote(date, id, done);
@@ -8560,7 +8590,7 @@
     // there are some (today finishes today, 17 Nov 2026), else after every section. On a section's tab tomorrow's
     // lines sit last under their own heading too, but only with a real night list (nightCut()).
     var TONIGHT = '\u0001tonight', FNS = 'Function platters', FNCOL = '\u0002fn', cut = date !== dayNow() ? -1 : !S.tab ? cutFor(date, items) : S.tab !== FN_TAB && !board ? nightCut(date) : -1;
-    var monitored = date === dayNow() && pxUI() && pxUI().section();
+    var monitored = date === dayNow() && pxUI() && !pxUI().every() && pxUI().section();
     var inlineChecks = board || !prepHandyMedia.matches;
     function secOf(x) { if (board && x.fn) return FNCOL; if (tonightLine(x, date, cut)) return TONIGHT; return S.tab === FN_TAB ? FNS : S.tab || lineSec(x) || (monitored === 'General' ? 'General' : ''); }
     shown.forEach(function (x) { var k = secOf(x); if (!seen[k]) { seen[k] = 1; order.push(k); } });
@@ -8701,8 +8731,9 @@
       (historyNote ? '<p class="nb-sd" role="status">' + historyNote + '</p>' : '') + (dl.length ? '<ul class="nb-done" id="nb-history-list" data-k="prep-history" aria-labelledby="nb-donebox" tabindex="0">' + dl.map(function (x) {
       return '<li data-ln="' + esc(S.date + '/' + x.id) + '"><span class="nb-dt">' + (x.doneAt ? clock(x.doneAt) : '') + '</span><span class="nb-dx">' + esc(x.text) + (x.qty ? ' <em>' + esc(x.qty) + '</em>' : '') + unsentMark(x) + '</span><span class="nb-dw" title="' + esc('Recorded by ' + (x.doneBy || '')) + '">' + esc(preparedWorker(x).name) + '</span>' + (can('tick') && canUntick(x) ? '<button type="button" class="p-x nb-undo" data-p="tick" data-id="' + esc(x.id) + '" data-d="' + esc(S.date) + '" aria-label="' + esc('Undo the tick on ' + x.text) + '">Undo</button>' : '') + '</li>';
     }).join('') + '</ul>' : '') + '</section>';
-    var checks = desktop && pxUI() && pxUI().row(pxUI().section(), true);
-    var card = checks ? '<section class="px-side-card" aria-label="Expiry check for ' + esc(pxUI().section()) + '">' +
+    var whole = desktop && pxUI() && pxUI().every();
+    var checks = desktop && pxUI() && (whole || pxUI().row(pxUI().section(), true));
+    var card = checks ? '<section class="px-side-card" aria-label="Expiry check for ' + (whole ? 'every section' : esc(pxUI().section())) + '">' +
       '<ul class="px-side-list">' + checks + '</ul>' + shiftNudge + '</section>' : '';
     var warnings = (flags ? '<div class="nb-rc">' + flags + '</div>' : '');
     var handy = paceHTML + stuckHTML + (off ? '' : fnNeedsHTML());
@@ -8848,8 +8879,11 @@
         wanted = known.find(function (key) { return key && key.toLowerCase() === addSection.toLowerCase(); }) || '';
       }
     }
-    pxUI().bind(pxAdapter, wanted);
+    pxUI().bind(pxAdapter, wanted, pxEvery());
   }
+  /* Every section's tubs in one row on today's whole list, All (head chef, 1 Jan 2027): the head chef and sous chefs. Staff
+     and leads keep the one section they are on, and the wall board stays a list of jobs. */
+  function pxEvery() { return !(pxActive() && canBrowse() && !S.tab) ? false : wallOn() ? null : true; }   // null: the wall board
   function pxPaintAdd() {
     var slot = S.root && S.root.querySelector('[data-px-add]');
     if (!slot || !pxUI()) return;
@@ -8869,7 +8903,25 @@
     active: pxActive, identity: stableIdentity, handOver: handOver, esc: esc, draw: draw, day: dayNow, short: dayShort, shift: pxShift,
     permissions: function () { return { tick: can('tick'), add: can('add') }; },
     wastage: function (name) { return { units: UNITS, reasons: REASONS, big: W_BIG, unit: (wLastAll(name) || {}).unit || '' }; },
-    time: now,
+    time: now, clock: clock, person: personName, unsent: sendingNow, sectionNow: secNow, sectionNames: function (name) { return window.LK_PREP_EXPIRY_IO.sectionNames(name); },
+    sections: function () { return kitSecs().map(function (s) { return s.name; }); },
+    // from the chef's row on All to a tub's own section and back (docs/expiry-seen-options/brief.md): the place on All is
+    // kept, so Back returns to the same spot
+    openTab: function (name) { S.tab = name; draw(); },
+    place: function () {
+      return { y: window.scrollY, body: S.root ? Array.prototype.map.call(S.root.querySelectorAll('.nb-body'), function (b) { return b.scrollTop; }) : [] };
+    },
+    putPlace: function (place) {
+      if (!S.root) return;
+      Array.prototype.forEach.call(S.root.querySelectorAll('.nb-body'), function (b, i) { b.scrollTop = place.body[i] || 0; });
+      window.scrollTo(0, place.y);
+    },
+    show: function (selector, stay) {
+      var el = S.root && S.root.querySelector(selector);
+      if (!el) return false;
+      el.focus({ preventScroll: true }); if (!stay) el.scrollIntoView({ block: 'center' });
+      return true;
+    },
     resumeLabel: function (draft) {
       var today = dayNow();
       if (draft.identity !== stableIdentity() || S.date !== today || S.itemsState !== 'ok' || itemsCold) return false;
@@ -8923,6 +8975,8 @@
     if (pxActive()) kitSecs().map(function (s) { return s.name; }).concat('General').forEach(function (n) {
       if (!secs[n]) { secs[n] = 1; tabs.push(n); }
     });
+    // a tub from a section that is switched off, opened from the chef's row on All: its tab is there while it is open
+    if (S.tab && S.tab !== FN_TAB && !secs[S.tab] && pxUI() && pxUI().cameFrom() === S.tab) { secs[S.tab] = 1; tabs.push(S.tab); }
     var fnTab = fnLive.length || fnGone ? '<button type="button" class="nb-tab nb-tab-fn" data-p="tab" data-v="' + FN_TAB + '" aria-pressed="' + (S.tab === FN_TAB) + '">Functions' + (fnOpen ? ' <span class="nb-tab-n">' + fnOpen + '</span>' : '') + '</button>' : '';
     var tabHTML = tabs.length || fnTab ? '<nav class="nb-tabs" aria-label="Sections"><button type="button" class="nb-tab" data-p="tab" data-v="" aria-pressed="' + !S.tab + '">All</button>' +
       tabs.map(function (t) { return '<button type="button" class="nb-tab" data-p="tab" data-v="' + esc(t) + '" aria-pressed="' + (S.tab === t) + '">' + esc(t) + '</button>'; }).join('') + fnTab +
@@ -8935,6 +8989,9 @@
     S.startN = startNums(dayL);
     var shiftNudge = pxUI() ? pxUI().shiftHTML() : '';
     var expiryDrafts = pxUI() ? pxUI().draftHTML() : '';
+    // phones and tablets: above the first section. The two-page notebook has it first in Handy (sideHTML())
+    var everyH = pxUI() && !prepHandyMedia.matches && pxUI().every();
+    everyH = everyH ? '<ul class="nb-rows px-every-list" aria-label="Expiry check, every section">' + everyH + '</ul>' : '';
     var sideH = sideHTML(today, flags, shiftNudge, prepHandyMedia.matches && !wall && S.date === today);
     /* A later day (head chef, 17 Nov 2026: the mix; docs/prep-ahead-options/brief.md): the admin plans lines on it from the
        day after tomorrow up to 4 weeks ahead, with the same add sheet named for the day; everyone else reads them. It is
@@ -8981,7 +9038,7 @@
       tmWrap(S.itemsState !== 'ok' && !live.length || S.itemsState === 'offline' ? '' : doneN ? '<button type="button" class="nb-prog nb-progbtn" data-p="donejump" aria-label="' + doneN + ' of ' + live.length + ' done. Show Done today">' + doneN + ' of ' + live.length + ' done</button>' : '<div class="nb-prog">' + doneN + ' of ' + live.length + ' done</div>', S.date, tmrN && S.tab !== FN_TAB ? '\u00b7 ' + tmrN + ' for tomorrow' : '')) + (add ? dockBtn('nb-addline', 'write', planHere ? 'Add to ' + (S.date === tmr ? 'tomorrow' : S.date <= shift(today, 6) ? dayName(S.date) : dayAbbr(S.date)) : 'Add a line') : '') + '</header>' +
       (S.itemsState === 'error' ? readErr(pageErr(), 'items') : '') +
       // the finished words go above tomorrow's lines when there are some (pageBody()), else where they always were
-      '<div class="nb-body">' + expiryDrafts + planNote + (flags ? '<div class="nb-lc">' + flags + '</div>' : '') + offNote + (S.tab === FN_TAB ? fnGone : '') + (tmrN && /nb-fin|nb-empty/.test(todayEmpty) ? pageBody(S.items, S.date, false, todayEmpty) : pageBody(S.items, S.date) + todayEmpty) + '</div>' +
+      '<div class="nb-body">' + expiryDrafts + planNote + (flags ? '<div class="nb-lc">' + flags + '</div>' : '') + offNote + (S.tab === FN_TAB ? fnGone : '') + everyH + (tmrN && /nb-fin|nb-empty/.test(todayEmpty) ? pageBody(S.items, S.date, false, todayEmpty) : pageBody(S.items, S.date) + todayEmpty) + '</div>' +
       (addNote || removed.length && can('del') ? '<div class="nb-foot">' + addNote + (removed.length && can('del') ? '<button type="button" class="nb-link" data-p="removed">' + (S.showRemoved ? 'Hide' : 'Show') + ' removed (' + removed.length + ')</button>' : '') + '</div>' : '') + '</section>';
     // the add form as a sheet (3 Nov 2026), drawn with the page from S.pLog like Log waste, so a redraw keeps what is typed
     var pSheet = add && S.pLog ? '<div class="sheet-bg" data-p="p-log-close"></div><div class="sheet p-sheet" role="dialog" aria-modal="true" aria-labelledby="p-log-h"><div class="sheet-grip" aria-hidden="true"></div><h3 id="p-log-h">' + (planHere ? esc('Add to ' + dayAbbr(S.date)) : 'Add to prep') + '</h3>' +
@@ -14522,7 +14579,8 @@
   // back on the screen: a sheet whose pings ran out while the screen was off goes before anyone sees it
   document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible' && /^\d{4,6}$/.test(S.pin) && fb) { noteRefresh(); noteBell(); loadNotes(); noteMaybePop(); rxSync(); lpTick(); } });
   window.addEventListener('lk-clock', function () {
-    if (teamHere() && tm.day === dayNow() && (!tmPlan.day || tmPlan.epoch === accessEpoch)) { tmAwayPaint(); return; }
+    // the quiet paint only once the page is up: a loading card can only go by drawing again
+    if (teamHere() && !(S.root && S.root.querySelector('[data-wait]')) && tm.day === dayNow() && (!tmPlan.day || tmPlan.epoch === accessEpoch)) { tmAwayPaint(); return; }
     draw();
   });
   document.addEventListener('click', function (e) {
@@ -23675,7 +23733,10 @@
   document.addEventListener('visibilitychange', function () { if (!document.hidden) { coolingSync(); coolingTick(); } });
 
   // The expiry module uses the same personal session, clock, writer and paths as the native Prep and Wastage lists.
-  // Only today's open section is watched, at most 100 batches plus a sentinel. No extra listener on Home or All.
+  // Only today's open section is watched, at most 100 batches plus a sentinel. No extra listener on Home or All: the head
+  // chef and sous chefs get one server read of every open tub each time they come to All (back from a section too) and
+  // on Check again (1 read a tub, 101 at most; 60 tubs, 2 chefs and 20 looks each a day are 2,400), and nobody else
+  // reads anything there.
   window.LK_PREP_EXPIRY_IO = {
     scope: function (viewDay, trackedUndo) {
       if (!fb || !kitchenAccess() || !canW() || !me() || S.name !== 'prep') return null;
@@ -23701,16 +23762,27 @@
       }
       return found;
     },
-    query: function (section, cursor) {
+    // every name a section's tubs can carry: the one it has now and the ones it was renamed from
+    sectionNames: function (section) {
       var names = [section], canonical = secNow(section);
       kitSecs().forEach(function (s) {
         if (s.name !== canonical) return;
         (s.was || []).forEach(function (old) { if (secNow(old) === canonical && names.indexOf(old) < 0) names.push(old); });
       });
+      return names;
+    },
+    query: function (section, cursor) {
+      var names = this.sectionNames(section);
       var f = fb.fs, constraints = [colRef('expiryBatches'), f.where('section', names.length === 1 ? '==' : 'in', names.length === 1 ? section : names), f.where('open', '==', true), f.orderBy(f.documentId())];
       if (cursor) constraints.push(f.startAfter(cursor));
       constraints.push(f.limit(101));
       return f.query.apply(f, constraints);
+    },
+    // every section's open tubs, oldest tick first (the chef's row on All): the rules let a kitchen session list open tubs
+    // 101 at a time, and open with the document id needs no index of its own
+    openQuery: function () {
+      var f = fb.fs;
+      return f.query(colRef('expiryBatches'), f.where('open', '==', true), f.orderBy(f.documentId()), f.limit(101));
     },
     watch: function (query, next, fail) { return fb.fs.onSnapshot(query, { includeMetadataChanges: true }, next, fail); },
     page: function (query) { return fb.fs.getDocsFromServer(query); },

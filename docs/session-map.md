@@ -2,6 +2,20 @@
 
 Dated entries come first. At the start of a month, move the month before last into `docs/session-map-<yyyy-mm>.md`, word for word, as `docs/head-chef-decisions.md` does. The two sections at the end, Which note to read before you change it and Every file, stay here.
 
+## The expiry check in every section, 1 January 2027
+
+[Study and drawings](expiry-seen-options/brief.md). Step 1 is chosen and built: one Expiry check row on Prep, All, for the head chef and sous chefs (Chosen and built: step 1). Steps 2 and 3, quicker labels and the kitchen's own names, are drawings only and wait for the head chef's answers. No rules, index or stored data change.
+
+`js/prep-expiry-store.js` (`every()`, `device()`), `js/prep-expiry-ui.js` (`arrive()`, `look()`, `every()`, `openTub()`, `backToAll()`), `js/prep.js` (`pxEvery()`, `LK_PREP_EXPIRY_IO.openQuery()`, `listHTML()`, `sideHTML()`), `css/prep-expiry.css` (`.px-every`).
+
+Files: `tests/prep-expiry-every.test.js` and its made-up kitchen `tests/expiry-kitchen.js`, the reads in `tests/read-budget.test.js`, the list for each role in `tests/rules/client-shapes.test.mjs` and `tests/rules/expiry-check.test.mjs`, `tests/proofs/expiry-every-section.proof.js`.
+
+## Privacy page of the Humanforce extension, 1 January 2027
+
+The head chef wants to press one button and install the Humanforce extension in Chrome or Edge. Only the Chrome Web Store allows that, and it asks for a public privacy policy. It is one plain page, `privacy/roster-extension.html`, styled by `kbsnap/kbsnap.css`. It has no script, is not in the saved shell, and the book does not link to it. The extension itself is in the private `venue-roster` repository, in `extension/`: a change to what it reads, keeps or sends changes this page too. The button in the owner's settings follows once the store has given the link.
+
+Files: `privacy/roster-extension.html`, `docs/session-map.md`, `tests/site-publish.test.js` (everything under `privacy/` is served).
+
 ## A fresh PIN clears what an earlier unlock left behind, 31 December 2026
 
 `docs/device-sessions.md`, A fresh PIN starts clean: `js/prep.js` (`sessWrite()`; `sessTry()`, `shiftOpen()`). No rules change, no new reads. `controlWrite()` in `tests/fake/firebase-firestore.js` takes a device's own grant delete next to another write, and `__fake.late` with `__fake.land()` sends a write late. Tests: `tests/fresh-pin-grant.test.js`, rows in `tests/rules/device-auth.test.mjs`, `tests/rules/client-shapes.test.mjs`, `tests/rules/venues.test.mjs` and `tests/rules/prep-tick-budget.test.mjs` (the full-size kitchen).
@@ -104,7 +118,7 @@ Files: `js/functions.js`, `js/fnedit.js`, `js/app.js`. Checks: `tests/function-d
 
 When a chef returns to a kept draft, Save asks in the editor before replacing another saved version. The question names the chef who saved it when their name is known. Contract: [Recipes and Drawings](code-contracts.md#manage-recipes--drawings-jsmanagejs).
 
-Files: `js/manage.js`, `js/draw.js`, `js/app.js`. Checks: `tests/recipe-draft-version.test.js`, `tests/recipe-draft-version-fixture.cjs`, `tests/recipe-draft-drawing-followup.test.js`, `tests/recipe-draft-legacy.test.js`, `tests/legacy-recipe-draft-fixture.json`, `tests/recipe-draft-save-choices.test.js`. Proof: `tests/proofs/recipe-draft-version.proof.js`.
+Files: `js/manage.js`, `js/draw.js`, `js/app.js`. Checks: `tests/recipe-draft-version.test.js`, `tests/recipe-draft-version-fixture.cjs`, `tests/recipe-draft-drawing-followup.test.js`, `tests/drawing-links.test.js` (a linked plate stays linked, no side view from a refused plate, a rename onto a waiting draft's labels), `tests/recipe-draft-legacy.test.js`, `tests/legacy-recipe-draft-fixture.json`, `tests/recipe-draft-save-choices.test.js`. Proof: `tests/proofs/recipe-draft-version.proof.js`, `tests/proofs/drawing-links.proof.js`.
 
 ## Runtime monitoring, 23 December 2026
 

@@ -406,7 +406,7 @@ eq(r.publish, 'true', 'rules: a push of the rules alone still publishes them at 
   ok(named.size > 50, 'site files: the paths scripts name were found (' + named.size + ')');
   eq(missing([...named]), [], 'site files: every file a script, style or page names is served');
   eq(missing([...named].filter(f => /^(js\/.*\.js)$/.test(f))), [], 'site files: every lazy page script (LK_APP.load) is served');
-  eq(missing(tracked.filter(f => /^(js|css|art|icons|fonts|guides|kbsnap)\//.test(f))), [], 'site files: everything under js/, css/, art/, icons/, fonts/, guides/ and kbsnap/ is served');
+  eq(missing(tracked.filter(f => /^(js|css|art|icons|fonts|guides|kbsnap|privacy)\//.test(f))), [], 'site files: everything under js/, css/, art/, icons/, fonts/, guides/, kbsnap/ and privacy/ is served');
   eq(missing(['index.html', 'sw.js', 'manifest.webmanifest', '.nojekyll', 'icon.svg', 'qr.svg', 'qr.png', 'qr-sign.pdf', 'js/data.js', 'js/firebase-config.js', 'art/mascot/' + tracked.find(f => f.startsWith('art/mascot/')).slice(11), 'kbsnap/index.html', 'kbsnap/privacy.html', 'tests/contact.html', 'tests/contact-page.js']), [], 'site files: the QR files, .nojekyll, the book data, KBSnap\'s pages and the live test page are served');
   eq(list.filter(f => /^(docs|tests|scripts|\.github|\.claude|venues)\//.test(f) && !sf.LIVE_TEST_PAGES.includes(f)), [], 'site files: nothing from docs/, tests/, scripts/, .github/, .claude/ or venues/ (but the live test page)');
   eq(list.filter(f => /\.md$/.test(f) || f === 'firestore.rules' || f === '.gitignore'), [], 'site files: no notes, rules template or .gitignore');

@@ -62,7 +62,8 @@ async function fits(p, what, back) {
   const d2 = day(2), insX = {};
   for (let k = 0; k < 4; k++) insX[path('days', d2, 'items', 'q' + k)] = { text: 'Job ' + k, station: 'Larder', qty: '', recipe: '', addedBy: 'Sam', addedById: 'sam', addedAt: L.NOW - 2 * 86400000, done: true, doneBy: 'Sam', doneById: 'sam', doneAt: L.NOW - 2 * 86400000 + 3600000, deleted: false };
   p = await L.open(b, '#/admin', { admin: true, who: '', extra: insX, width: 1280, height: 900, failReads: '/days/' + d2 + '/items$', wait: 2000 });
-  ok(await shows(p, '#prep-root', /Insights[\s\S]*Could not load every day\. Check the signal\./), 'insights, a day unreadable: says it could not load every day');
+  // the note in the page's own part: its old name, Was Insights, went from the title on 1 January 2027
+  ok(await shows(p, '#prep-root .a-ins .p-err[role="alert"]', /^Could not load every day\. Check the signal\./), 'insights, a day unreadable: says it could not load every day');
   ok(await p.evaluate(d => { const st = window.LK_PREP.state.stats; return !!st && (st.miss || []).indexOf(d) >= 0; }, d2), 'insights, a day unreadable: the day is listed as missing, not as a day with no lines');
   ok(await p.evaluate(() => { const x = document.querySelector('[data-p="csv"][data-v="insights"]'); return !!x && x.disabled; }), 'insights, a day unreadable: no CSV of only the days that came in');
   // a button left on (an older page) does not make one either: exportCSV() refuses and says why

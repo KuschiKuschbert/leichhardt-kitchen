@@ -9,6 +9,7 @@
 //   __fake.lose = /regex/ applies the writes whose path matches but answers unavailable, like an answer lost after the send
 //   __fake.loseCode = 'unavailable' or 'cancelled' makes that answer an SDK error, so a transaction can retry it
 //   __fake.failReads = /regex/ makes getDoc, getDocs and getDocFromServer fail (unavailable) for the paths that match, like a read lost to a bad signal
+//   __fake.slowReads = /regex/ keeps a matching getDocsFromServer answer until __fake.arrive()
 //   __fake.denyReads = /regex/ makes queries and explicit server reads refuse matching paths (permission-denied), like unpublished rules
 //   __fake.cold = /regex/ is no signal the way the book's memory cache answers it (26 Oct 2026, #387, memoryLocalCache), for
 //   the paths that match: a listener started then answers at once from an empty copy (only this page's own unsent
@@ -478,8 +479,13 @@ export function getDocsFromServer(ref) {
     docs = ids.map(id => { const p = ref.path.concat([id]), dk = key(p); if (dk in sv) { const v = sv[dk]; return { id, ref: { path: p, appName: appOf(ref) }, exists: () => v != null, data: () => (v == null ? undefined : clone(v)) }; } return result({ type: 'doc', path: p, appName: appOf(ref) }); }).filter(d => d.exists());
   } else docs = result(ref).docs;
   bill('query', k, docs.length); ruleBill('server-query', ref);
-  return delay({ docs, empty: !docs.length, size: docs.length, forEach: f => docs.forEach(f) });
+  const answer = { docs, empty: !docs.length, size: docs.length, forEach: f => docs.forEach(f) };
+  // __fake.slowReads = /regex/: the server's answer, as it was when asked, arrives only at __fake.arrive()
+  if (window.__fake.slowReads && window.__fake.slowReads.test(k)) return new Promise(ok => slow.push(() => ok(answer)));
+  return delay(answer);
 }
+const slow = [];
+window.__fake.arrive = function () { window.__fake.slowReads = null; const l = slow.splice(0); l.forEach(f => f()); return l.length; };
 // a document from the offline copy: known (even known to be missing) once it was read, refused otherwise, like the SDK
 export function getDocFromCache(ref) {
   const k = key(ref.path);
