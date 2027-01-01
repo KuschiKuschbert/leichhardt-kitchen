@@ -347,22 +347,29 @@ async function undoOnAll(b) {
 async function aTubPastTheFirstHundred(b) {
   // made today, so it is last in the book's order, behind 210 older ones
   const late = tub('z', 'Potato salad', 'Pans', 'Prepared coleslaw, potato or pasta salad', 0, { category: 'Prepared side or garden salads', made: day(0), useBy: day(0) });
-  await page(b, upcoming(210).concat(late), {}, async p => {
+  const first = tub('early', 'Pumpkin soup', 'Pans', 'Soups', 3);
+  await page(b, upcoming(210).concat(first, late), {}, async p => {
     await unfold(p);
     for (const n of ['200', '']) {
       await p.locator(act('every-more')).click();
       if (n) await L.waitFor(p, () => /oldest 200/.test(document.querySelector('details.px-every').innerText));
     }
-    await says(p, /1 due today/);
+    await says(p, /1 past date · 1 due today/);
+    // the section's first hundred say nothing about the tubs past them
+    await row(p, 'Pumpkin soup').click();
+    await p.locator(act('used')).waitFor();
+    await p.locator(act('every-back')).click();
+    await says(p, /1 past date · 1 due today/);
     await clear(p);
     await row(p, 'Potato salad').click();
     await p.locator(act('batch') + '[data-id="' + late.id + '"][aria-expanded="true"]').waitFor();
     assert.equal(await p.locator(act('used')).isVisible(), true);
-    assert.deepEqual(await reads(p), ['listen 101', 'query 101', 'query 11'], 'the one tap reads on until the tub is here');
+    assert.deepEqual(await reads(p), ['listen 101', 'query 101', 'query 12'], 'the one tap reads on until the tub is here');
     await p.locator(act('used')).click();
     await L.waitFor(p, k => __fake.dump()[k].open === false, late.key);
     await p.locator(act('every-back')).click();
     await L.waitFor(p, () => !/due today/.test(document.querySelector('details.px-every > summary').innerText));
+    assert.match(await loud(p), /^1 past date$/);
   });
 }
 

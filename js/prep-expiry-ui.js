@@ -110,7 +110,7 @@
       seen.add(mark);
     });
     // another cook's Used up in this section reaches the chef's list too, at no extra read
-    if (all && all.tubs && value.fresh) all.tubs.section(section,rows,!truncated);
+    if (all && all.tubs && value.fresh) all.tubs.section(section,rows,value.upto);
     var tub = want && want.section===section ? want : null;
     if (tub && read!=='ok') { getShift(); redraw(); return; }
     // further down than the section's first 100: the next ones, until the chef's tub is here

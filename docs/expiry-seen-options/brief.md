@@ -48,7 +48,7 @@ What the head chef and sous chefs get on today's whole prep list (All): one **Ex
 | --- | --- |
 | Old labels stay out of the loud number (question 3, still open) | A tub with no label from an earlier day is counted ("1 old label"), as today's section check does. Today's labels are named beside "None due" |
 | Labels fold with the names of who ticked | One quiet line for each section, "2 labels to finish". It opens the section at the oldest one, with today's label sheet |
-| Read the rest | Read the next 100, so one tap never costs more than 101 tub reads |
+| Read the rest | Read the next 100, so a tap on it never costs more than 101 tub reads |
 | No picture of tubs nobody closed | Four or more tubs over a week past their date sit in one fold at the top of the list. They still count in the loud number |
 
 The choices above are the careful ones. The head chef can overrule any of them.
@@ -118,7 +118,7 @@ Lowest text contrast in the drawn pieces is 5.05 to 1. No drawn control is under
 | Rules change | None | Yes: the names record, and Undo for a label |
 | New stored data | None | One small names record; what a label was before Undo |
 | Reads | 1 for each open tub when the chef opens All, again on Check again. 60 open tubs, 2 chefs, 6 looks a day is 720 of the 50,000 a day. Over 100 open tubs: 101 a look, then the rest if asked for | 1 each time Prep opens, 1 an hour for the hourly job |
-| New listener | None. A tap on a tub starts that section's existing one, up to 101 reads | None |
+| New listener | None. A tap on a tub starts that section's existing one, 101 tub reads, then 101 for each further 100 until the tub is there | None |
 
 **Confirmed from source:** a kitchen session may already list open tubs 101 at a time, and the nightly backup already asks for open tubs the same way. **Proved for step 1:** that list for each role, and its next page, on the rules emulator. It asks for one field and the record's own name, which needs no built index; it has not been run on the live project. **Still to prove for steps 2 and 3:** both rules changes with their size.
 

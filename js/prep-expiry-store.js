@@ -89,7 +89,7 @@
         if(at<0)visible.push(row);else visible[at]=row;
         pending=true;
       }
-      next({rows:visible,fresh,fromCache:!fresh,pending,truncated,loadMore});
+      next({rows:visible,fresh,fromCache:!fresh,pending,truncated,upto:truncated && cursor?cursor.id:'',loadMore});
     }
     function settle(key,entries,status) {
       if(!here() || key!==s.context.identity)return;
@@ -183,11 +183,10 @@
       look:()=>page(null),
       more:()=>cursor?page(cursor):Promise.resolve(false),
       // A section's own live list is newer than the last look. It overrides what it holds, and a tub it no longer has was
-      // closed. A list of more than 100 is not complete: a tub past its last one is not missing.
-      section(name,live,complete) {
+      // closed. A list of more than 100 is not complete: upto is the last tub its pages reached, and one past it is not missing.
+      section(name,live,upto) {
         const names=io().sectionNames(name), have=new Set(live.map(b=>b.id));
-        const last=live.filter(b=>!b._expiryPending).reduce((m,b)=>b.id>m?b.id:m,'');
-        rows=rows.filter(b=>!names.includes(b.section) || have.has(b.id) || !complete && b.id>last);
+        rows=rows.filter(b=>!names.includes(b.section) || have.has(b.id) || upto && b.id>upto);
         live.filter(b=>!b._expiryPending).forEach(b=>learn(Object.assign({},b)));
         notify();
       },
