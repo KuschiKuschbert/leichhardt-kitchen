@@ -501,6 +501,29 @@ async function ordinaryTickWaiting(b) {
   });
 }
 
+// the newer answer is kept when an ordinary tick is unsent as it lands, or the old None due would come back
+async function ordinaryTickWhileReading(b) {
+  await page(b, upcoming(2), { ...wide, extra: { ...kitchen(upcoming(2)), ...benchLine } }, async p => {
+    await says(p, /None due/);
+    await unfold(p);
+    const other = tub('late', 'Pumpkin soup', 'Pans', 'Soups', 0, { useBy: day(0) });
+    await p.evaluate(([k, d]) => { __fake.write(k, d); __fake.slowReads = /\/expiryBatches$/; }, [other.key, other.data]);
+    await clear(p);
+    await checkAgain(p);
+    await says(p, /Checking/);
+    await p.evaluate(() => { __fake.mode = 'hold'; });
+    await box(p, 'bench').click();
+    await lineDone(p, 'bench', true);
+    await p.evaluate(() => __fake.arrive());
+    await L.settle(p, 500);
+    await says(p, /Waiting to send/);
+    assert.doesNotMatch(await loud(p), /none due/i);
+    await p.evaluate(() => { __fake.mode = 'ok'; __fake.release(); });
+    await says(p, /All · read 14:00\s+1 due today/);
+    assert.equal((await reads(p)).filter(x => /^query/.test(x)).length, 1, 'the one read is the answer');
+  });
+}
+
 async function arrivingWithATickWaiting(b) {
   await page(b, upcoming(2), { ...wide, extra: { ...kitchen(upcoming(2)), ...benchLine } }, async p => {
     await says(p, /None due/);
@@ -588,7 +611,7 @@ async function fitsEveryScreen(b) {
   const browser = await L.start();
   try {
     for (const test of [oneRowForChefs, staffAndLeadsAsBefore, threeTapsToUsedUp, doubleTap, backToTheSamePlace, closedBySomebodyElse, oddSections, nothingDue, holdQualityAndOld,
-      couldNotLoad, noSignal, overAHundred, addSheetAndLeaving, pastMidnight, wordsStayWords, staleAfterAFailedCheck, whatTheSectionShowsReachesAll, undoOnAll, closedInABigSection, signalDropsAndReturns, ordinaryTickWaiting, arrivingWithATickWaiting, refusedUndo, refusedStillHere, latePage, lockedAway, fitsEveryScreen]) {
+      couldNotLoad, noSignal, overAHundred, addSheetAndLeaving, pastMidnight, wordsStayWords, staleAfterAFailedCheck, whatTheSectionShowsReachesAll, undoOnAll, closedInABigSection, signalDropsAndReturns, ordinaryTickWaiting, ordinaryTickWhileReading, arrivingWithATickWaiting, refusedUndo, refusedStillHere, latePage, lockedAway, fitsEveryScreen]) {
       if (process.env.ONLY && !process.env.ONLY.split(',').includes(test.name)) continue;
       try { await test(browser); console.log('PASS ' + test.name); }
       catch (e) { if (!process.env.ALL) throw Object.assign(e, { message: test.name + ': ' + e.message }); process.exitCode = 1; console.log('FAIL ' + test.name + ': ' + e.message.split('\n').slice(0, 12).join('\n')); }

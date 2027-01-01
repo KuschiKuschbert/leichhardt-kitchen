@@ -192,9 +192,10 @@
     Promise.resolve().then(function () { return latest() && store().every(); }).then(function (got) {
       if (!got || !latest()) return;
       clearTimeout(mine.timer); mine.busy=false;
-      // something changed here while it was read, or is still being sent: the answer is dropped, and nothing more is
-      // asked until Check again or the next arrival. The row says it has not been checked
-      if (got.asked!==store().device().generation || api.unsent()) { mine.due=false; mine.failed=false; if (whole) redraw(); return; }
+      // a tub was written here or the signal dropped while it was read: the answer is dropped, and nothing more is asked
+      // until Check again or the next arrival. Anything else still unsent changes no tub: the answer is kept, and the
+      // row says Waiting to send until it is sent
+      if (got.asked!==store().device().generation) { mine.due=false; mine.failed=false; if (whole) redraw(); return; }
       mine.rows=got.rows; mine.more=got.more; mine.asked=got.asked; mine.at=api.time(); mine.due=false; mine.failed=false; mine.denied=false;
       if (whole) redraw();
     }).catch(function (error) {
