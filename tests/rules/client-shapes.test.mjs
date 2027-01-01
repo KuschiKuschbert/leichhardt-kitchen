@@ -346,6 +346,9 @@ row('KitchenSnap: clients cannot list downloads', { ok: [], asks: [], run: db =>
 row('js/prep.js watchItems(): today\'s prep lines listener', { ok: KITCHEN, asks: KITCHEN, run: db => listen(C(db, `days/${TODAY}/items`)) });
 row('Prep expiry: a bounded section list of open batches', { ok: KITCHEN, asks: KITCHEN,
   run: db => getDocsFromServer(query(C(db, 'expiryBatches'), where('section', '==', 'Larder'), where('open', '==', true), orderBy(documentId()), limit(101))) });
+// the head chef's and sous chefs' look at every section (1 Jan 2027): one equality and the document's own name, no section
+row('js/prep-expiry-store.js every(): a bounded list of every section\'s open batches', { ok: KITCHEN, asks: KITCHEN,
+  run: db => getDocsFromServer(query(C(db, 'expiryBatches'), where('open', '==', true), orderBy(documentId()), limit(101))) });
 row('Prep expiry: a known batch receipt for a guarded save', { ok: KITCHEN, asks: TICKS,
   run: db => getDocFromServer(D(db, 'expiryBatches/' + TODAY + '~fixture~1')) });
 // The dedicated expiry suite also distinguishes independent Add/Tick grants, concurrent work and wrong-day pairs.

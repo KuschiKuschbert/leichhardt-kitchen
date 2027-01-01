@@ -8,6 +8,11 @@
   var loadMore = null, loadingMore = false;
   var shiftKey = '', shiftIds = [], shiftSeen = false;
   var shiftStorage = 'lk.prep.expiry.shifts.v1';
+  /* Every section in one row on All, for the head chef and sous chefs (docs/expiry-seen-options/brief.md, step 1).
+     all: the last look (memory only, gone at a lock, a hand-over, another person, midnight and on leaving Prep).
+     whole: All is on screen. from: where Back returns to. want: the tub to open once its section's list has come. */
+  var all = null, whole = false, from = null, want = null;
+  var LOOK_WAIT = 15000, WEEK_OLD = 7;
 
   function seenShifts() {
     try {
@@ -60,10 +65,12 @@
     var end=stop; stop=null;
     try { if (end) end(); } finally { putAway(options); }
   }
+  // options.keepAll: only the section changes, so the chef's look at every section stays
   function putAway(options) {
     generation++;
+    if (!(options && options.keepAll)) { dropAll(); lastTap=null; }
     loadMore=null; loadingMore=false; scope=''; scopeDay=''; section=''; rows=[]; sameStamp.clear(); read='idle'; open=false; selected=''; folds.clear(); busy.clear();
-    clearTimeout(receiptTimer); receipt=null; lastTap=null; clearAdd(); shiftKey=''; shiftIds=[]; shiftSeen=false;
+    clearTimeout(receiptTimer); receipt=null; clearAdd(); shiftKey=''; shiftIds=[]; shiftSeen=false;
     var owner = options && options.retainDraft && options.identity;
     retainPanel(owner);
     for (var entry of drafts.values()) if (entry.identity !== owner) drafts.delete(entry.key);
@@ -102,8 +109,35 @@
       if (seen.has(mark)) sameStamp.add(mark);
       seen.add(mark);
     });
+    // another cook's Used up in this section reaches the chef's list too, at no extra read
+    if (all && all.tubs && value.fresh && !truncated) all.tubs.section(section,rows);
+    var tub = want && want.section===section ? want : null;
+    if (tub && read!=='ok') { getShift(); redraw(); return; }
+    want=null;
     if (!rows.some(function (b) {return b.id===selected;})) selected='';
+    if (tub && selected) unfoldTo(selected);
     getShift(); redraw();
+    if (tub) { if (selected) api.show('[data-p="px-batch"][data-id="'+CSS.escape(selected)+'"]'); else closedSince(tub); }
+  }
+  // the folds a tub sits in, so the one the chef tapped is never behind another tap
+  function unfoldTo(id) {
+    var list=ranked(sectionRows()), due=list.filter(function (r) {return r.status.attention;}), at=due.findIndex(function (r) {return r.batch.id===id;});
+    if (at>2) folds.add('more');
+    if (at<0) folds.add(list.some(function (r) {return r.batch.id===id && r.status.state==='quiet';})?'stock':'upcoming');
+  }
+  // The chef tapped a tub that its section no longer has: say who closed it (one read, on that tap only)
+  function closedSince(tub) {
+    if (truncated) { say(tub.name+' is further down this list. Load more batches to reach it.'); return; }
+    var serial=generation;
+    store().outcome(tub.id).then(function (r) {
+      if (!current() || serial!==generation) return;
+      if (r.open) { say(tub.name+' is still open, but not in this list. Check every section again.'); return; }
+      if (all && all.tubs) all.tubs.drop(tub.id);
+      var by=api.person(r.by), who=by?' ('+by+(r.at?', '+api.clock(r.at):'')+')':'';
+      say(tub.name+({used:' was already used up',discarded:' was already discarded',cancelled:': the tick was undone'}[r.outcome] || ' is no longer open')+who+'.');
+    }).catch(function () {
+      if (current() && serial===generation) say(tub.name+' is not open in this section now. Who closed it could not be read.');
+    });
   }
   function refresh(wanted) {
     if (!current() || !section || (wanted && wanted!==section)) return;
@@ -116,7 +150,7 @@
       read='error';
       if(error && ['permission-denied','unauthenticated'].includes(error.code)){
         read='denied';rows=[];selected='';truncated=false;loadMore=null;shiftIds=[];clearNotice();clearAdd();
-        retainPanel(scope);
+        retainPanel(scope);want=null;
       }
       redraw();
     }
@@ -124,15 +158,146 @@
       stop=store().watch(section,yes,no);
     } catch (error) {no(error);}
   }
-  function bind(adapter, wanted) {
+  function bind(adapter, wanted, onAll) {
     api=adapter;
     var id=api.identity();
     // a sheet or draft that could not be put away at a hand-over goes now, whoever is back (handOver() in js/prep.js)
     if (api.handOver && turn!==api.handOver()) { turn=api.handOver(); reset(); }
     if (!api.active() || !id) { if(scope)reset({retainDraft:true,identity:id});return; }
-    if (id===scope && api.day()===scopeDay && wanted===section) {getShift();return;}
-    reset({retainDraft:true,identity:id}); scope=id; scopeDay=api.day(); section=wanted;
+    var same=id===scope && api.day()===scopeDay;
+    if (same && wanted===section) {getShift();arrive(onAll);return;}
+    reset({retainDraft:true,identity:id,keepAll:same}); scope=id; scopeDay=api.day(); section=wanted;
+    if (want && want.section===section) { open=true; selected=want.id; }
     if(section) refresh(section);
+    arrive(onAll);
+  }
+  /* When every section is read: each time the chef comes to All (from another page, another day, a lock or a section's
+     tab), and on Check again. Never on a redraw, when the row is opened, with Add a line open, or coming Back from a
+     tub; never by a timer or when the signal returns. bind() runs on every draw, so a look that failed waits for a tap. */
+  function arrive(onAll) {
+    if (onAll && (!whole || !all)) { from=null; want=null; look(); }
+    whole=!!onAll;
+  }
+  function dropAll() {
+    if (all) { clearTimeout(all.timer); if (all.tubs) all.tubs.stop(); }
+    all=null; whole=false; from=null; want=null;
+  }
+  // next: the following 100 tubs, on a tap. A half-dropped line gets 15 seconds, then the row says so; a late answer still counts
+  function look(next) {
+    if (!all) all={tubs:null,rows:[],more:false,read:0,at:0,state:'',busy:'',turn:0,open:false,folds:new Set(),timer:0};
+    var mine=all, n=++mine.turn;
+    clearTimeout(mine.timer);
+    function here() { return mine===all && n===mine.turn && current(); }
+    function end(state) { clearTimeout(mine.timer); mine.busy=''; mine.state=state; if (whole) redraw(); }
+    if (navigator.onLine===false) { mine.busy=''; mine.state=next?'rest':'error'; return; }
+    mine.busy=next?'rest':'look';
+    mine.timer=setTimeout(function () { if (here() && mine.busy) end(next?'rest':'error'); },LOOK_WAIT);
+    Promise.resolve().then(function () {
+      if (!here()) return false;
+      if (!mine.tubs) mine.tubs=store().every(function (v) { mine.rows=v.rows; mine.more=v.more; mine.read=v.read; if (mine===all && whole && !mine.busy) redraw(); });
+      return next ? mine.tubs.more() : mine.tubs.look();
+    }).then(function (got) {
+      if (!got || !here()) return;
+      if (!next) mine.at=api.time();
+      end('ok');
+    }).catch(function (error) {
+      if (!here()) return;
+      if (error && ['permission-denied','unauthenticated'].includes(error.code)) {
+        if (mine.tubs) mine.tubs.stop();
+        mine.tubs=null; mine.rows=[]; mine.more=false; mine.at=0;
+        end('denied');
+      } else end(next?'rest':'error');
+    });
+  }
+  function link(action,text,id) { return '<button type="button" class="px-link" data-p="px-'+action+'"'+(id?' data-id="'+esc(id)+'"':'')+'>'+esc(text)+'</button>'; }
+  function many(n,one,more) { return n+' '+(n===1?one:more); }
+  function everyTub(r,named) {
+    var b=r.batch, s=r.status;
+    return '<button type="button" class="px-batch px-go" data-p="px-every-tub" data-id="'+esc(b.id)+'"><span><b>'+esc(b.name)+'</b><small>'+esc((named?r.section+' · ':'')+(b.made?'Made '+short(b.made):'Start date unconfirmed')+
+      (b._expiryPending?' · Not sent yet':''))+'</small></span><span class="px-due"><strong>'+esc(statusText(s))+'</strong>'+
+      (s.due && (s.state!=='due' || s.kind==='useby')?'<small>'+esc(deadline(b,s))+'</small>':'')+'</span></button>';
+  }
+  /* The row: how many tubs are on hold, past their date and due today, every section together, and when they were read.
+     "None due" is only said of a whole, fresh read. An unlabelled tub from an earlier day is counted too, as a section's own
+     check counts it; today's labels are named beside "None due", because a tub with no label has no date. */
+  function every() {
+    if (!whole || !all || !current()) return '';
+    var today=day(), off=navigator.onLine===false, order=api.sections();
+    var items=ranked(all.rows.map(function (b) { return {batch:b,status:stateOf(b),section:api.sectionNow(b.section)}; })
+      .filter(function (r) { return r.batch.open!==false && r.status.state!=='terminal'; }));
+    function of(states) { return items.filter(function (r) { return states.includes(r.status.state); }); }
+    var held=of(['blocked']), past=of(['overdue']), due=of(['due','quality','stock']), labels=of(['review']);
+    var old=labels.filter(function (r) { return r.batch.sourceDay<today; }), pending=items.some(function (r) { return r.batch._expiryPending; });
+    var parts=[held.length?held.length+' on hold':'',past.length?past.length+' past date':'',due.length?due.length+' due today':'',old.length?many(old.length,'old label','old labels'):''].filter(Boolean);
+    var never=!all.at, failed=all.state==='error', denied=all.state==='denied', checking=all.busy==='look', time=never?'':api.clock(all.at);
+    var sub=denied || never?'All sections':(off?'No signal':checking?'Checking':failed?'Could not check':'All')+' · read '+time;
+    var count=denied?'Access required':never?(checking?'Loading':off?'No signal':'Could not load'):
+      parts.length?(all.more?'At least ':'')+parts.join(' · '):checking?'Checking':all.more?'Not all read':off || failed?'Not checked since '+time:pending?'Awaiting save':
+      'None due'+(labels.length?', '+many(labels.length,'needs a label','need labels'):'');
+    var tone=denied || never && !checking?' px-read-error':!never && (parts.length || all.more || off || failed || pending)?' px-attention':'';
+    return '<li class="px-line"><details class="px-expiry px-every'+tone+'"'+(all.open?' open':'')+'><summary data-p="px-every-fold"><b>Expiry check <small>'+esc(sub)+'</small></b><span>'+esc(count)+'</span></summary>'+
+      (all.open?everyBody():'')+'</details></li>';
+
+    function everyBody() {
+      function p(text) { return '<p class="px-note">'+esc(text)+'</p>'; }
+      function again(text,word) { return '<p class="px-note px-foot-note">'+(text?esc(text)+' ':'')+link('every-check',word || 'Check again')+'</p>'; }
+      if (denied) return again('This sign-in cannot read the expiry checks.','Try again');
+      if (never) return checking?p('Reading the open tubs.'):again((off?'No signal, so the tubs could not be read.':'The tubs could not be read.')+' Nothing here says what is due. Each section\'s own check may still open.','Try again');
+      var said=off || failed?p('This is from '+time+(off?', before the signal went':', the last time it could be read')+'. Tubs finished since then still show.'):'';
+      if (all.more) said+='<p class="px-note">Only the oldest '+all.read+' tubs are read so far. Tubs due today may be further down. '+
+        (all.state==='rest' && !all.busy?'The next ones could not be read. ':'')+(all.busy==='rest'?'Reading more.':link('every-more','Read the next 100'))+'</p>';
+      var weekAgo=engine().addDays(today,-WEEK_OLD), stale=past.filter(function (r) { return r.status.due<weekAgo; });
+      if (stale.length<4) stale=[];
+      var groups={};
+      items.forEach(function (r) {
+        if (!r.status.attention || stale.includes(r)) return;
+        var g=groups[r.section] || (groups[r.section]={name:r.section,tubs:[],labels:[],rank:2});
+        g[r.status.state==='review'?'labels':'tubs'].push(r);
+        g.rank=Math.min(g.rank,['blocked','overdue'].includes(r.status.state)?0:r.status.state==='review'?2:1);
+      });
+      function place(g) { var i=order.indexOf(g.name); return i<0?order.length:i; }
+      var list=Object.values(groups).sort(function (a,b) { return a.rank-b.rank || place(a)-place(b) || a.name.localeCompare(b.name); });
+      function labelRow(g,named) {
+        // the oldest first: its section opens on that tub, with today's Confirm label button
+        var waiting=g.labels.slice().sort(function (a,b) { return a.batch.tickAt-b.batch.tickAt; }), before=waiting.filter(function (r) { return r.batch.sourceDay<today; });
+        var days=new Set(before.map(function (r) { return r.batch.sourceDay; }));
+        return '<button type="button" class="px-batch px-go px-go-labels" data-p="px-every-tub" data-id="'+esc(waiting[0].batch.id)+'"><span>'+esc((named?g.name+': ':'')+many(waiting.length,'label','labels')+' to finish'+
+          (before.length?', '+before.length+' from '+(days.size===1?short(before[0].batch.sourceDay):'earlier days'):''))+'</span></button>';
+      }
+      function fold(key,title,small,content) {
+        return '<details class="px-group px-every-group"'+(all.folds.has(key)?' open':'')+'><summary data-p="px-every-group" data-id="'+key+'"><span>'+esc(title)+(small?'<small>'+esc(small)+'</small>':'')+'</span></summary>'+content+'</details>';
+      }
+      var body=stale.length?fold('old',stale.length+' tubs over a week past their date','Nobody has said Used up or Discarded',stale.map(function (r) { return everyTub(r,true); }).join('')):'';
+      if (parts.length) body+=list.map(function (g) {
+        return '<h3 class="px-sec">'+esc(g.name)+'</h3>'+g.tubs.map(function (r) { return everyTub(r); }).join('')+(g.labels.length?labelRow(g):'');
+      }).join('');
+      else {
+        var next=of(['upcoming']).filter(function (r) { return r.status.due; })[0], sure=!all.more && !off && !failed && !checking;
+        if (sure) body+=p(next?'The next one is '+next.batch.name+', '+next.section+', '+short(next.status.due)+'.':items.length?'No tub has a date coming up.':'No open tubs in any section.');
+        if (labels.length) body+=fold('labels',many(labels.length,'label','labels')+' to finish, by section','',list.map(function (g) { return labelRow(g,true); }).join(''));
+      }
+      return said+body+(checking?p('Checking every section.'):again(off?'No signal to check with now.':'This list does not change by itself.'));
+    }
+  }
+  function openTub(id) {
+    var b=all && all.rows.find(function (x) { return x.id===id; });
+    if (!b) return;
+    // The name whose own list holds this tub. A section that is switched off, or was written another way, keeps its own name
+    var name=api.sectionNow(b.section);
+    if (!api.sectionNames(name).includes(b.section)) name=b.section;
+    want={id:id,section:name,name:b.name};
+    from={section:name,id:id,place:api.place()};
+    api.openTab(name);
+    if (want) api.show('.px-expiry > summary');
+  }
+  function backToAll() {
+    var spot=from;
+    want=null; whole=!!all;
+    api.openTab('');
+    if (!spot) return;
+    from=null;
+    api.putPlace(spot.place);
+    api.show('[data-p="px-every-tub"][data-id="'+CSS.escape(spot.id)+'"]',true) || api.show('.px-every > summary',true);
   }
   function btn(action,text,id,extras) {
     return '<button type="button" class="nb-btn px-btn'+(action==='prep-more'||action==='replacement'?' nb-addbtn px-primary':'')+'" data-p="px-'+action+'"'+
@@ -195,7 +360,9 @@
     if(!current() || !section || name!==section)return '';
     var list=ranked(sectionRows()), due=list.filter(function (r){return r.status.attention;}), later=list.filter(function (r){return !r.status.attention && !['quiet','future'].includes(r.status.state);});
     // A confirmed empty section keeps its ordinary Prep layout. The last tub's receipt stays within reach.
-    if(!list.length && read==='ok' && !truncated && !busy.size){
+    // A chef who came from every section keeps the row, with the way back.
+    var came=!!from && from.section===section;
+    if(!came && !list.length && read==='ok' && !truncated && !busy.size){
       return receipt && (!receipt.planId || !api.planVisible(receipt.planId)) ? '<li class="px-line">'+noticeHTML()+'</li>' : '';
     }
     var quiet=list.filter(function(r){return r.status.state==='quiet';});
@@ -220,7 +387,7 @@
     } else if (due.length) {
       tone = ' px-attention';
     }
-    var contents = (read==='error'?'<p class="px-note">Could not load section checks. '+btn('retry','Try again')+'</p>':'')+
+    var contents = (came?link('every-back','‹ Back to every section'):'')+(read==='error'?'<p class="px-note">Could not load section checks. '+btn('retry','Try again')+'</p>':'')+
       (read==='denied'?'<p class="px-note">This sign-in cannot read section checks. '+btn('retry','Try again')+'</p>':'')+
       (read==='cached'?'<p class="px-note">Showing the checks saved on this phone. Get signal back to check the list.</p>':'')+
       (truncated?'<p class="px-note">This is a partial list. More tubs may be due. '+(loadMore?btn('load',loadingMore?'Loading batches…':'Load more batches'):'')+'</p>':'')+
@@ -360,6 +527,17 @@
     if(!current())return;
     var a=el.getAttribute('data-p').slice(3), id=el.getAttribute('data-id');
     e.preventDefault();
+    if(a.indexOf('every-')===0){
+      if(a==='every-fold'){if(all)all.open=!all.open;redraw();return;}
+      if(a==='every-group'){if(all){if(all.folds.has(id))all.folds.delete(id);else all.folds.add(id);}redraw();return;}
+      // one look at a time: a second tap while it reads does nothing
+      if(a==='every-check'||a==='every-more'){if(all && !all.busy){look(a==='every-more');redraw();}return;}
+      // the page moves under the finger: a second tap in the same place must not land on Used up
+      if(guardTap(e))return;
+      if(a==='every-tub')openTub(id);
+      else if(a==='every-back')backToAll();
+      return;
+    }
     if(a==='resume-draft'){resumeDraft(id);return;}
     if(a==='forget-draft'){var old=drafts.get(id);if(old && old.identity===scope && !old.sending){drafts.delete(id);redraw();}return;}
     if(a==='fold'){open=!open;redraw();return;}
@@ -542,7 +720,7 @@
     }
     return noticeHTML();
   }
-  window.LK_PREP_EXPIRY_UI={bind:bind,reset:reset,refresh:refresh,row:row,shiftHTML:shiftHTML,click:click,change:change,addHTML:addHTML,
+  window.LK_PREP_EXPIRY_UI={bind:bind,reset:reset,refresh:refresh,row:row,every:every,cameFrom:function(){return from?from.section:'';},shiftHTML:shiftHTML,click:click,change:change,addHTML:addHTML,
     clearAdd:clearAdd,selected:selectedAdd,section:function(){return current()?section:'';},label:label,
     draftHTML:draftHTML,hasDraft:function(){return !!(panel && (panel.edited || panel.busy) || drafts.size);},planNotice:planNotice};
 })();

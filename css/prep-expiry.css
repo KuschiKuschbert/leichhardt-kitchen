@@ -72,6 +72,26 @@
   .px-btn.nb-btn { padding-inline: .35rem; }
   .px-sheet { max-height: 94dvh; margin-block: auto 0; }
 }
+/* Every section in one row on All, for the head chef and sous chefs: tubs by section, each a way into its own section */
+.px-every-list { margin: 0; }
+.px-every > summary { min-height: 47px; }
+.px-every > summary > b { flex: none; max-width: 60%; }
+.px-every > summary > b > small { display: block; font: 400 .82rem/1.25 var(--body); color: var(--muted); }
+.px-every:not(.px-attention):not(.px-read-error) > summary > span { color: var(--ink); }
+.px-sec { margin: 0; min-height: 30px; box-sizing: border-box; padding: .5rem .55rem .2rem; border-top: 1px solid var(--line);
+  font: 700 .9375rem/1.2 var(--display); letter-spacing: .1em; text-transform: uppercase; color: var(--ink); }
+.px-go { border-top: 1px solid var(--line); }
+.px-go::after { content: ''; flex: none; width: .45em; height: .45em; border: solid currentColor; border-width: 1.5px 1.5px 0 0; transform: rotate(45deg); }
+.px-go > span:first-child { flex: 1; min-width: 0; }
+.px-go:focus-visible, .px-link:focus-visible { outline: 3px solid var(--ink); outline-offset: -3px; }
+.px-go-labels { color: var(--muted); }
+.px-every-group > summary { min-height: 44px; font-size: .95rem; text-decoration: none; }
+.px-every-group > summary small { display: block; font-size: .82rem; color: var(--muted); }
+.px-link { display: inline-flex; align-items: center; min-height: 44px; padding: 0 .1rem; border: 0; background: none; color: var(--small-ink);
+  font: 600 .9rem/1.2 var(--body); text-decoration: underline; text-underline-offset: .15em; cursor: pointer; }
+.px-expiry > .px-link { margin-inline-start: .55rem; }
+.px-note > .px-link { display: flex; }
+.px-foot-note { border-top: 1px solid var(--line); margin-bottom: 0; }
 /* Quick add shows three ranked rows. More opens the same searchable list in Handy or Add a line. */
 :is(.nb-quick, .nb-qadd) .nb-usual {
   display: grid; align-content: start;
@@ -119,6 +139,9 @@
   .px-side-list > .px-line { border-bottom: 0; }
   .px-side-card .px-shift { margin: 0; border-top: 1px solid var(--line); }
   .px-side-card .px-expiry > summary { padding: .4rem .65rem; }
+  .px-side-card .px-go b { font-size: 1.2rem; }
+  .px-side-card .px-go small, .px-side-card .px-go-labels { font-size: 1rem; }
+  .px-side-card .px-go .px-due strong { font-size: 1.05rem; }
   .px-side-card .px-expiry > summary small { display: block; font-size: .82rem; font-weight: 400; color: var(--muted); }
 }
 @media print {

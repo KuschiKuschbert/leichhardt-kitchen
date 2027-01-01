@@ -128,6 +128,62 @@
     views.add(settle);
     return function(){active=false;previous=[];views.delete(settle);stop();};
   }
+  /* Every section at once, for the chef's row on All (docs/expiry-seen-options/brief.md, step 1). Never a listener: look()
+     is one server read of the open tubs, oldest tick first, 1 read a tub and at most 101. The page asks when a chef
+     opens All and on Check again. more() is the next 100, on a tap only. This phone's own saves reach the list through
+     the same views as a section's list, at no read. Nothing here is kept on disk, and the cache is never used. */
+  function every(next) {
+    const identity=scope().context.identity;
+    let active=true, rows=[], cursor=null, more=false, turn=0;
+    function notify() {
+      const visible=rows.slice();
+      for(const h of inFlight){
+        if(h.key!==identity)continue;
+        // A close still on its way is not a close yet: the tub stays on the list, marked, until the server has it.
+        const at=visible.findIndex(b=>b.id===h.batch.id), row=Object.assign({},h.batch,{_expiryPending:true});
+        if(at<0)visible.push(row);else visible[at]=row;
+      }
+      next({rows:visible,more,read:rows.length});
+    }
+    function settle(key,entries,status) {
+      if(!active || key!==identity)return;
+      if(status==='saved')rows=rows.filter(b=>!entries.some(h=>h.batch.id===b.id));
+      if(status==='changed')rows=rows.map(b=>{const h=entries.find(x=>x.batch.id===b.id && x.batch.v>=b.v);return h?Object.assign({},h.batch):b;});
+      notify();
+    }
+    async function page(from) {
+      const t=++turn, sn=await io().page(io().openQuery(from));
+      if(!active || t!==turn)return false;
+      if(scope().context.identity!==identity)throw error('cancelled','This Prep session changed.');
+      if(sn.metadata?.fromCache)throw error('unavailable','Reconnect to check every section.');
+      const docs=sn.docs.slice(0,100), got=docs.map(d=>Object.assign({},d.data(),{id:d.id},d.metadata?.hasPendingWrites?{_expiryPending:true}:{}));
+      rows=from?rows.filter(b=>!got.some(x=>x.id===b.id)).concat(got):got;
+      more=sn.docs.length>100;cursor=more?docs.at(-1):null;
+      notify();
+      return true;
+    }
+    views.add(settle);
+    return {
+      look:()=>page(null),
+      more:()=>cursor?page(cursor):Promise.resolve(false),
+      // A section's own live list is newer than the last look: a tub it no longer has was closed by someone.
+      section(name,live) {
+        const names=io().sectionNames(name), kept=rows.filter(b=>!names.includes(b.section) || live.some(x=>x.id===b.id));
+        if(kept.length===rows.length)return;
+        rows=kept;notify();
+      },
+      drop(id) {rows=rows.filter(b=>b.id!==id);notify();},
+      stop() {active=false;rows=[];cursor=null;views.delete(settle);}
+    };
+  }
+  // One named tub, on a tap, when its section's live list no longer has it: 1 read, to say who closed it and how.
+  async function outcome(id) {
+    const s=scope(), sn=await io().get(io().batchRef(id));
+    current(s);
+    if(sn.metadata?.fromCache)throw error('unavailable','Reconnect to check this tub.');
+    const b=sn.exists() && sn.data();
+    return b?{open:b.open!==false,outcome:b.outcome,by:b.by,at:b.at}:{open:false,outcome:'',by:'',at:0};
+  }
   async function readForDraft(id,version,identity) {
     const s=scope('tick');
     if(s.context.identity!==identity)throw error('cancelled','Unlock with the original recorder’s PIN.');
@@ -361,5 +417,5 @@
     if(changed)publish(s,changed);
     undoTickets.delete(token);
   }
-  window.LK_PREP_EXPIRY_STORE=Object.freeze({watch,readForDraft,tick,cancelTick,usedOps,trackUsed,act,undoMore});
+  window.LK_PREP_EXPIRY_STORE=Object.freeze({watch,every,outcome,readForDraft,tick,cancelTick,usedOps,trackUsed,act,undoMore});
 })();

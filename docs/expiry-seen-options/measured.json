@@ -1,0 +1,194 @@
+{
+ "0-today-all-390": {
+  "lowest": "99.00 ",
+  "small": [],
+  "sideways": false,
+  "lines": 6
+ },
+ "1-every-section-closed-390": {
+  "lowest": "5.27 Set their food",
+  "small": [],
+  "sideways": false,
+  "lines": 5
+ },
+ "1-every-section-open-390": {
+  "lowest": "5.27 Set their food",
+  "small": [],
+  "sideways": false,
+  "lines": 0
+ },
+ "1-every-section-open-scrolled-390": {
+  "lowest": "5.27 Set their food",
+  "small": [],
+  "sideways": false,
+  "lines": 0
+ },
+ "state-none": {
+  "lowest": "5.27 Set their food",
+  "small": [],
+  "sideways": false,
+  "lines": 0
+ },
+ "state-failed": {
+  "lowest": "5.27 Try again",
+  "small": [],
+  "sideways": false,
+  "lines": 3
+ },
+ "state-signal": {
+  "lowest": "5.27 Check again",
+  "small": [],
+  "sideways": false,
+  "lines": 0
+ },
+ "state-part": {
+  "lowest": "5.27 Read the rest",
+  "small": [],
+  "sideways": false,
+  "lines": 0
+ },
+ "0-today-larder-390": {
+  "lowest": "99.00 ",
+  "small": [],
+  "sideways": false,
+  "lines": 1
+ },
+ "1-tub-in-its-section-390": {
+  "lowest": "5.05 Prep more",
+  "small": [],
+  "sideways": false,
+  "lines": 1
+ },
+ "2-labels-390": {
+  "lowest": "5.05 Made today, save",
+  "small": [],
+  "sideways": false,
+  "lines": 0
+ },
+ "2-labels-question-390": {
+  "lowest": "5.05 Fridge, made today, save",
+  "small": [],
+  "sideways": false,
+  "lines": 0
+ },
+ "2-labels-trouble-390": {
+  "lowest": "5.27 Show them",
+  "small": [],
+  "sideways": false,
+  "lines": 1
+ },
+ "2-line-menu-390": {
+  "lowest": "6.73 Written by Bo 11:30",
+  "small": [],
+  "sideways": false,
+  "lines": 0
+ },
+ "2-choose-food-390": {
+  "lowest": "5.05 Save for Larder",
+  "small": [],
+  "sideways": false,
+  "lines": 0
+ },
+ "2-change-390": {
+  "lowest": "6.73 Set by Alex, Fri 1 Jan 14:02",
+  "small": [],
+  "sideways": false,
+  "lines": 0
+ },
+ "2-gravy-390": {
+  "lowest": "5.27 Neither. Look through the whol",
+  "small": [],
+  "sideways": false,
+  "lines": 0
+ },
+ "0-today-all-768": {
+  "lowest": "99.00 ",
+  "small": [],
+  "sideways": false,
+  "lines": 9
+ },
+ "1-every-section-closed-768": {
+  "lowest": "5.27 Set their food",
+  "small": [],
+  "sideways": false,
+  "lines": 8
+ },
+ "1-every-section-open-768": {
+  "lowest": "5.27 Set their food",
+  "small": [],
+  "sideways": false,
+  "lines": 0
+ },
+ "1-tub-in-its-section-768": {
+  "lowest": "5.05 Prep more",
+  "small": [],
+  "sideways": false,
+  "lines": 4
+ },
+ "2-labels-768": {
+  "lowest": "5.05 Made today, save",
+  "small": [],
+  "sideways": false,
+  "lines": 4
+ },
+ "2-line-menu-768": {
+  "lowest": "6.73 Written by Bo 11:30",
+  "small": [],
+  "sideways": false,
+  "lines": 0
+ },
+ "2-choose-food-768": {
+  "lowest": "5.05 Save for Larder",
+  "small": [],
+  "sideways": false,
+  "lines": 0
+ },
+ "0-today-all-1920": {
+  "lowest": "99.00 ",
+  "small": [],
+  "sideways": false,
+  "lines": 9
+ },
+ "1-every-section-closed-1920": {
+  "lowest": "5.27 Set their food",
+  "small": [],
+  "sideways": false,
+  "lines": 9
+ },
+ "1-every-section-open-1920": {
+  "lowest": "5.27 Set their food",
+  "small": [],
+  "sideways": false,
+  "lines": 9
+ },
+ "1-tub-in-its-section-1920": {
+  "lowest": "5.05 Prep more",
+  "small": [],
+  "sideways": false,
+  "lines": 7
+ },
+ "2-labels-1920": {
+  "lowest": "5.05 Made today, save",
+  "small": [],
+  "sideways": false,
+  "lines": 7
+ },
+ "2-line-menu-1920": {
+  "lowest": "6.73 Written by Bo 11:30",
+  "small": [],
+  "sideways": false,
+  "lines": 0
+ },
+ "2-choose-food-1920": {
+  "lowest": "5.05 Save for Larder",
+  "small": [],
+  "sideways": false,
+  "lines": 0
+ },
+ "2-names-1280": {
+  "lowest": "6.73 5 to set",
+  "small": [],
+  "sideways": false,
+  "lines": 0
+ }
+}
