@@ -397,6 +397,7 @@ html .a-table input[type=checkbox], html .a-check input[type=checkbox] { width: 
 .st-find { display: grid; gap: 0.35rem; }
 .st-find .hint { margin: 0; }
 .st-body .hint, .st-body .saved { margin: 0; }
+.st-steps { margin: 0.75rem 0; padding-left: 1.4rem; display: grid; gap: 0.4rem; overflow-wrap: anywhere; }
 /* Settings rows alternate (head chef, 5 Nov 2026): every second row on screen has a light tint, so the eye keeps to
    its row. Counted from the rows on screen, so a search (stFilter() in js/app.js hides rows) and the QR row (laptops only)
    never put two tinted rows together. The words sit in from the tint's edge. The small grey lines are --muted, since

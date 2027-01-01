@@ -2,6 +2,12 @@
 
 Dated entries come first. At the start of a month, move the month before last into `docs/session-map-<yyyy-mm>.md`, word for word, as `docs/head-chef-decisions.md` does. The two sections at the end, Which note to read before you change it and Every file, stay here.
 
+## Bookings on your computer in Settings, 1 January 2027
+
+`docs/bookings-addon.md`: a browser extension that floats SevenRooms' covers for today and the next 7 days, downloaded from Settings by everyone. `js/app.js` (`bookingsHTML()`, `ADDON_V`), `css/app.css` (`.st-steps`). No reads, rules or stored data change.
+
+Files: `scripts/bookings-addon/` (the source), `scripts/bookings-addon-zip.mjs` (packs it), `downloads/bookings-numbers.zip`, `tests/bookings-addon.test.js`, rows in `tests/settings.test.js`, `tests/proofs/bookings-download.proof.js`.
+
 ## The expiry check in every section, 1 January 2027
 
 [Study and drawings](expiry-seen-options/brief.md). Step 1 is chosen and built: one Expiry check row on Prep, All, for the head chef and sous chefs (Chosen and built: step 1). Steps 2 and 3, quicker labels and the kitchen's own names, are drawings only and wait for the head chef's answers. No rules, index or stored data change.

@@ -2310,6 +2310,20 @@
     if (none) { none.hidden = !q || shown > 0; none.textContent = q && !shown ? 'No setting matches \u2018' + stFind.trim() + '\u2019. Try sound, PIN or sections.' : ''; }
   }
   function stVersionNote() { var U = window.LK_UPDATE, t = U && U.copied ? U.copied() : 0; return (t ? 'This copy of the book is from ' + stStamp(t) + '. ' : '') + 'The book updates by itself when nothing is waiting to send.'; }
+  /* Bookings on your computer (owner, 1 Jan 2027, docs/bookings-addon.md): the browser extension that floats SevenRooms'
+     covers. For everyone, signed in or not: it holds nothing of the kitchen's, and each person uses their own SevenRooms
+     login. ?v= is the add-on's version, so the service worker never hands out an older zip (scripts/bookings-addon-zip.mjs). */
+  var ADDON_V = '1.0.0';
+  function bookingsHTML() {
+    return '<p class="hint">Covers for today and the next 7 days from SevenRooms, in a small window that stays on top of your other programs. For Edge or Chrome on a computer. You need your own SevenRooms login.</p>' +
+      '<div class="btn-row"><a class="btn dark" href="downloads/bookings-numbers.zip?v=' + ADDON_V + '" download="Bookings Numbers.zip" data-k="bookings-download">Download</a></div>' +
+      '<ol class="st-steps"><li>Right-click the download and choose <strong>Extract All</strong>. Keep the folder in Documents.</li>' +
+      '<li>In Edge type <strong>edge://extensions</strong> in the address bar. In Chrome type <strong>chrome://extensions</strong>.</li>' +
+      '<li>Turn on <strong>Developer mode</strong>, tap <strong>Load unpacked</strong> and choose the folder.</li>' +
+      '<li>Sign in to SevenRooms and open your venue. The icon by the address bar shows today\'s covers.</li>' +
+      '<li>Tap the icon, then <strong>Float</strong>.</li></ol>' +
+      '<p class="hint">It shows guest names, so use it on your own computer, not a shared kitchen screen. Check today\'s number against SevenRooms the first time.</p>';
+  }
   function viewSettings() {
     var nTicks = Object.keys(ticks).filter(function (k) { return ticks[k]; }).length;
     var device = window.LK_DEVICE, mode = device ? device.mode() : '', P = window.LK_PREP;
@@ -2364,6 +2378,7 @@
       stRow('qr', 'Open on another phone', 'QR code', '<div class="qr-row"><img class="qr-img" src="qr.svg" width="180" height="180" alt="QR code that opens the Kitchen Book">' +
         '<div><p class="hint">Scan with a phone camera to open the Kitchen Book on that phone, then add it to the home screen so it is one tap away.</p><p class="qr-url">kuschikuschbert.github.io/leichhardt-kitchen</p>' +
         '<div class="btn-row"><a class="btn" href="qr-sign.pdf" target="_blank" rel="noopener">Print the A4 sign</a><a class="btn" href="qr.png" download="Leichhardt Kitchen Book QR.png">Download the QR code</a></div></div></div>', { cls: 'st-qr', aria: 'Open on a phone' }) +
+      stRow('bookings', 'Bookings on your computer', 'For Edge or Chrome', bookingsHTML()) +
       stRow('book', 'The recipe book', plural(D.recipes.length, 'recipe', 'recipes'), '<p class="saved">' + esc(plural(D.recipes.length, 'recipe', 'recipes')) + ', updated ' + esc(D.updated) + '.</p>', { aria: 'About' }) +
       stRow('where', 'Where settings are saved', '', '<dl class="st-kv"><div><dt>This phone</dt><dd>Saved here only</dd></div><div><dt>You</dt><dd>Any phone you sign in on</dd></div><div><dt>The kitchen</dt><dd>Every phone, set by the head chef</dd></div></dl>');
     return '<div class="page">' + '<main id="main" class="settings st"><div class="st-head">' +
