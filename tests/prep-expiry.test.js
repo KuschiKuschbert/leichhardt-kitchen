@@ -282,6 +282,9 @@ async function regularTick(browser) {
     assert.equal(data[a.key].made, a.data.made);
     await details(p, created);
     assert.match(await inspect(p, created).innerText(), /use.by|last day today/i);
+    // a script is quicker than a thumb: let the 480 ms double tap guard from Fill in label end before Used up
+    const until = await p.evaluate(() => performance.now() + 500);
+    await L.waitFor(p, t => performance.now() > t, until);
     await p.locator(action('used')).click();
     await waitField(p, created.key, 'outcome', 'used');
     assert.equal((await dump(p))[b.key].open, true);
