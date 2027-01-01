@@ -459,8 +459,46 @@ async function closedInABigSection(b) {
     await unfold(p);
     await gone(p, soup);
     await row(p, 'Pumpkin soup').click();
-    await L.waitFor(p, () => /Pumpkin soup is not open in Pans any more\./.test((document.querySelector('.px-receipt') || {}).innerText || ''));
+    await L.waitFor(p, () => !!(document.querySelector('.px-receipt') || {}).innerText);
+    assert.match(await p.locator('.px-receipt').innerText(), /Pumpkin soup is not in the tubs loaded so far\. Load more batches to look for it\./, 'a partial list cannot say it was closed');
     assert.equal(await p.locator(act('load')).count(), 1, 'the section has more than a hundred');
+  });
+}
+
+// another device adds older tubs after the read on All, which pushes this one past the section's first hundred
+async function pushedPastAHundred(b) {
+  const soup = tub('a', 'Pumpkin soup', 'Pans', 'Soups', 3);
+  await page(b, [soup], {}, async p => {
+    await unfold(p);
+    await p.evaluate(tubs => tubs.forEach(t => __fake.write(t.key, t.data)), Array.from({ length: 110 }, (_, i) => tub('old' + String(i).padStart(3, '0'), 'Older ' + i, 'Pans', 'Soups', 20)));
+    await row(p, 'Pumpkin soup').click();
+    await L.waitFor(p, () => !!(document.querySelector('.px-receipt') || {}).innerText);
+    assert.doesNotMatch(await p.locator('.px-receipt').innerText(), /not open|closed|any more/i, 'it is only further down');
+    await p.locator(act('load')).click();
+    await L.waitFor(p, () => [...document.querySelectorAll('[data-p="px-batch"]')].some(el => /Pumpkin soup/.test(el.textContent)));
+  });
+}
+
+// a cooling write is still held when lk-sent fires: Check again must not stay on Waiting to send for ever
+async function checkAgainWhileCoolingWaits(b) {
+  await page(b, upcoming(2), {}, async p => {
+    await L.waitFor(p, () => !!document.querySelector('.cooling-clock:not([hidden])'), null, 10000);
+    await p.evaluate(() => LK_PREP.coolingOpen(document.querySelector('.cooling-chip')));
+    await L.waitFor(p, () => { const el = document.querySelector('[data-stage="2"]'); return el && !el.disabled; }, null, 8000);
+    await p.evaluate(() => { __fake.mode = 'hold'; });
+    await p.locator('[data-stage="2"]').click();
+    await L.waitFor(p, () => __fake.writes.flat().some(w => /cooling\/current$/.test(w.path)));
+    await p.keyboard.press('Escape');
+    await unfold(p);
+    const before = await reads(p);
+    await checkAgain(p);
+    await says(p, /Waiting to send/);
+    assert.deepEqual(await reads(p), before, 'nothing is asked while it waits');
+    await p.evaluate(() => { __fake.mode = 'ok'; __fake.release(); });
+    await L.settle(p, 1500);
+    assert.doesNotMatch(await p.locator(ROW + ' > summary').innerText(), /Waiting to send/, 'it does not stay waiting once the cooling write is sent');
+    assert.equal((await reads(p)).length - before.length, 1, 'one read once it is sent');
+    assert.match(await loud(p), /^None due$/);
   });
 }
 
@@ -611,7 +649,7 @@ async function fitsEveryScreen(b) {
   const browser = await L.start();
   try {
     for (const test of [oneRowForChefs, staffAndLeadsAsBefore, threeTapsToUsedUp, doubleTap, backToTheSamePlace, closedBySomebodyElse, oddSections, nothingDue, holdQualityAndOld,
-      couldNotLoad, noSignal, overAHundred, addSheetAndLeaving, pastMidnight, wordsStayWords, staleAfterAFailedCheck, whatTheSectionShowsReachesAll, undoOnAll, closedInABigSection, signalDropsAndReturns, ordinaryTickWaiting, ordinaryTickWhileReading, arrivingWithATickWaiting, refusedUndo, refusedStillHere, latePage, lockedAway, fitsEveryScreen]) {
+      couldNotLoad, noSignal, overAHundred, addSheetAndLeaving, pastMidnight, wordsStayWords, staleAfterAFailedCheck, whatTheSectionShowsReachesAll, undoOnAll, closedInABigSection, pushedPastAHundred, checkAgainWhileCoolingWaits, signalDropsAndReturns, ordinaryTickWaiting, ordinaryTickWhileReading, arrivingWithATickWaiting, refusedUndo, refusedStillHere, latePage, lockedAway, fitsEveryScreen]) {
       if (process.env.ONLY && !process.env.ONLY.split(',').includes(test.name)) continue;
       try { await test(browser); console.log('PASS ' + test.name); }
       catch (e) { if (!process.env.ALL) throw Object.assign(e, { message: test.name + ': ' + e.message }); process.exitCode = 1; console.log('FAIL ' + test.name + ': ' + e.message.split('\n').slice(0, 12).join('\n')); }

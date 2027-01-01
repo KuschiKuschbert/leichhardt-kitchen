@@ -112,12 +112,11 @@
     });
     var tub = want && want.section===section ? want : null;
     if (tub && read!=='ok') { getShift(); redraw(); return; }
-    var here = !tub || rows.some(function (b) {return b.id===tub.id;});
     want=null;
     if (!rows.some(function (b) {return b.id===selected;})) selected='';
     if (tub && selected) unfoldTo(selected);
     getShift(); redraw();
-    if (tub) { if (selected) api.show('[data-p="px-batch"][data-id="'+CSS.escape(selected)+'"]'); else say(tub.name+(api.unsent()?' is not in '+section+' right now. A change on this device is still waiting to send.':' is not open in '+section+' any more.')); }
+    if (tub) { if (selected) api.show('[data-p="px-batch"][data-id="'+CSS.escape(selected)+'"]'); else say(tub.name+(truncated?' is not in the tubs loaded so far. Load more batches to look for it.':api.unsent()?' is not in '+section+' right now. A change on this device is still waiting to send.':' is not open in '+section+' any more.')); }
   }
   // the folds a tub sits in, so the one the chef tapped is never behind another tap
   function unfoldTo(id) {
@@ -171,12 +170,15 @@
     if (all) clearTimeout(all.timer);
     all=null; whole=false; from=null; want=null;
   }
-  // everything is sent: a row drawn as waiting is drawn again, and a look that was owed is asked
-  window.addEventListener('lk-sent', function () {
+  // everything is sent: a row drawn as waiting is drawn again, and a look that was owed is asked.
+  // A cooling write is still held when lk-sent fires, so its own event is heard too.
+  function sent() {
     if (!all || !whole || !current() || !(all.waiting || all.due)) return;
     if (all.due && !all.busy && !api.unsent()) look();
     redraw();
-  });
+  }
+  window.addEventListener('lk-sent', sent);
+  window.addEventListener('lk-cooling', sent);
   // a half-dropped line gets 15 seconds, then the row says so; a late answer still counts
   function look() {
     if (!all) all={rows:[],more:false,at:0,asked:-1,failed:false,denied:false,busy:false,due:false,waiting:false,turn:0,open:false,folds:new Set(),timer:0};
