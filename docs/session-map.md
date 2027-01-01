@@ -10,6 +10,8 @@ Dated entries come first. At the start of a month, move the month before last in
 
 Files: `tests/prep-expiry-every.test.js` and its made-up kitchen `tests/expiry-kitchen.js`, the reads in `tests/read-budget.test.js`, the list for each role in `tests/rules/client-shapes.test.mjs` and `tests/rules/expiry-check.test.mjs`, `tests/proofs/expiry-every-section.proof.js`.
 
+**Plain words (head chef, 1 January 2027).** Every word in the expiry check is everyday kitchen English: `js/prep-expiry-ui.js`, the messages in `js/prep-expiry-store.js`, the state names and reasons in `js/food-expiry.js`, and the tub messages in `js/prep.js`. Use tub, label, too old, Ask the chef, Thrown out. No rules, data or layout change. `tests/proofs/expiry-plain-words.proof.js`.
+
 ## Privacy page of the Humanforce extension, 1 January 2027
 
 The head chef wants to press one button and install the Humanforce extension in Chrome or Edge. Only the Chrome Web Store allows that, and it asks for a public privacy policy. It is one plain page, `privacy/roster-extension.html`, styled by `kbsnap/kbsnap.css`. It has no script, is not in the saved shell, and the book does not link to it. The extension itself is in the private `venue-roster` repository, in `extension/`: a change to what it reads, keeps or sends changes this page too. The button in the owner's settings follows once the store has given the link.

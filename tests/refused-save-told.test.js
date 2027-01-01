@@ -218,7 +218,7 @@ const inside = p => p.evaluate(() => LK_PREP.privateAccess() && !LK_PREP.unsent(
       const fold = p.locator('.px-expiry'); if (!await fold.evaluate(e => e.open)) await fold.locator(':scope > summary').click(); await run(p, 300);
       if (await p.locator('[data-p="px-batch"]').first().getAttribute('aria-expanded') !== 'true') await p.locator('[data-p="px-batch"]').first().click(); await run(p, 300);
       await p.evaluate(e => { window.LK_PREP_EXPIRY_STORE = Object.assign({}, window.LK_PREP_EXPIRY_STORE, { act: () => Promise.reject(e) }); }, no); await p.locator('[data-p="px-used"]').first().click(); await run(p, 500);
-      const t = await p.evaluate(() => document.querySelector('.px-receipt').innerText); ok(/^Not saved\. Check the connection and try again\./.test(t) && !/permissions/.test(t), a + t);
+      const t = await p.evaluate(() => document.querySelector('.px-receipt').innerText); ok(/^Not saved\. Check the signal and try again\./.test(t) && !/permissions/.test(t), a + t);
     });
     await part('supplier words', { who: 'bo', width: 1280, extra: F.fixture() }, async (p, a) => {
       await p.evaluate(e => { const make = LK_PREP.supplier; LK_PREP.supplier = function () { const b = make.apply(this, arguments); return Object.assign({}, b, { transact: function () { return window.__no ? Promise.reject(e) : b.transact.apply(b, arguments); } }); }; }, no);

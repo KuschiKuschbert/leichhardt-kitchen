@@ -28,7 +28,7 @@
   function current() { return !!(api && scope && api.identity() === scope && api.day() === scopeDay && api.active()); }
   function redraw() { if (current()) api.draw(); }
   function day() { return api.day(); }
-  function short(date) { return engine().validDate(date) ? api.short(date) : 'Unconfirmed'; }
+  function short(date) { return engine().validDate(date) ? api.short(date) : 'Not known'; }
   var sameStamp = new Set();
   function shortStamp(batch) {
     return String(batch.sourceId || '').slice(-4) + '·' + Number(batch.tickAt).toString(36).slice(-4);
@@ -36,7 +36,7 @@
   function stamp(batch) {
     // A source and completion stamp identify one physical tub, including simultaneous completions on different lines.
     var mark = shortStamp(batch);
-    return 'Batch ' + (sameStamp.has(mark) ? batch.id : mark);
+    return 'Tub ' + (sameStamp.has(mark) ? batch.id : mark);
   }
   function stateOf(batch) { return engine().classify(batch,day()); }
   function sectionRows() {
@@ -116,7 +116,7 @@
     if (!rows.some(function (b) {return b.id===selected;})) selected='';
     if (tub && selected) unfoldTo(selected);
     getShift(); redraw();
-    if (tub) { if (selected) api.show('[data-p="px-batch"][data-id="'+CSS.escape(selected)+'"]'); else say(tub.name+(truncated?' is not in the tubs loaded so far. Load more batches to look for it.':api.unsent()?' is not in '+section+' right now. A change on this device is still waiting to send.':' is not open in '+section+' any more.')); }
+    if (tub) { if (selected) api.show('[data-p="px-batch"][data-id="'+CSS.escape(selected)+'"]'); else say(truncated?'Not all tubs are shown. Tap Show more tubs to find '+tub.name+'.':tub.name+(api.unsent()?' is not in '+section+' right now. A change on this phone is still waiting to send.':' is not on the '+section+' list any more.')); }
   }
   // the folds a tub sits in, so the one the chef tapped is never behind another tap
   function unfoldTo(id) {
@@ -222,12 +222,12 @@
   function many(n,one,more) { return n+' '+(n===1?one:more); }
   function everyTub(r,named) {
     var b=r.batch, s=r.status;
-    return '<button type="button" class="px-batch px-go" data-p="px-every-tub" data-id="'+esc(b.id)+'"><span><b>'+esc(b.name)+'</b><small>'+esc((named?r.section+' · ':'')+(b.made?'Made '+short(b.made):'Start date unconfirmed'))+'</small></span><span class="px-due"><strong>'+esc(statusText(s))+'</strong>'+
+    return '<button type="button" class="px-batch px-go" data-p="px-every-tub" data-id="'+esc(b.id)+'"><span><b>'+esc(b.name)+'</b><small>'+esc((named?r.section+' · ':'')+(b.made?'Made '+short(b.made):'Made date not known'))+'</small></span><span class="px-due"><strong>'+esc(statusText(s))+'</strong>'+
       (s.due && (s.state!=='due' || s.kind==='useby')?'<small>'+esc(deadline(b,s))+'</small>':'')+'</span></button>';
   }
   /* The row: how many tubs are on hold, past their date and due today, every section together, and when they were read.
-     "None due" is only said of a whole read that nothing has changed since, with nothing waiting to send. An unlabelled tub from an earlier day is counted too, as a section's own
-     check counts it; today's labels are named beside "None due", because a tub with no label has no date. */
+     "Nothing to check today" is only said of a whole read that nothing has changed since, with nothing waiting to send. An unlabelled tub from an earlier day is counted too, as a section's own
+     check counts it; today's labels are named beside "Nothing to check today", because a tub with no label has no date. */
   function every() {
     if (!whole || !all || !current()) return '';
     var today=day(), off=navigator.onLine===false, order=api.sections();
@@ -236,20 +236,20 @@
     function of(states) { return items.filter(function (r) { return states.includes(r.status.state); }); }
     var held=of(['blocked']), past=of(['overdue']), due=of(['due','quality','stock']), labels=of(['review']);
     var old=labels.filter(function (r) { return r.batch.sourceDay<today; });
-    var kinds=[[held.length,'on hold','hold'],[past.length,'past date','past'],[due.length,'due today','due'],[old.length,old.length===1?'old label':'old labels',old.length===1?'label':'labels']].filter(function (k) {return k[0];});
-    // the closed row is one height: three kinds or more, or a partial list, take the short words, and + means at least
-    var brief=all.more || kinds.length>2, parts=kinds.map(function (k) { return k[0]+(all.more?'+':'')+' '+k[brief?2:1]; });
+    var kinds=[[held.length,'ask chef'],[past.length,'too old'],[due.length,'check today'],[old.length,old.length===1?'old label':'old labels',old.length===1?'label':'labels']].filter(function (k) {return k[0];});
+    // the closed row is one height: three kinds or more, or a partial list, take the short word for labels, and + means at least
+    var brief=all.more || kinds.length>2, parts=kinds.map(function (k) { return k[0]+(all.more?'+':'')+' '+(brief && k[2] || k[1]); });
     var waiting=!!api.unsent(), checking=all.busy, changed=all.asked!==store().device().generation;
     all.waiting=waiting;
     var never=!all.at, failed=all.failed, denied=all.denied, time=never?'':api.clock(all.at);
     // short words: these lines never wrap, so the row keeps its height
-    var said=waiting?'Not sent':checking?'Checking':off?'No signal':failed?'No answer':changed?'May be old':all.more?'Part only':'';
+    var said=waiting?'Not sent':checking?'Checking':off?'No signal':failed?'No answer':changed?'May be old':all.more?'Not all shown':'';
     // the state and the time each have their own line, so the name's column stays narrow and the counts have room
-    var sub=denied || never?'All sections':esc(said || 'All')+'<br>read '+esc(time);
+    var sub=denied || never?'All sections':esc(said || 'All')+'<br>at '+esc(time);
     // what it found stays up, with the time. With nothing found it never says none due unless the picture is whole and current
-    var count=denied?'Access required':never?(waiting?'Waiting to send':checking?'Loading':off?'No signal':failed?'Could not load':'Not checked'):
+    var count=denied?'Not allowed':never?(waiting?'Waiting to send':checking?'Loading':off?'No signal':failed?'Could not load':'Not checked'):
       parts.length?parts.join(' · '):waiting?'Waiting to send':checking?'Checking':all.more?'Check each section':
-      off || failed || changed?'Not checked':'None due'+(labels.length?', '+many(labels.length,'needs a label','need labels'):'');
+      off || failed || changed?'Not checked':'Nothing to check today'+(labels.length?', '+many(labels.length,'needs a label','need labels'):'');
     var tone=denied || never && !checking && !waiting?' px-read-error':!never && (parts.length || all.more || said)?' px-attention':'';
     return '<li class="px-line"><details class="px-expiry px-every'+tone+'"'+(all.open?' open':'')+'><summary data-p="px-every-fold"><b>Expiry check <small>'+sub+'</small></b><span>'+esc(count)+'</span></summary>'+
       (all.open?everyBody():'')+'</details></li>';
@@ -257,11 +257,11 @@
     function everyBody() {
       function p(text) { return '<p class="px-note">'+esc(text)+'</p>'; }
       function again(text,word) { return '<p class="px-note px-foot-note">'+(text?'<span class="px-words">'+esc(text)+'</span> ':'')+link('every-check',word || 'Check again')+'</p>'; }
-      if (denied) return again('This sign-in cannot read the expiry checks.','Try again');
-      if (never) return '<div class="px-every-never">'+(waiting?p('Waiting for this device\'s changes to send. '+(all.due?'The tubs are read after that.':'Then tap Check again.'))+(all.due?'':again('')):checking?p('Reading the open tubs.'):
-        again((off?'No signal, so the tubs could not be read.':failed?'The tubs could not be read.':'Something may have changed while the tubs were read.')+' Nothing here says what is due. Each section\'s own check may still open.','Try again'))+'</div>';
+      if (denied) return again('You cannot see the expiry checks with this sign-in. Ask the chef.','Try again');
+      if (never) return '<div class="px-every-never">'+(waiting?p('Waiting to send your changes. '+(all.due?'Then the list loads.':'Then tap Check again.'))+(all.due?'':again('')):checking?p('Getting the list of tubs.'):
+        again((off?'No signal, so the list could not load.':failed?'The list of tubs could not load.':'Something may have changed while the list loaded.')+' This does not show what to check. Try the expiry check in each section.','Try again'))+'</div>';
       var head='';
-      if (all.more) head+=p('More than '+all.rows.length+' tubs are open, so only the oldest '+all.rows.length+' are read here. Tubs due today may be further down. Check each section.');
+      if (all.more) head+=p('Not all tubs are shown. Only the oldest '+all.rows.length+' are here. Some tubs to check today may be missing. Check each section.');
       var weekAgo=engine().addDays(today,-WEEK_OLD), stale=past.filter(function (r) { return r.status.due<weekAgo; });
       if (stale.length<4) stale=[];
       var groups={};
@@ -274,29 +274,29 @@
       function place(g) { var i=order.indexOf(g.name); return i<0?order.length:i; }
       var list=Object.values(groups).sort(function (a,b) { return a.rank-b.rank || place(a)-place(b) || a.name.localeCompare(b.name); });
       function labelRow(g,named) {
-        // the oldest first: its section opens on that tub, with today's Confirm label button
+        // the oldest first: its section opens on that tub, with today's Fill in label button
         var waiting=g.labels.slice().sort(function (a,b) { return a.batch.tickAt-b.batch.tickAt; }), before=waiting.filter(function (r) { return r.batch.sourceDay<today; });
         var days=new Set(before.map(function (r) { return r.batch.sourceDay; }));
-        return '<button type="button" class="px-batch px-go px-go-labels" data-p="px-every-tub" data-id="'+esc(waiting[0].batch.id)+'"><span>'+esc((named?g.name+': ':'')+many(waiting.length,'label','labels')+' to finish'+
+        return '<button type="button" class="px-batch px-go px-go-labels" data-p="px-every-tub" data-id="'+esc(waiting[0].batch.id)+'"><span>'+esc((named?g.name+': ':'')+many(waiting.length,'label','labels')+' to fill in'+
           (before.length?', '+before.length+' from '+(days.size===1?short(before[0].batch.sourceDay):'earlier days'):''))+'</span></button>';
       }
       function fold(key,title,small,content) {
         return '<details class="px-group px-every-group"'+(all.folds.has(key)?' open':'')+'><summary data-p="px-every-group" data-id="'+key+'"><span>'+esc(title)+(small?'<small>'+esc(small)+'</small>':'')+'</span></summary>'+content+'</details>';
       }
-      var body=stale.length?fold('old',stale.length+' tubs over a week past their date','Nobody has said Used up or Discarded',stale.map(function (r) { return everyTub(r,true); }).join('')):'';
+      var body=stale.length?fold('old',stale.length+' tubs more than a week too old','Nobody has tapped Used up or Thrown out',stale.map(function (r) { return everyTub(r,true); }).join('')):'';
       if (parts.length) body+=list.map(function (g) {
         return '<h3 class="px-sec">'+esc(g.name)+'</h3>'+g.tubs.map(function (r) { return everyTub(r); }).join('')+(g.labels.length?labelRow(g):'');
       }).join('');
       else {
         var next=of(['upcoming']).filter(function (r) { return r.status.due; })[0], sure=!all.more && !said;
         // when the picture is not sure the line keeps its room, unseen, so nothing under it moves
-        if (!all.more) body+='<p class="px-note'+(sure?'':' px-every-unsure')+'">'+esc(next?'The next one is '+next.batch.name+', '+next.section+', '+short(next.status.due)+'.':items.length?'No tub has a date coming up.':'No open tubs in any section.')+'</p>';
-        if (labels.length) body+=fold('labels',many(labels.length,'label','labels')+' to finish, by section','',list.map(function (g) { return labelRow(g,true); }).join(''));
+        if (!all.more) body+='<p class="px-note'+(sure?'':' px-every-unsure')+'">'+esc(next?'Next to check: '+next.batch.name+', '+next.section+', '+short(next.status.due)+'.':items.length?'No tub has a later date.':'No tubs in any section.')+'</p>';
+        if (labels.length) body+=fold('labels',many(labels.length,'label','labels')+' to fill in, by section','',list.map(function (g) { return labelRow(g,true); }).join(''));
       }
       // what is going on sits under the list, on the line that is always there: coming back from a tub must not move it
-      var older=off?', before the signal went':failed?', the last time it could be read':'';
-      return head+body+'<div class="px-every-state">'+again(waiting?'Waiting to send. This is from '+time+'.':checking?'Reading again. This is from '+time+'.':
-        older?'This is from '+time+older+'. Tubs finished since then still show.':changed?'This may have changed since '+time+'.':'This list does not change by itself.')+'</div>';
+      var older=off?', from before the signal dropped':failed?', the last time it loaded':'';
+      return head+body+'<div class="px-every-state">'+again(waiting?'Waiting to send. This is from '+time+'.':checking?'Checking again. This is from '+time+'.':
+        older?'This is from '+time+older+'. Tubs used since then may still show.':changed?'This may have changed since '+time+'.':'This list does not change by itself.')+'</div>';
     }
   }
   function openTub(id) {
@@ -323,47 +323,47 @@
     return '<button type="button" class="nb-btn px-btn'+(action==='prep-more'||action==='replacement'?' nb-addbtn px-primary':'')+'" data-p="px-'+action+'"'+
       (id?' data-id="'+esc(id)+'"':'')+(extras||'')+'>'+esc(text)+'</button>';
   }
-  function statusText(status) {return status.label || ({blocked:'Check storage',review:'Check label',quality:'Quality check',stock:'Stock recheck',upcoming:'Coming up',due:'Due today',overdue:'Overdue'}[status.state] || 'Check label');}
+  function statusText(status) {return status.label || ({blocked:'Ask the chef',review:'Check label',quality:'Is it still good?',stock:'Find this tub',upcoming:'Later',due:'Last day today',overdue:'Too old'}[status.state] || 'Check label');}
   function deadline(batch,s) {
     if(!s.due)return '';
-    var label=s.kind==='useby' ? 'Use-by' : s.kind==='bestbefore' ? 'Best-before' : ['quality','wibit'].includes(s.kind)?'Quality check':'Due';
+    var label=s.kind==='useby' ? 'Use-by' : s.kind==='bestbefore' ? 'Best-before' : ['quality','wibit'].includes(s.kind)?'Check on':'Last day';
     return label+' '+short(s.due);
   }
   function prompt(batch,s) {
-    if(s.state==='blocked')return 'Hold this tub. Check its storage with the chef.';
-    if(s.state==='overdue' && ['useby','fixed'].includes(s.kind))return 'Remove from service.';
-    if(s.state==='review')return s.reason || 'Read the label and confirm the food and storage.';
-    if(s.state==='quality')return 'Inspect the food and its quality.';
+    if(s.state==='blocked')return 'Do not use it yet. Ask the chef to check how it is stored.';
+    if(s.state==='overdue' && ['useby','fixed'].includes(s.kind))return 'Take it away. Do not serve it.';
+    if(s.state==='review')return s.reason || 'Read the label. Fill in the food and how it is stored.';
+    if(s.state==='quality')return 'Look at the food. Is it still good?';
     if(s.recheck)return 'Find this tub and check its label.';
     return 'Check the tub and its label.';
   }
-  function storageName(value) {return {fridge:'Refrigerator',vac:'Vacuum packed',freezer:'Freezer',unknown:'Unconfirmed'}[value] || 'Unconfirmed';}
+  function storageName(value) {return {fridge:'Fridge',vac:'Vacuum packed',freezer:'Freezer',unknown:'Not known'}[value] || 'Not known';}
   function detail(b,s) {
     var key='details:'+b.id, rule=engine().rule(b.category,b.storage), p=api.permissions(), held=busy.has(b.id) || b._expiryPending;
-    var facts=[['Batch',stamp(b)],['Section',b.section],['Chart category',b.category || 'Unconfirmed'],['Storage',storageName(b.storage)],
-      ['Prepared / opened',short(b.made)],['Prep tick',b.tickAt?api.tickDate(b.tickAt):'Unconfirmed'],['Chart instruction',rule && rule.text],['Quality check',s.qualityDue && short(s.qualityDue)],['Batch record',b.id],
-      ['Package use-by',b.useBy && short(b.useBy)],['Best-before',b.bestBefore && short(b.bestBefore)],['Stock recheck',s.recheck && short(s.recheck)]];
+    var facts=[['Tub number',stamp(b)],['Section',b.section],['Kind of food',b.category || 'Not known'],['How it is stored',storageName(b.storage)],
+      ['Made or opened',short(b.made)],['Ticked on Prep',b.tickAt?api.tickDate(b.tickAt):'Not known'],['Food chart says',rule && rule.text],['Check it is good on',s.qualityDue && short(s.qualityDue)],['Record number',b.id],
+      ['Use-by on packet',b.useBy && short(b.useBy)],['Best-before',b.bestBefore && short(b.bestBefore)],['Look for it on',s.recheck && short(s.recheck)]];
     var controls=[];
-    if(held)controls.push('<span role="status">'+(b._expiryPending || navigator.onLine===false ? 'Not sent yet. Waiting for confirmation.' : 'Waiting for confirmation.')+'</span>');
+    if(held)controls.push('<span role="status">'+(b._expiryPending || navigator.onLine===false ? 'Not sent yet. Waiting to send.' : 'Saving. Please wait.')+'</span>');
     else {
       if(p.tick && s.recheck) controls.push(btn('still','Still here',b.id));
-      if(p.tick && s.state==='quality' && !s.qualityChecked) controls.push(btn('quality','Quality checked',b.id));
-      if(p.tick && (s.state==='review'||s.state==='blocked' && (!b.made||!b.category||!b.storage||b.storage==='unknown')))controls.push(btn('label','Confirm label',b.id));
+      if(p.tick && s.state==='quality' && !s.qualityChecked) controls.push(btn('quality','Checked',b.id));
+      if(p.tick && (s.state==='review'||s.state==='blocked' && (!b.made||!b.category||!b.storage||b.storage==='unknown')))controls.push(btn('label','Fill in label',b.id));
       if(p.tick && s.state!=='blocked')controls.push(btn('used','Used up',b.id));
-      if(p.tick && p.add)controls.push(btn('discard','Discarded',b.id));
+      if(p.tick && p.add)controls.push(btn('discard','Thrown out',b.id));
       if(p.add)controls.push(btn('prep-more','Prep more',b.id));
     }
     return '<div class="px-detail"><details class="px-chart"'+(folds.has(key)?' open':'')+'><summary data-p="px-details" data-id="'+esc(b.id)+'"><span>'+esc(prompt(b,s))+'</span><span>Details</span></summary><dl>'+
       facts.filter(function (f) { return !!f[1]; }).map(function (f) {return '<div><dt>'+esc(f[0])+'</dt><dd>'+esc(f[1])+'</dd></div>';}).join('')+
-      '</dl>'+(p.tick && !held && s.state!=='review' && s.state!=='blocked' && !b.useBy ? btn('label','Add package date',b.id) : '')+
+      '</dl>'+(p.tick && !held && s.state!=='review' && s.state!=='blocked' && !b.useBy ? btn('label','Add date from packet',b.id) : '')+
       '</details><div class="px-actions">'+controls.join('')+'</div></div>';
   }
   function batches(items) {
     return '<ul class="px-batches">'+items.map(function (r) {
       var b=r.batch,s=r.status,sel=b.id===selected;
       return '<li><button type="button" data-p="px-batch" data-id="'+esc(b.id)+'" aria-expanded="'+sel+'" class="px-batch"><span><b>'+esc(b.name)+'</b><small>'+
-        esc(stamp(b)+(sel?' · '+(b.made?'Made/opened '+short(b.made):'Start date unconfirmed'):''))+
-        (s.recheck?' · '+esc('Recheck '+short(s.recheck)):'')+'</small></span><span class="px-due"><strong>'+esc(statusText(s))+'</strong>'+
+        esc(stamp(b)+(sel?' · '+(b.made?'Made or opened '+short(b.made):'Made date not known'):''))+
+        (s.recheck?' · '+esc('Look for it '+short(s.recheck)):'')+'</small></span><span class="px-due"><strong>'+esc(statusText(s))+'</strong>'+
         (s.due?'<small>'+esc(deadline(b,s))+'</small>':'')+'</span></button>'+(sel?detail(b,s):'')+'</li>';
     }).join('')+'</ul>';
   }
@@ -374,7 +374,7 @@
     if(!receipt)return '';
     var r=receipt;
     return '<p class="px-note px-receipt" role="status">'+esc(r.text)+(r.undo?' '+btn('undo','Undo'):'')+
-      (r.waste?' <a href="#/waste">View wastage</a> '+(api.permissions().add?btn('replacement','Prep more'):''):'')+'</p>';
+      (r.waste?' <a href="#/waste">See Wastage</a> '+(api.permissions().add?btn('replacement','Prep more'):''):'')+'</p>';
   }
   function row(name, showSection) {
     if(!current() || !section || name!==section)return '';
@@ -387,34 +387,34 @@
     }
     var quiet=list.filter(function(r){return r.status.state==='quiet';});
     var overdue=due.filter(function(r){return r.status.state==='overdue';}).length, held=due.filter(function(r){return r.status.state==='blocked';}).length;
-    var count=due.length+' to check'+(held?' · '+held+' on hold':overdue?' · '+overdue+' overdue':'');
-    if(!due.length)count='None due';
+    var count=due.length+' to check'+(held?' · '+held+' ask chef':overdue?' · '+overdue+' too old':'');
+    if(!due.length)count='Nothing to check today';
     var pending=rows.some(function(b){return b._expiryPending;});
     var tone = '';
     if (read === 'error' || read === 'denied') {
-      count = read === 'error' ? 'Could not load' : 'Access required';
+      count = read === 'error' ? 'Could not load' : 'Not allowed';
       tone = ' px-read-error';
     } else if (read === 'loading') {
       count = 'Loading';
     } else if (truncated) {
-      count = 'Partial list' + (pending ? ' · awaiting save' : read === 'cached' ? ' · from earlier' : '');
+      count = 'Not all shown' + (pending ? ' · not sent' : read === 'cached' ? ' · old copy' : '');
       tone = ' px-attention';
     } else if (pending) {
-      count = read === 'ok' && due.length ? due.length+' to check · awaiting save' : 'Awaiting save';
+      count = read === 'ok' && due.length ? due.length+' to check · not sent' : 'Not sent';
       tone = ' px-attention';
     } else if (read === 'cached') {
-      count = rows.length ? 'Saved copy' : 'Waiting for connection';
+      count = rows.length ? 'Old copy' : 'Waiting for signal';
     } else if (due.length) {
       tone = ' px-attention';
     }
-    var contents = (came?link('every-back','‹ Back to every section'):'')+(read==='error'?'<p class="px-note">Could not load section checks. '+btn('retry','Try again')+'</p>':'')+
-      (read==='denied'?'<p class="px-note">This sign-in cannot read section checks. '+btn('retry','Try again')+'</p>':'')+
-      (read==='cached'?'<p class="px-note">Showing the checks saved on this phone. Get signal back to check the list.</p>':'')+
-      (truncated?'<p class="px-note">This is a partial list. More tubs may be due. '+(loadMore?btn('load',loadingMore?'Loading batches…':'Load more batches'):'')+'</p>':'')+
-      (due.length?batches(due.slice(0,3)):read==='ok'&&!truncated?'<p class="px-note">No checks due today.</p>':'')+
-      (due.length>3?group('more','Show remaining '+(due.length-3)+(due.slice(3).some(function(r){return r.status.state==='overdue';})?' · includes overdue':''),batches(due.slice(3))):'')+
-      (later.length?group('upcoming','Upcoming checks ('+later.length+')',batches(later)):'')+
-      (quiet.length?group('stock','Quality checked ('+quiet.length+')',batches(quiet)):'');
+    var contents = (came?link('every-back','‹ Back to every section'):'')+(read==='error'?'<p class="px-note">The checks for this section could not load. '+btn('retry','Try again')+'</p>':'')+
+      (read==='denied'?'<p class="px-note">You cannot see these checks with this sign-in. Ask the chef. '+btn('retry','Try again')+'</p>':'')+
+      (read==='cached'?'<p class="px-note">This is an old copy saved on this phone. Get signal to see the new list.</p>':'')+
+      (truncated?'<p class="px-note">Not all tubs are shown. There may be more to check. '+(loadMore?btn('load',loadingMore?'Loading tubs…':'Show more tubs'):'')+'</p>':'')+
+      (due.length?batches(due.slice(0,3)):read==='ok'&&!truncated?'<p class="px-note">Nothing to check today.</p>':'')+
+      (due.length>3?group('more','Show '+(due.length-3)+' more'+(due.slice(3).some(function(r){return r.status.state==='overdue';})?' · some too old':''),batches(due.slice(3))):'')+
+      (later.length?group('upcoming','To check later ('+later.length+')',batches(later)):'')+
+      (quiet.length?group('stock','Checked ('+quiet.length+')',batches(quiet)):'');
     return '<li class="px-line"><details class="px-expiry'+tone+'" data-section="'+esc(section)+'"'+(open?' open':'')+
       '><summary data-p="px-fold"><b>Expiry check'+(showSection?' <small>'+esc(name)+'</small>':'')+'</b><span>'+esc(count)+'</span></summary>'+contents+'</details>'+((!receipt || !receipt.planId || !api.planVisible(receipt.planId))?noticeHTML():'')+'</li>';
   }
@@ -430,9 +430,9 @@
   function addHTML(sectionName,text) {
     var matches=matching(sectionName,text);
     if(!matches.length)return '';
-    return '<fieldset class="px-repeat"><legend>Earlier tubs used up?</legend><p>Tick only the tubs finished in service.</p>'+
+    return '<fieldset class="px-repeat"><legend>Earlier tubs used up?</legend><p>Tick only the tubs used up in service, not tubs thrown out.</p>'+
       matches.map(function(r){var b=r.batch;return '<label><input type="checkbox" data-px-repeat-id="'+esc(b.id)+'"'+(checked.has(b.id)?' checked':'')+'><span>'+
-        esc(b.name+' · '+stamp(b)+' · '+(b.made?'made/opened '+short(b.made):'start date unconfirmed')+' · '+(deadline(b,r.status)||statusText(r.status)))+'</span></label>';}).join('')+'</fieldset>';
+        esc(b.name+' · '+stamp(b)+' · '+(b.made?'made or opened '+short(b.made):'made date not known')+' · '+(deadline(b,r.status)||statusText(r.status)))+'</span></label>';}).join('')+'</fieldset>';
   }
   function selectedAdd(sectionName,text) {return matching(sectionName,text).filter(function(r){return checked.has(r.batch.id);}).map(function(r){return r.batch;});}
   function change(el) {
@@ -445,8 +445,8 @@
     var active=sectionRows().filter(function(r){return shiftIds.includes(r.batch.id) && (r.status.recheck || r.status.state==='overdue' && ['fixed','useby'].includes(r.status.kind));});
     if(!active.length)return '';
     var allStock=active.every(function(r){return r.status.state!=='overdue';});
-    return '<div class="px-shift"><b>'+esc(section)+'</b><span>'+esc((truncated?'At least ':'')+active.length+' '+(active.length===1?'tub':'tubs')+(allStock?' to locate this shift':' to check this shift'))+'</span>'+
-      btn('shift-open','View checks')+btn('shift-hide','Dismiss')+'</div>';
+    return '<div class="px-shift"><b>'+esc(section)+'</b><span>'+esc((truncated?'At least ':'')+active.length+' '+(active.length===1?'tub':'tubs')+(allStock?' to find this shift':' to check this shift'))+'</span>'+
+      btn('shift-open','Show tubs')+btn('shift-hide','Hide')+'</div>';
   }
   function clearNotice() {clearTimeout(receiptTimer); receipt=null;}
   function armNotice() {
@@ -466,10 +466,10 @@
   document.addEventListener('focusout',function(e){if(e.target.closest('[data-p="px-undo"]'))armNotice();});
   function errorText(error) {
     // told after the PIN (tellNo() in js/prep.js): never Firestore's own words
-    if(error && error.told)return error.unsure ? 'Connection unavailable. Check the entry again when online.' : 'Not saved. Check the connection and try again.';
+    if(error && error.told)return error.unsure ? 'No signal. It may not have saved. Check again when the signal is back.' : 'Not saved. Check the signal and try again.';
     if(error && ['permission-denied','unauthenticated'].includes(error.code))return 'Not saved. Unlock with your PIN first.';
-    if(error && ['unavailable','deadline-exceeded'].includes(error.code))return 'Connection unavailable. Check the entry again when online.';
-    return error && error.message || 'Could not save this check. Open the section and try again.';
+    if(error && ['unavailable','deadline-exceeded'].includes(error.code))return 'No signal. It may not have saved. Check again when the signal is back.';
+    return error && error.message || 'Not saved. Open the section and try again.';
   }
   // Keep a trailing physical tap on the old button from hitting its replacement after the page moves.
   var lastTap=null;
@@ -491,8 +491,8 @@
       if(action==='more'){
         say(b.name+(r.reused?' is already on Prep.':' added to Prep.'),{undo:r.undo,planId:r.planId,timed:true,focusPlan:true});
       }else if(action==='discard')say('Wastage logged for '+b.name+' · '+stamp(b)+' · '+short(r.batch.wasteDay)+'.',{waste:r.batch});
-      else if(action==='still')say(stamp(b)+' found. Original dates kept.');
-      else if(action==='quality')say('Quality check recorded for '+stamp(b)+'.');
+      else if(action==='still')say(stamp(b)+' found. The dates did not change.');
+      else if(action==='quality')say(stamp(b)+' was checked.');
       else if(action==='used')say(stamp(b)+' used up.');
       else say('Label saved for '+stamp(b)+'.');
     }finally{busy.delete(id);if(current() && serial===generation)redraw();}
@@ -509,16 +509,16 @@
   function draftHTML() {
     if (!current() || read==='denied') return '';
     return Array.from(drafts.values()).filter(function (d) { return d.identity===scope; }).map(function (d) {
-      var kind=d.type==='discard'?'Wastage':'Batch label';
+      var kind=d.type==='discard'?'Wastage':'Tub label';
       var fields=d.values || {};
-      var words=[d.section,d.batch?d.batchStamp:'Prep job '+d.source,short(d.day)].filter(Boolean).join(' · ');
+      var words=[d.section,d.batch?d.batchStamp:'Prep line '+d.source,short(d.day)].filter(Boolean).join(' · ');
       var measured=d.type==='discard'?[fields.amount,fields.unit].filter(Boolean).join(' '):
-        [fields.category,fields.storage && storageName(fields.storage),fields.made && 'Prepared/opened '+short(fields.made),
+        [fields.category,fields.storage && storageName(fields.storage),fields.made && 'Made or opened '+short(fields.made),
           fields.useBy && 'Use-by '+short(fields.useBy),fields.bestBefore && 'Best-before '+short(fields.bestBefore),
-          fields.checkOn && 'Quality check '+short(fields.checkOn)].filter(Boolean).join(' · ');
-      return '<div class="px-note"><b>'+esc(kind+' draft · '+d.name)+'</b> '+esc(words)+
+          fields.checkOn && 'Check it '+short(fields.checkOn)].filter(Boolean).join(' · ');
+      return '<div class="px-note"><b>'+esc('Not finished: '+kind+' · '+d.name)+'</b> '+esc(words)+
         (measured?' · '+esc(measured):'')+(d.error?' <span role="status">'+esc(d.error)+'</span>':'')+' '+
-        (d.sending?'Waiting for confirmation.':btn('resume-draft','Resume draft',d.key)+' '+btn('forget-draft','Discard draft',d.key))+'</div>';
+        (d.sending?'Saving. Please wait.':btn('resume-draft','Finish it',d.key)+' '+btn('forget-draft','Delete it',d.key))+'</div>';
     }).join('');
   }
   async function resumeDraft(key) {
@@ -528,7 +528,7 @@
     try {
       if(!api.permissions().tick || d.type==='discard' && !api.permissions().add) throw new Error('Unlock with your PIN to finish this.');
       if (!d.batch) {
-        if (!api.resumeLabel(d)) throw new Error('The original unfinished prep job or its roll into today is unavailable. The label details are kept here.');
+        if (!api.resumeLabel(d)) throw new Error('The Prep line for this cannot be found. What you typed is kept here.');
         return;
       }
       var b=read==='ok' && rows.find(function (b) {return b.id===d.batch && !b._expiryPending && b.v===d.version;});
@@ -633,7 +633,7 @@
       var values=Object.fromEntries(new FormData(form)), info=form.querySelector('.px-feedback');
       if(args.validate){var message=args.validate(values);if(message){info.textContent=message;return;}}
       session.busy=true;record.sending=true;dialog.setAttribute('aria-busy','true');var submit=form.querySelector('[type="submit"]'), restoreAfterSave=false;
-      submit.disabled=true;info.textContent='Waiting for confirmation.';
+      submit.disabled=true;info.textContent='Saving. Please wait.';
       try{
         var after=await args.save(values);
         // A shared screen still needs the native worker picker. Keep its physical label until
@@ -677,24 +677,24 @@
       return field(title,'<select name="'+name+'">'+options(list,val)+'</select>');
     }
     function dateField(name,title,max){return field(title,'<input type="date" name="'+name+'"'+(max?' max="'+esc(max)+'"':'')+' value="'+esc(b[name]||'')+'"'+(b[name]?' readonly':'')+'>');}
-    var html='<div class="px-fields">'+select('category','Chart category',[['','Unconfirmed']].concat(choices),category,!!b.category && !!b.made && b.storage!=='unknown')+
-      select('storage','Actual storage',[['unknown','Unconfirmed'],['fridge','Refrigerator'],['vac','Vacuum packed'],['freezer','Freezer']],b.storage||'unknown',!!b.storage&&b.storage!=='unknown')+
-      '<div class="px-date">'+dateField('made','Actually prepared / opened',latestMade)+(!b.made && latestMade===spec.day?'<button type="button" class="nb-btn" data-px-today>Made today · '+esc(short(spec.day))+'</button>':'')+'</div>'+
-      dateField('useBy','Package use-by, if marked')+dateField('bestBefore','Package best-before, if marked')+
-      '<div data-px-quality-date>'+dateField('checkOn','Visual quality check date')+'</div></div><p class="px-hint" data-px-rule></p>';
+    var html='<div class="px-fields">'+select('category','Kind of food',[['','Not known']].concat(choices),category,!!b.category && !!b.made && b.storage!=='unknown')+
+      select('storage','How is it stored?',[['unknown','Not known'],['fridge','Fridge'],['vac','Vacuum packed'],['freezer','Freezer']],b.storage||'unknown',!!b.storage&&b.storage!=='unknown')+
+      '<div class="px-date">'+dateField('made','Day made or opened',latestMade)+(!b.made && latestMade===spec.day?'<button type="button" class="nb-btn" data-px-today>Made today · '+esc(short(spec.day))+'</button>':'')+'</div>'+
+      dateField('useBy','Use-by on packet, if any')+dateField('bestBefore','Best-before on packet, if any')+
+      '<div data-px-quality-date>'+dateField('checkOn','Day to look at it again')+'</div></div><p class="px-hint" data-px-rule></p>';
     function validate(values) {
-      if (!spec.batch && (!values.made || values.storage === 'unknown')) return 'Confirm the actual prep or opening date and how this tub is stored.';
-      if (values.made && values.checkOn && values.checkOn < values.made) return 'Choose a quality check on or after the preparation date.';
+      if (!spec.batch && (!values.made || values.storage === 'unknown')) return 'Fill in the day it was made or opened, and how it is stored.';
+      if (values.made && values.checkOn && values.checkOn < values.made) return 'The day to look at it cannot be before it was made.';
       return '';
     }
     var record=spec.draft || {type:'label',key:'label|'+spec.day+'|'+spec.source,day:spec.day,identity:scope,
       name:spec.name,source:spec.source,section:b.section || spec.station || 'General',station:spec.station || '',
       sourceRoot:spec.sourceRoot,sourceSignature:spec.sourceSignature,batch:b.id,version:b.v,batchStamp:b.id && stamp(b)};
-    var description=spec.name+(b.id?' · '+stamp(b):'')+' · Read the physical label. The prep or opening day counts as day one.';
-    if (spec.draft && record.day!==day()) description+=' Draft from '+short(record.day)+'. '+(b.id?'Saving updates this tub.':
-      'Confirm today’s rolled prep job for '+record.section+' on '+short(day())+' before ticking it.');
-    var form=modal({type:'label',validate:validate,title:'Confirm batch label',description:description,
-      html:html,submitText:'Confirm label',record:record,save:spec.onConfirm,onCancel:spec.onCancel});
+    var description=spec.name+(b.id?' · '+stamp(b):'')+' · Read the label on the tub. The day it was made or opened is day 1.';
+    if (spec.draft && record.day!==day()) description+=' Started on '+short(record.day)+'. '+(b.id?'Saving changes this tub.':
+      'Check today’s Prep line for '+record.section+' on '+short(day())+' before you tick it.');
+    var form=modal({type:'label',validate:validate,title:'Fill in the tub label',description:description,
+      html:html,submitText:'Save label',record:record,save:spec.onConfirm,onCancel:spec.onCancel});
     if(!form)return false;
     if(!spec.batch) form.elements.made.required=true;
     function describe(){
@@ -712,20 +712,20 @@
       if (saved) {resumeDraft(saved.key);return;}
     }
     var s=stateOf(b), w=api.wastage(b.name), reason=s.state==='overdue' && ['fixed','useby'].includes(s.kind)?'expired':'';
-    var html='<div class="px-fields">'+field('Measured amount left','<input name="amount" type="number" inputmode="decimal" min="0.000000001" max="99999.999999" step="any" required>')+
+    var html='<div class="px-fields">'+field('Amount left','<input name="amount" type="number" inputmode="decimal" min="0.000000001" max="99999.999999" step="any" required>')+
       field('Unit','<select name="unit" required>'+options([['','Choose unit']].concat(w.units),w.unit)+'</select>')+
       field('Reason','<select name="reason" required>'+options([['','Choose reason']].concat(w.reasons),reason)+'</select>')+'</div>';
     var record=retained || {type:'discard',key:'discard|'+day()+'|'+b.id,day:day(),at:api.time(),identity:scope,
       name:b.name,section:b.section,batch:b.id,version:b.v,batchStamp:stamp(b)};
     var earlier=record.day!==day(), title='Log wastage';
-    if(earlier) html+=field('Which day was this tub discarded?','<select name="disposalDay" required>'+
-      options([['','Choose disposal day'],[record.day,short(record.day)+' · original draft'],[day(),short(day())+' · today']],'')+'</select>');
+    if(earlier) html+=field('What day was this tub thrown out?','<select name="disposalDay" required>'+
+      options([['','Choose the day'],[record.day,short(record.day)+' · when you started'],[day(),short(day())+' · today']],'')+'</select>');
     var large='';
-    modal({type:'discard',title:title,description:b.name+' · '+stamp(b)+' · '+b.section+' · '+short(record.day)+'. Weigh or count what was discarded.',
+    modal({type:'discard',title:title,description:b.name+' · '+stamp(b)+' · '+b.section+' · '+short(record.day)+'. Weigh or count what you threw out.',
       record:record,html:html,submitText:title,
-      validate:function(v){var key=v.amount+' '+v.unit;if(+v.amount>w.big[v.unit] && large!==key){large=key;return 'Check '+key+'. Choose Log wastage again to confirm this amount.';}return '';},
+      validate:function(v){var key=v.amount+' '+v.unit;if(+v.amount>w.big[v.unit] && large!==key){large=key;return 'Check '+key+'. If it is right, tap Log wastage again.';}return '';},
       save:function(v){
-        if(earlier && v.disposalDay!==record.day && v.disposalDay!==day())throw new Error('Choose the day of the physical disposal.');
+        if(earlier && v.disposalDay!==record.day && v.disposalDay!==day())throw new Error('Choose the day it was thrown out.');
         if(earlier && v.disposalDay===record.day)v.disposalAt=record.at;
         else {v.disposalDay=day();v.disposalAt=api.time();}
         return run(b,'discard',v);

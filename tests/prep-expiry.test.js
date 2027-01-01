@@ -129,7 +129,7 @@ async function topUp(browser) {
     assert.equal(data[b.key].open, true);
     assert.equal(records(data, waste(day(0))).length, 1, 'the seed wastage row is the only one');
     assert.equal(await p.locator('.p-sheet:visible,[data-px-form="label"]:visible').count(), 0);
-    assert.doesNotMatch(await currentSlip(p).innerText(), /tomorrow|recheck|next day/i);
+    assert.doesNotMatch(await currentSlip(p).innerText(), /tomorrow|look for it|next day/i);
 
     await p.clock.fastForward(2400);
     await L.waitFor(p, () => !document.querySelector('.px-receipt[role="status"]'));
@@ -228,7 +228,7 @@ async function logDiscard(browser) {
     assert.equal(entries[0][1].reason, reasonValue);
     assert.equal(data[b.key].open, true);
     assert.equal(data[other.key].open, true);
-    const wastageLink = currentSlip(p).getByRole('link', { name: /view wastage/i });
+    const wastageLink = currentSlip(p).getByRole('link', { name: /see wastage/i });
     await wastageLink.waitFor();
     await currentSlip(p).locator(action('replacement')).click();
     await waitForSlip(p, /pumpkin soup added to prep/i);
@@ -281,7 +281,7 @@ async function regularTick(browser) {
     assert.equal(data[created.key].storage, 'fridge');
     assert.equal(data[a.key].made, a.data.made);
     await details(p, created);
-    assert.match(await inspect(p, created).innerText(), /use.by|due today/i);
+    assert.match(await inspect(p, created).innerText(), /use.by|last day today/i);
     await p.locator(action('used')).click();
     await waitField(p, created.key, 'outcome', 'used');
     assert.equal((await dump(p))[b.key].open, true);
@@ -401,7 +401,7 @@ async function physicalQuality(browser) {
   try {
     await selectSection(p, section);
     await details(p, blocked);
-    assert.match(await inspect(p, blocked).innerText(), /hold|storage/i);
+    assert.match(await inspect(p, blocked).innerText(), /do not use|ask the chef/i);
     assert.equal(await p.locator(action('used')).count(), 0);
     await details(p, quality);
     assert.match(await inspect(p, quality).innerText(), /quality|best.before/i);
@@ -639,7 +639,7 @@ async function rolledLabelDrafts(browser) {
       await selectSection(p, section);
       await p.locator(action('resume-draft')).click();
       if (matching) {
-        assert.match(await form.innerText(), /confirm today’s rolled prep job/i);
+        assert.match(await form.innerText(), /check today’s prep line/i);
         assert.equal(await form.locator('[name="made"]').inputValue(), day(0));
         assert.equal(await form.locator('[name="storage"]').inputValue(), 'fridge');
         await form.locator('[type="submit"]').click();
@@ -658,7 +658,7 @@ async function rolledLabelDrafts(browser) {
         }
       } else {
         assert.equal(await form.count(), 0);
-        assert.match(await p.locator(action('resume-draft')).locator('..').innerText(), /label details are kept here/i);
+        assert.match(await p.locator(action('resume-draft')).locator('..').innerText(), /what you typed is kept here/i);
         assert.equal((await dump(p))[items(day(1)) + rolled].done, false);
         await p.locator(action('forget-draft')).click();
         assert.equal(await p.locator(action('resume-draft')).count(), 0);
@@ -675,7 +675,7 @@ async function expiryHighlight(browser) {
   try {
     await selectSection(p, section);
     const check = fold(p), summary = check.locator(':scope > summary');
-    await summary.getByText('Waiting for connection', { exact: true }).waitFor();
+    await summary.getByText('Waiting for signal', { exact: true }).waitFor();
     assert.equal(await check.evaluate(el => el.classList.contains('px-attention')), false);
     await p.evaluate(() => __fake.warm());
     await summary.getByText('1 to check', { exact: true }).waitFor();
@@ -683,12 +683,12 @@ async function expiryHighlight(browser) {
     const dueFill = await summary.evaluate(el => getComputedStyle(el).backgroundColor);
     assert.notEqual(dueFill, 'rgba(0, 0, 0, 0)');
     await p.evaluate(key => __fake.write(key, { ...__fake.dump()[key], open: false }), a.key);
-    await summary.getByText('None due', { exact: true }).waitFor();
+    await summary.getByText('Nothing to check today', { exact: true }).waitFor();
     assert.equal(await check.evaluate(el => el.classList.contains('px-attention')), false);
     assert.notEqual(await summary.evaluate(el => getComputedStyle(el).backgroundColor), dueFill);
     await p.evaluate(() => { __fake.denyListen = /\/expiryBatches$/; });
     await selectSection(p, 'Larder');
-    await summary.getByText('Access required', { exact: true }).waitFor();
+    await summary.getByText('Not allowed', { exact: true }).waitFor();
     assert.equal(await check.evaluate(el => el.classList.contains('px-read-error')), true);
     assert.deepEqual(p.errors, []);
   } finally { await p.context().close(); }
@@ -705,19 +705,19 @@ async function partialExpiryHighlight(browser) {
   try {
     await selectSection(p, section);
     const summary = fold(p).locator(':scope > summary');
-    await summary.getByText('Partial list', { exact: true }).waitFor();
+    await summary.getByText('Not all shown', { exact: true }).waitFor();
     await p.evaluate(() => { __fake.cold = /\/expiryBatches$/; __fake.ack(); });
-    await summary.getByText('Partial list · from earlier', { exact: true }).waitFor();
+    await summary.getByText('Not all shown · old copy', { exact: true }).waitFor();
     assert.equal(await fold(p).evaluate(el => el.classList.contains('px-attention')), true);
     await p.evaluate(() => __fake.warm());
-    await summary.getByText('Partial list', { exact: true }).waitFor();
+    await summary.getByText('Not all shown', { exact: true }).waitFor();
     await details(p, a);
     await p.evaluate(() => { __fake.mode = 'hold'; });
     await p.locator(action('used')).click();
-    await summary.getByText('Partial list · awaiting save', { exact: true }).waitFor();
+    await summary.getByText('Not all shown · not sent', { exact: true }).waitFor();
     await p.evaluate(() => { __fake.mode = 'ok'; __fake.release(); });
     await waitField(p, a.key, 'outcome', 'used');
-    await summary.getByText('Partial list', { exact: true }).waitFor();
+    await summary.getByText('Not all shown', { exact: true }).waitFor();
     assert.deepEqual(p.errors, []);
   } finally { await p.context().close(); }
 }
@@ -771,7 +771,7 @@ async function desktopSidebar(browser) {
     const shiftPrompt = p.locator('.px-shift');
     assert.equal(await shiftPrompt.count(), 1);
     assert.equal(await shiftPrompt.evaluate(el => !!el.closest('.px-side-card')), true);
-    await shiftPrompt.getByRole('button', { name: 'Dismiss' }).click();
+    await shiftPrompt.getByRole('button', { name: 'Hide' }).click();
     assert.equal(await shiftPrompt.count(), 0);
     assert.equal((await dump(p))[a.key].open, true);
     await quick.getByRole('button', { name: /more suggestions/i }).click();

@@ -2029,7 +2029,7 @@
      a person's name. A save whose record does not hold its words gives them in the context (say). None either for what
      the book writes by itself (ownWrite(), or auto in the context): nobody did it, and the book does it again. */
   var KIND_SAY = { booking: 'the function', 'function sent': 'the Sent tick', 'prep line': 'the prep line', 'prep tick': 'the prep tick', 'order line': 'the order line',
-    wastage: 'the wastage', transfer: 'the transfer', delivery: 'the delivery', 'batch label': 'the batch label', recipe: 'the recipe', drawing: 'the drawing', minutes: 'the minutes',
+    wastage: 'the wastage', transfer: 'the transfer', delivery: 'the delivery', 'batch label': 'the tub label', recipe: 'the recipe', drawing: 'the drawing', minutes: 'the minutes',
     guide: 'the guide', ping: 'the shift ping', mail: 'the kitchen mail', 'to-do': 'the to-do job', team: 'the team', shift: 'the shift', 'close check': 'the close check',
     cleaning: 'the clean', cooling: 'the cooling', 'prep standard': 'the prep standard', suggestion: 'the suggestion', drinks: 'the drinks', 'supplier order tick': 'the supplier order tick',
     setting: 'the setting', 'cancellation clear': 'the cleared function' };
@@ -4701,7 +4701,7 @@
     var ops, saving, newId;
     try {
       ops = window.LK_PREP_EXPIRY_STORE.usedOps(rows, section, data.text);
-      if (!ops.length) throw new Error('Choose the batch again.');
+      if (!ops.length) throw new Error('Choose the tub again.');
       if (twin) {
         var ref = itemRef(day, twin.id);
         if (!twin.qty && data.qty) ops.push(['upd', ref, amtOn({ qty: data.qty })]);
@@ -4717,9 +4717,9 @@
           var created = newItem(data, day, ops); newId = created.id; return created;
         });
       }
-    } catch (e) { toast('Check the selected batches before adding this job.'); return; }
+    } catch (e) { toast('Check the tubs you ticked, then add this line again.'); return; }
     expiryAddPending = saving;
-    liveSay('Saving ' + slipName(data.text) + ' and the selected batches.');
+    liveSay('Saving ' + slipName(data.text) + ' and the tubs you ticked.');
     saving.then(function () {
       if (identity !== stableIdentity() || !kitchenAccess() || S.name !== 'prep' || S.date !== day) return;
       if (S.text === draft[0] && S.qty === draft[1] && S.section === draft[2]) {
@@ -4728,9 +4728,9 @@
       }
       if (!twin) { justMark(newId); noteSection(data.station); bump({ added: 1, lastAdded: now() }); }
       toast(slipName(data.text) + (twin ? ' is already on Prep. ' : ' added to Prep. ') +
-        rows.length + (rows.length === 1 ? ' batch recorded' : ' batches recorded') + ' as used up.');
+        rows.length + (rows.length === 1 ? ' tub' : ' tubs') + ' saved as used up.');
     }, function () {
-      if (identity === stableIdentity() && kitchenAccess()) toast('Could not confirm the job and used batches. Check the list and try again.');
+      if (identity === stableIdentity() && kitchenAccess()) toast('Not sure it saved. Check the list and try again.');
     }).finally(function () { if (expiryAddPending === saving) expiryAddPending = null; });
     nightBookAck('prep', saving);
   }
@@ -8092,7 +8092,7 @@
     box.id = 'lm-sheet';
     box.innerHTML = '<div class="sheet-bg" data-lm="close"></div><div class="sheet lm-sheet" role="dialog" aria-modal="true" aria-labelledby="lm-h"><div class="sheet-grip" aria-hidden="true"></div>' +
       '<h3 id="lm-h">' + esc(name) + '</h3>' + (completionWho ? '<p class="lm-who">' + esc(completionWho) + '</p>' : who.trim() ? '<p class="lm-who">' + esc(/^(from|Ordered by) /.test(who.trim()) ? who.trim() : 'Written by ' + who.trim()) + '</p>' : '') +
-      fixHTML + (kind === 'p' && canLabelPrep(ln[0], line) && !line.done ? '<button type="button" class="sheet-o" data-lm="label-batch" data-id="' + esc(line.id) + '" data-day="' + esc(ln[0]) + '"><strong>Tick and label batch</strong></button>' : '') +
+      fixHTML + (kind === 'p' && canLabelPrep(ln[0], line) && !line.done ? '<button type="button" class="sheet-o" data-lm="label-batch" data-id="' + esc(line.id) + '" data-day="' + esc(ln[0]) + '"><strong>Tick and label the tub</strong></button>' : '') +
       (act ? '<button type="button" class="sheet-o lm-act' + (/^Remove/.test(act.textContent.trim()) ? ' lk-del' : '') + '" data-lm="act"><strong>' + esc(act.textContent.trim() === 'Remove' ? 'Remove line' : act.textContent.trim()) + '</strong></button>' : '') +
       // the head chef fixes a bad name where they see it (docs/chef-first.md): one tap to the item on Names staff see
       (kind === 'o' && line && !line.fn && supplierEdit() ? '<button type="button" class="sheet-o" data-lm="name" data-t="' + esc(line.text) + '"><strong>Change name</strong><small>What staff see on the order buttons</small></button>' : '') +
