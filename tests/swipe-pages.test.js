@@ -82,7 +82,12 @@ async function gestureState(p) {
   for (const width of [390, 768, 1280]) {
     const p = await L.open(b, '#/prep', { width, touch: true, wait: 1400 });
     const before = await metrics(p);
-    if (width === 390) ok(before.header === 64 && before.rows === 5, '390: existing 64 px header and five complete prep rows stay visible');
+    if (width === 390) {
+      // a sous chef's Expiry check row takes one line on All (head chef, 1 January 2027, every section in one place)
+      const row = on => p.evaluate(show => { const e = document.querySelector('details.px-every'); if (e) e.closest('li').style.display = show ? '' : 'none'; return !!e; }, on);
+      await row(false); const without = await metrics(p); await row(true);
+      ok(before.header === 64 && without.rows >= 5 && before.rows >= without.rows - 1, '390: existing 64 px header and five complete prep rows stay visible without the Expiry check row, which costs one at most (' + without.rows + ', ' + before.rows + ')');
+    }
     const writes = await p.evaluate(() => __fake.writes.length);
     const frame = await fixedFrame(p);
     await swipe(p, '#nbr-i3', -110, 0, { beforeEnd: async () => {

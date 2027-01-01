@@ -8,6 +8,12 @@
   var loadMore = null, loadingMore = false;
   var shiftKey = '', shiftIds = [], shiftSeen = false;
   var shiftStorage = 'lk.prep.expiry.shifts.v1';
+  /* Every section in one row on All, for the head chef and sous chefs (docs/expiry-seen-options/brief.md, step 1).
+     all: a picture of one server read, never added to or changed (memory only, gone at a lock, a hand-over, another
+     person, midnight and on leaving Prep). whole: All is on screen. from: where Back returns to. want: the tub to open
+     once its section's list has it. */
+  var all = null, whole = false, from = null, want = null;
+  var LOOK_WAIT = 15000, WEEK_OLD = 7;
 
   function seenShifts() {
     try {
@@ -60,10 +66,12 @@
     var end=stop; stop=null;
     try { if (end) end(); } finally { putAway(options); }
   }
+  // options.keepAll: only the section changes, so the chef's look at every section stays
   function putAway(options) {
     generation++;
+    if (!(options && options.keepAll)) { dropAll(); lastTap=null; }
     loadMore=null; loadingMore=false; scope=''; scopeDay=''; section=''; rows=[]; sameStamp.clear(); read='idle'; open=false; selected=''; folds.clear(); busy.clear();
-    clearTimeout(receiptTimer); receipt=null; lastTap=null; clearAdd(); shiftKey=''; shiftIds=[]; shiftSeen=false;
+    clearTimeout(receiptTimer); receipt=null; clearAdd(); shiftKey=''; shiftIds=[]; shiftSeen=false;
     var owner = options && options.retainDraft && options.identity;
     retainPanel(owner);
     for (var entry of drafts.values()) if (entry.identity !== owner) drafts.delete(entry.key);
@@ -102,8 +110,19 @@
       if (seen.has(mark)) sameStamp.add(mark);
       seen.add(mark);
     });
+    var tub = want && want.section===section ? want : null;
+    if (tub && read!=='ok') { getShift(); redraw(); return; }
+    want=null;
     if (!rows.some(function (b) {return b.id===selected;})) selected='';
+    if (tub && selected) unfoldTo(selected);
     getShift(); redraw();
+    if (tub) { if (selected) api.show('[data-p="px-batch"][data-id="'+CSS.escape(selected)+'"]'); else say(tub.name+(truncated?' is not in the tubs loaded so far. Load more batches to look for it.':api.unsent()?' is not in '+section+' right now. A change on this device is still waiting to send.':' is not open in '+section+' any more.')); }
+  }
+  // the folds a tub sits in, so the one the chef tapped is never behind another tap
+  function unfoldTo(id) {
+    var list=ranked(sectionRows()), due=list.filter(function (r) {return r.status.attention;}), at=due.findIndex(function (r) {return r.batch.id===id;});
+    if (at>2) folds.add('more');
+    if (at<0) folds.add(list.some(function (r) {return r.batch.id===id && r.status.state==='quiet';})?'stock':'upcoming');
   }
   function refresh(wanted) {
     if (!current() || !section || (wanted && wanted!==section)) return;
@@ -116,7 +135,7 @@
       read='error';
       if(error && ['permission-denied','unauthenticated'].includes(error.code)){
         read='denied';rows=[];selected='';truncated=false;loadMore=null;shiftIds=[];clearNotice();clearAdd();
-        retainPanel(scope);
+        retainPanel(scope);want=null;
       }
       redraw();
     }
@@ -124,15 +143,181 @@
       stop=store().watch(section,yes,no);
     } catch (error) {no(error);}
   }
-  function bind(adapter, wanted) {
+  function bind(adapter, wanted, onAll) {
     api=adapter;
     var id=api.identity();
     // a sheet or draft that could not be put away at a hand-over goes now, whoever is back (handOver() in js/prep.js)
     if (api.handOver && turn!==api.handOver()) { turn=api.handOver(); reset(); }
     if (!api.active() || !id) { if(scope)reset({retainDraft:true,identity:id});return; }
-    if (id===scope && api.day()===scopeDay && wanted===section) {getShift();return;}
-    reset({retainDraft:true,identity:id}); scope=id; scopeDay=api.day(); section=wanted;
+    var same=id===scope && api.day()===scopeDay;
+    if (same && wanted===section) {getShift();arrive(onAll);return;}
+    reset({retainDraft:true,identity:id,keepAll:same}); scope=id; scopeDay=api.day(); section=wanted;
+    if (want && want.section===section) { open=true; selected=want.id; } else want=null;
     if(section) refresh(section);
+    arrive(onAll);
+  }
+  /* When every section is read: each time the chef comes to All (from another page, another day, a lock or a section),
+     and on a tap of Check again. Never on a redraw or when the row is opened, with Add a line open, by a timer or when
+     the signal returns. bind() runs on every draw, so a look that failed waits for a tap. While the book has anything
+     the server has not confirmed (api.unsent()), nothing is asked: the look is owed until it is sent. */
+  function arrive(onAll) {
+    if (onAll===null) return; // the wall board is All in another shape: nothing is read or forgotten for it
+    if (onAll && (!whole || !all)) { from=null; want=null; whole=true; look(); }
+    else if (onAll && all.due && !all.busy && !api.unsent()) look();
+    whole=!!onAll;
+  }
+  function dropAll() {
+    if (all) clearTimeout(all.timer);
+    all=null; whole=false; from=null; want=null;
+  }
+  // The row's own news (a read landing or failing, a write sent) repaints the row alone. Nothing else on the page is
+  // replaced, so the keyboard and typed words elsewhere stay where they are.
+  function repaint() {
+    var old=document.querySelector('details.px-every'), holder=document.createElement('template');
+    if (!old) { redraw(); return; }
+    holder.innerHTML=every();
+    var next=holder.content.querySelector('details.px-every');
+    if (!next) return;
+    var a=document.activeElement, mine=old.contains(a) && a.getAttribute('data-p'), id=mine && a.getAttribute('data-id');
+    old.replaceWith(next);
+    if (mine) api.restoreFocus(mine,id);
+  }
+  // everything is sent: a row drawn as waiting is drawn again, and a look that was owed is asked.
+  // A cooling write is still held when lk-sent fires, so its own event is heard too.
+  function sent() {
+    if (!all || !whole || !current() || !(all.waiting || all.due)) return;
+    if (all.due && !all.busy && !api.unsent()) look();
+    repaint();
+  }
+  window.addEventListener('lk-sent', sent);
+  window.addEventListener('lk-cooling', sent);
+  // a half-dropped line gets 15 seconds, then the row says so; a late answer still counts
+  function look() {
+    if (!all) all={rows:[],more:false,at:0,asked:-1,failed:false,denied:false,busy:false,due:false,waiting:false,turn:0,open:false,folds:new Set(),timer:0};
+    var mine=all, n=++mine.turn;
+    clearTimeout(mine.timer);
+    function latest() { return mine===all && n===mine.turn && current(); }
+    function failed() { clearTimeout(mine.timer); mine.busy=false; mine.due=false; mine.failed=true; if (whole) repaint(); }
+    mine.due=true; mine.busy=false;
+    if (api.unsent()) return;
+    if (navigator.onLine===false) { mine.due=false; mine.failed=true; return; }
+    mine.busy=true;
+    mine.timer=setTimeout(function () { if (latest() && mine.busy) failed(); },LOOK_WAIT);
+    Promise.resolve().then(function () { return latest() && store().every(); }).then(function (got) {
+      if (!got || !latest()) return;
+      clearTimeout(mine.timer); mine.busy=false;
+      // a tub was written here or the signal dropped while it was read: the answer is dropped, and nothing more is asked
+      // until Check again or the next arrival. Anything else still unsent changes no tub: the answer is kept, and the
+      // row says Waiting to send until it is sent
+      if (got.asked!==store().device().generation) { mine.due=false; mine.failed=false; if (whole) repaint(); return; }
+      mine.rows=got.rows; mine.more=got.more; mine.asked=got.asked; mine.at=api.time(); mine.due=false; mine.failed=false; mine.denied=false;
+      if (whole) repaint();
+    }).catch(function (error) {
+      if (!latest()) return;
+      if (error && ['permission-denied','unauthenticated'].includes(error.code)) { mine.rows=[]; mine.more=false; mine.at=0; mine.denied=true; }
+      failed();
+    });
+  }
+  function link(action,text,id) { return '<button type="button" class="px-link" data-p="px-'+action+'"'+(id?' data-id="'+esc(id)+'"':'')+'>'+esc(text)+'</button>'; }
+  function many(n,one,more) { return n+' '+(n===1?one:more); }
+  function everyTub(r,named) {
+    var b=r.batch, s=r.status;
+    return '<button type="button" class="px-batch px-go" data-p="px-every-tub" data-id="'+esc(b.id)+'"><span><b>'+esc(b.name)+'</b><small>'+esc((named?r.section+' · ':'')+(b.made?'Made '+short(b.made):'Start date unconfirmed'))+'</small></span><span class="px-due"><strong>'+esc(statusText(s))+'</strong>'+
+      (s.due && (s.state!=='due' || s.kind==='useby')?'<small>'+esc(deadline(b,s))+'</small>':'')+'</span></button>';
+  }
+  /* The row: how many tubs are on hold, past their date and due today, every section together, and when they were read.
+     "None due" is only said of a whole read that nothing has changed since, with nothing waiting to send. An unlabelled tub from an earlier day is counted too, as a section's own
+     check counts it; today's labels are named beside "None due", because a tub with no label has no date. */
+  function every() {
+    if (!whole || !all || !current()) return '';
+    var today=day(), off=navigator.onLine===false, order=api.sections();
+    var items=ranked(all.rows.map(function (b) { return {batch:b,status:stateOf(b),section:api.sectionNow(b.section)}; })
+      .filter(function (r) { return r.batch.open!==false && r.status.state!=='terminal'; }));
+    function of(states) { return items.filter(function (r) { return states.includes(r.status.state); }); }
+    var held=of(['blocked']), past=of(['overdue']), due=of(['due','quality','stock']), labels=of(['review']);
+    var old=labels.filter(function (r) { return r.batch.sourceDay<today; });
+    var kinds=[[held.length,'on hold','hold'],[past.length,'past date','past'],[due.length,'due today','due'],[old.length,old.length===1?'old label':'old labels',old.length===1?'label':'labels']].filter(function (k) {return k[0];});
+    // the closed row is one height: three kinds or more, or a partial list, take the short words, and + means at least
+    var brief=all.more || kinds.length>2, parts=kinds.map(function (k) { return k[0]+(all.more?'+':'')+' '+k[brief?2:1]; });
+    var waiting=!!api.unsent(), checking=all.busy, changed=all.asked!==store().device().generation;
+    all.waiting=waiting;
+    var never=!all.at, failed=all.failed, denied=all.denied, time=never?'':api.clock(all.at);
+    // short words: these lines never wrap, so the row keeps its height
+    var said=waiting?'Not sent':checking?'Checking':off?'No signal':failed?'No answer':changed?'May be old':all.more?'Part only':'';
+    // the state and the time each have their own line, so the name's column stays narrow and the counts have room
+    var sub=denied || never?'All sections':esc(said || 'All')+'<br>read '+esc(time);
+    // what it found stays up, with the time. With nothing found it never says none due unless the picture is whole and current
+    var count=denied?'Access required':never?(waiting?'Waiting to send':checking?'Loading':off?'No signal':failed?'Could not load':'Not checked'):
+      parts.length?parts.join(' · '):waiting?'Waiting to send':checking?'Checking':all.more?'Check each section':
+      off || failed || changed?'Not checked':'None due'+(labels.length?', '+many(labels.length,'needs a label','need labels'):'');
+    var tone=denied || never && !checking && !waiting?' px-read-error':!never && (parts.length || all.more || said)?' px-attention':'';
+    return '<li class="px-line"><details class="px-expiry px-every'+tone+'"'+(all.open?' open':'')+'><summary data-p="px-every-fold"><b>Expiry check <small>'+sub+'</small></b><span>'+esc(count)+'</span></summary>'+
+      (all.open?everyBody():'')+'</details></li>';
+
+    function everyBody() {
+      function p(text) { return '<p class="px-note">'+esc(text)+'</p>'; }
+      function again(text,word) { return '<p class="px-note px-foot-note">'+(text?'<span class="px-words">'+esc(text)+'</span> ':'')+link('every-check',word || 'Check again')+'</p>'; }
+      if (denied) return again('This sign-in cannot read the expiry checks.','Try again');
+      if (never) return '<div class="px-every-never">'+(waiting?p('Waiting for this device\'s changes to send. '+(all.due?'The tubs are read after that.':'Then tap Check again.'))+(all.due?'':again('')):checking?p('Reading the open tubs.'):
+        again((off?'No signal, so the tubs could not be read.':failed?'The tubs could not be read.':'Something may have changed while the tubs were read.')+' Nothing here says what is due. Each section\'s own check may still open.','Try again'))+'</div>';
+      var head='';
+      if (all.more) head+=p('More than '+all.rows.length+' tubs are open, so only the oldest '+all.rows.length+' are read here. Tubs due today may be further down. Check each section.');
+      var weekAgo=engine().addDays(today,-WEEK_OLD), stale=past.filter(function (r) { return r.status.due<weekAgo; });
+      if (stale.length<4) stale=[];
+      var groups={};
+      items.forEach(function (r) {
+        if (!r.status.attention || stale.includes(r)) return;
+        var g=groups[r.section] || (groups[r.section]={name:r.section,tubs:[],labels:[],rank:2});
+        g[r.status.state==='review'?'labels':'tubs'].push(r);
+        g.rank=Math.min(g.rank,['blocked','overdue'].includes(r.status.state)?0:r.status.state==='review'?2:1);
+      });
+      function place(g) { var i=order.indexOf(g.name); return i<0?order.length:i; }
+      var list=Object.values(groups).sort(function (a,b) { return a.rank-b.rank || place(a)-place(b) || a.name.localeCompare(b.name); });
+      function labelRow(g,named) {
+        // the oldest first: its section opens on that tub, with today's Confirm label button
+        var waiting=g.labels.slice().sort(function (a,b) { return a.batch.tickAt-b.batch.tickAt; }), before=waiting.filter(function (r) { return r.batch.sourceDay<today; });
+        var days=new Set(before.map(function (r) { return r.batch.sourceDay; }));
+        return '<button type="button" class="px-batch px-go px-go-labels" data-p="px-every-tub" data-id="'+esc(waiting[0].batch.id)+'"><span>'+esc((named?g.name+': ':'')+many(waiting.length,'label','labels')+' to finish'+
+          (before.length?', '+before.length+' from '+(days.size===1?short(before[0].batch.sourceDay):'earlier days'):''))+'</span></button>';
+      }
+      function fold(key,title,small,content) {
+        return '<details class="px-group px-every-group"'+(all.folds.has(key)?' open':'')+'><summary data-p="px-every-group" data-id="'+key+'"><span>'+esc(title)+(small?'<small>'+esc(small)+'</small>':'')+'</span></summary>'+content+'</details>';
+      }
+      var body=stale.length?fold('old',stale.length+' tubs over a week past their date','Nobody has said Used up or Discarded',stale.map(function (r) { return everyTub(r,true); }).join('')):'';
+      if (parts.length) body+=list.map(function (g) {
+        return '<h3 class="px-sec">'+esc(g.name)+'</h3>'+g.tubs.map(function (r) { return everyTub(r); }).join('')+(g.labels.length?labelRow(g):'');
+      }).join('');
+      else {
+        var next=of(['upcoming']).filter(function (r) { return r.status.due; })[0], sure=!all.more && !said;
+        // when the picture is not sure the line keeps its room, unseen, so nothing under it moves
+        if (!all.more) body+='<p class="px-note'+(sure?'':' px-every-unsure')+'">'+esc(next?'The next one is '+next.batch.name+', '+next.section+', '+short(next.status.due)+'.':items.length?'No tub has a date coming up.':'No open tubs in any section.')+'</p>';
+        if (labels.length) body+=fold('labels',many(labels.length,'label','labels')+' to finish, by section','',list.map(function (g) { return labelRow(g,true); }).join(''));
+      }
+      // what is going on sits under the list, on the line that is always there: coming back from a tub must not move it
+      var older=off?', before the signal went':failed?', the last time it could be read':'';
+      return head+body+'<div class="px-every-state">'+again(waiting?'Waiting to send. This is from '+time+'.':checking?'Reading again. This is from '+time+'.':
+        older?'This is from '+time+older+'. Tubs finished since then still show.':changed?'This may have changed since '+time+'.':'This list does not change by itself.')+'</div>';
+    }
+  }
+  function openTub(id) {
+    var b=all && all.rows.find(function (x) { return x.id===id; });
+    if (!b) return;
+    // The name whose own list holds this tub. A section that is switched off, or was written another way, keeps its own name
+    var name=api.sectionNow(b.section);
+    if (!api.sectionNames(name).includes(b.section)) name=b.section;
+    want={id:id,section:name,name:b.name};
+    from={section:name,id:id,place:api.place()};
+    api.openTab(name);
+    if (want) api.show('.px-expiry > summary');
+  }
+  function backToAll() {
+    var spot=from;
+    want=null;
+    api.openTab('');
+    if (!spot) return;
+    from=null;
+    api.putPlace(spot.place);
+    api.show('[data-p="px-every-tub"][data-id="'+CSS.escape(spot.id)+'"]',true) || api.show('.px-every > summary',true);
   }
   function btn(action,text,id,extras) {
     return '<button type="button" class="nb-btn px-btn'+(action==='prep-more'||action==='replacement'?' nb-addbtn px-primary':'')+'" data-p="px-'+action+'"'+
@@ -195,7 +380,9 @@
     if(!current() || !section || name!==section)return '';
     var list=ranked(sectionRows()), due=list.filter(function (r){return r.status.attention;}), later=list.filter(function (r){return !r.status.attention && !['quiet','future'].includes(r.status.state);});
     // A confirmed empty section keeps its ordinary Prep layout. The last tub's receipt stays within reach.
-    if(!list.length && read==='ok' && !truncated && !busy.size){
+    // A chef who came from every section keeps the row, with the way back.
+    var came=!!from && from.section===section;
+    if(!came && !list.length && read==='ok' && !truncated && !busy.size){
       return receipt && (!receipt.planId || !api.planVisible(receipt.planId)) ? '<li class="px-line">'+noticeHTML()+'</li>' : '';
     }
     var quiet=list.filter(function(r){return r.status.state==='quiet';});
@@ -220,7 +407,7 @@
     } else if (due.length) {
       tone = ' px-attention';
     }
-    var contents = (read==='error'?'<p class="px-note">Could not load section checks. '+btn('retry','Try again')+'</p>':'')+
+    var contents = (came?link('every-back','‹ Back to every section'):'')+(read==='error'?'<p class="px-note">Could not load section checks. '+btn('retry','Try again')+'</p>':'')+
       (read==='denied'?'<p class="px-note">This sign-in cannot read section checks. '+btn('retry','Try again')+'</p>':'')+
       (read==='cached'?'<p class="px-note">Showing the checks saved on this phone. Get signal back to check the list.</p>':'')+
       (truncated?'<p class="px-note">This is a partial list. More tubs may be due. '+(loadMore?btn('load',loadingMore?'Loading batches…':'Load more batches'):'')+'</p>':'')+
@@ -360,11 +547,22 @@
     if(!current())return;
     var a=el.getAttribute('data-p').slice(3), id=el.getAttribute('data-id');
     e.preventDefault();
+    if(a.indexOf('every-')===0){
+      if(a==='every-fold'){if(all)all.open=!all.open;redraw();return;}
+      if(a==='every-group'){if(all){if(all.folds.has(id))all.folds.delete(id);else all.folds.add(id);}redraw();return;}
+      // one look at a time: a second tap while it reads does nothing
+      if(a==='every-check'){if(all && !all.busy){look();redraw();}return;}
+      // the page moves under the finger: a second tap in the same place must not land on Used up
+      if(guardTap(e))return;
+      if(a==='every-tub')openTub(id);
+      else if(a==='every-back')backToAll();
+      return;
+    }
     if(a==='resume-draft'){resumeDraft(id);return;}
     if(a==='forget-draft'){var old=drafts.get(id);if(old && old.identity===scope && !old.sending){drafts.delete(id);redraw();}return;}
     if(a==='fold'){open=!open;redraw();return;}
     if(['more','upcoming','stock','details'].includes(a)){toggleKey(a==='details'?a+':'+id:a);redraw();return;}
-    if(a==='batch'){selected=selected===id?'':id;redraw();return;}
+    if(a==='batch'){want=null;selected=selected===id?'':id;redraw();return;}
     if(a==='load'){
       if(!loadMore || loadingMore)return;
       var page=generation;loadingMore=true;redraw();
@@ -542,7 +740,7 @@
     }
     return noticeHTML();
   }
-  window.LK_PREP_EXPIRY_UI={bind:bind,reset:reset,refresh:refresh,row:row,shiftHTML:shiftHTML,click:click,change:change,addHTML:addHTML,
+  window.LK_PREP_EXPIRY_UI={bind:bind,reset:reset,refresh:refresh,row:row,every:every,cameFrom:function(){return from?from.section:'';},shiftHTML:shiftHTML,click:click,change:change,addHTML:addHTML,
     clearAdd:clearAdd,selected:selectedAdd,section:function(){return current()?section:'';},label:label,
     draftHTML:draftHTML,hasDraft:function(){return !!(panel && (panel.edited || panel.busy) || drafts.size);},planNotice:planNotice};
 })();

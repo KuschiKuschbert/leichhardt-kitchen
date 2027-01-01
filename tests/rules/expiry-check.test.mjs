@@ -89,6 +89,7 @@ try {
     await check(role+' reads known batch',get(db,batch(member)),read);
     await check(role+' reads section rows',getDocsFromServer(query(col,where('section','==','Pans'),where('open','==',true),orderBy(documentId()),limit(101))),read);
     await check(role+' reads section aliases',getDocsFromServer(query(col,where('section','in',['Pans','Sauce']),where('open','==',true),orderBy(documentId()),limit(101))),read);
+    await check(role+' reads open rows of every section',getDocsFromServer(query(col,where('open','==',true),orderBy(documentId()),limit(101))),read);
     await check(role+' reads next active page',getDocsFromServer(query(col,where('section','==','Pans'),where('open','==',true),orderBy(documentId()),startAfter(batchId(member)),limit(101))),read);
     await check(role+' exports complete batch history',getDocsFromServer(col),role==='owner');
     await check(role+' creates tracked tick',tick(db,d),ticking);

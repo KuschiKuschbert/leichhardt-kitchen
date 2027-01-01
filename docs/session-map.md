@@ -2,6 +2,14 @@
 
 Dated entries come first. At the start of a month, move the month before last into `docs/session-map-<yyyy-mm>.md`, word for word, as `docs/head-chef-decisions.md` does. The two sections at the end, Which note to read before you change it and Every file, stay here.
 
+## The expiry check in every section, 1 January 2027
+
+[Study and drawings](expiry-seen-options/brief.md). Step 1 is chosen and built: one Expiry check row on Prep, All, for the head chef and sous chefs (Chosen and built: step 1). Steps 2 and 3, quicker labels and the kitchen's own names, are drawings only and wait for the head chef's answers. No rules, index or stored data change.
+
+`js/prep-expiry-store.js` (`every()`, `device()`), `js/prep-expiry-ui.js` (`arrive()`, `look()`, `every()`, `openTub()`, `backToAll()`), `js/prep.js` (`pxEvery()`, `LK_PREP_EXPIRY_IO.openQuery()`, `listHTML()`, `sideHTML()`), `css/prep-expiry.css` (`.px-every`).
+
+Files: `tests/prep-expiry-every.test.js` and its made-up kitchen `tests/expiry-kitchen.js`, the reads in `tests/read-budget.test.js`, the list for each role in `tests/rules/client-shapes.test.mjs` and `tests/rules/expiry-check.test.mjs`, `tests/proofs/expiry-every-section.proof.js`.
+
 ## Privacy page of the Humanforce extension, 1 January 2027
 
 The head chef wants to press one button and install the Humanforce extension in Chrome or Edge. Only the Chrome Web Store allows that, and it asks for a public privacy policy. It is one plain page, `privacy/roster-extension.html`, styled by `kbsnap/kbsnap.css`. It has no script, is not in the saved shell, and the book does not link to it. The extension itself is in the private `venue-roster` repository, in `extension/`: a change to what it reads, keeps or sends changes this page too. The button in the owner's settings follows once the store has given the link.

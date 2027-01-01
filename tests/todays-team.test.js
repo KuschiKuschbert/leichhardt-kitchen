@@ -60,7 +60,7 @@ const withoutViewChoice = async p => {
 // there uncounted; on a computer of your own it says NOT COUNTED.
 const FONTS = 'https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Barlow:wght@400;600;700&family=Barlow+Condensed:wght@600;700&display=swap';
 const MORE = Object.fromEntries(['Wipe shelves', 'Fill tubs'].map((text, k) => [fsKey(['days', today, 'items', 'more' + k]), { text, station: 'Larder', qty: '', recipe: '', addedBy: 'Sam', addedById: 'sam', addedAt: L.NOW - 1000 + k, done: false, deleted: false }]));
-const countInBookFonts = async (b, who, extra, ready, want, words) => {
+const countInBookFonts = async (b, who, extra, ready, want, words, forExpiry = 0) => {
   const p = await L.open(b, '#/prep', { who, extra: Object.assign({}, extra, MORE), wait: 1800 });
   await L.waitFor(p, s => !!document.querySelector(s), ready, 8000);
   await p.context().unroute(/fonts\.(googleapis|gstatic)\.com/);
@@ -73,8 +73,14 @@ const countInBookFonts = async (b, who, extra, ready, want, words) => {
   }
   else {
     await p.evaluate(() => document.fonts.ready); await L.settle(p, 400);
+    // A chef's Expiry check row on All takes one line of this height (head chef, 1 January 2027, every section in one
+    // place, docs/expiry-seen-options/brief.md): forExpiry is that line, 0 for staff, who have no row. The page's other
+    // lines are counted without it
+    const withIt = await linesSeen(p), rows = await p.locator('details.px-every').count();
+    await p.evaluate(() => { const e = document.querySelector('details.px-every'); if (e) e.closest('li').style.display = 'none'; });
     const r = await withoutViewChoice(p), seen = await linesSeen(p);
     ok(seen === want && r.seen === want + 1, words + ', in the book\'s fonts: ' + want + ' lines, ' + (want + 1) + ' without the view choice (' + seen + ', ' + r.seen + ')');
+    ok(rows === forExpiry && withIt >= want - forExpiry, words + ': ' + (forExpiry ? 'the Expiry check row costs one line at most' : 'no Expiry check row, every line stays') + ' (' + withIt + ' of ' + want + ')');
   }
   await p.context().close();
 };
@@ -92,7 +98,7 @@ const countInBookFonts = async (b, who, extra, ready, want, words) => {
   // 2 lines until the redesign's step 1 (8 Nov 2026) put a phone line's buttons beside its words; 3 since; 4 since the
   // gap fix the same day. The approved 44 px Work / Before service choice then cost one row. The counts are made in the
   // book's own fonts by countInBookFonts; here, the space the choice takes and the rows it leaves unchanged.
-  await countInBookFonts(b, 'sam', cfg(), '.nb-tmset', 5, 'prep list: a sous chef with Before service and Set today\'s team showing');
+  await countInBookFonts(b, 'sam', cfg(), '.nb-tmset', 5, 'prep list: a sous chef with Before service and Set today\'s team showing', 1);
   const chefWithoutChoice = await withoutViewChoice(p);
   ok(chefWithoutChoice.height === 44 && chefWithoutChoice.shift === 52 && chefWithoutChoice.rowsSame, 'prep list: the 44 px view choice and its 8 px gap move rows down by 52 px at the same heights (' + JSON.stringify(chefWithoutChoice) + ')');
   const headWith = await p.evaluate(() => document.querySelector('.nb-left .nb-ph').getBoundingClientRect().height);

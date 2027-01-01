@@ -12,9 +12,18 @@
   }
   const inFlight = new Set();
   const views = new Set();
-  async function holdTerminal(rows,s,write) {
-    if(!rows.length)return write();
+  /* The chef's row on All is a picture of one server read. This count moves when a stock write on this device starts or
+     ends, and when the signal drops: a read asked before then is not used, and one already shown may be old. */
+  let generation=0;
+  window.addEventListener('offline',()=>{generation++;});
+  function counted(p) { const moved=()=>{generation++;}; moved(); p.then(moved,moved); return p; }
+  function write(ops,context,check) { return counted(io().write(ops,context,check)); }
+  function device() { return {generation}; }
+  async function holdTerminal(rows,s,send) {
+    if(!rows.length)return send();
     for(const b of rows)validRow(b,s);
+    // the add path closes tubs through prep.js's own write, so it is counted here
+    const write=()=>counted(Promise.resolve(send()));
     const entries=rows.map(batch=>({key:s.context.identity,batch}));
     entries.forEach(h=>inFlight.add(h));
     views.forEach(view=>view(s.context.identity,entries,'start'));
@@ -128,6 +137,18 @@
     views.add(settle);
     return function(){active=false;previous=[];views.delete(settle);stop();};
   }
+  /* Every section at once, for the chef's row on All (docs/expiry-seen-options/brief.md, step 1): one picture of the open
+     tubs from the server, oldest tick first, or nothing. No listener, nothing kept on disk, never the cache. 1 tub read a
+     tub and at most 101, plus the rules' own lookups. full, on a tap only: every page after the first too, as one picture.
+     The answer carries the device's count from when it was asked, for the page to compare. */
+  async function every() {
+    const identity=scope().context.identity, asked=generation;
+    const sn=await io().page(io().openQuery());
+    if(scope().context.identity!==identity)throw error('cancelled','This Prep session changed.');
+    if(sn.metadata?.fromCache || sn.metadata?.hasPendingWrites || sn.docs.some(d=>d.metadata?.hasPendingWrites))
+      throw error('unavailable','Reconnect to check every section.');
+    return {rows:sn.docs.slice(0,100).map(d=>Object.assign({},d.data(),{id:d.id})),more:sn.docs.length>100,asked};
+  }
   async function readForDraft(id,version,identity) {
     const s=scope('tick');
     if(s.context.identity!==identity)throw error('cancelled','Unlock with the original recorder’s PIN.');
@@ -150,7 +171,7 @@
     const data = Object.assign(labels(facts,day), {sourceDay:day,sourceId:item.id,tickAt:patch.doneAt,
       name:item.text,section:rawSection(item),open:true,outcome:'',qualityOn:'',recheckOn:'',recheckNext:'',
       planDay:'',planId:'',wasteDay:'',moreBefore:{},v:1,lastOp:'tick',at:patch.doneAt});
-    await io().write([['upd',io().itemRef(day,item.id),Object.assign({},patch,{expiryId:id})],
+    await write([['upd',io().itemRef(day,item.id),Object.assign({},patch,{expiryId:id})],
       ['set',io().batchRef(id),data]],context || s.context,check);
     if(io().scope()?.key===s.key){
       rememberTick(id,s);
@@ -171,7 +192,7 @@
       // A just-confirmed personal tick has a known v1. Its native Undo can queue atomically offline;
       // a newer stock action makes the revision pair fail together, never reviving a discarded tub.
       try {
-        await io().write([sourceOp,['upd',ref,change({v:1},'cancel',{open:false,outcome:'cancelled'})]],context || s.context);
+        await write([sourceOp,['upd',ref,change({v:1},'cancel',{open:false,outcome:'cancelled'})]],context || s.context);
         recentTicks.delete(id);return;
       } catch(e) {
         if(!['permission-denied','failed-precondition'].includes(e?.code))throw e;
@@ -180,7 +201,7 @@
     }
     // A tracked undo needs the current stock version, including other devices' outcomes. The paired untick
     // is never sent on its own; an offline transaction leaves the original tick and stock intact for retry.
-    await io().write(ops,context || s.context,async tx=>{
+    await write(ops,context || s.context,async tx=>{
       ops.length=0;current(s,day,true);
       if(check)await check(tx);
       const sn=await tx.get(ref);
@@ -261,7 +282,7 @@
     // W's native authenticated queue captures the exact day, paths and recorder. Revision rules reject
     // stale writes; one physical ID as the Wastage line ID prevents duplicate entries or half a discard.
     const commit=async()=>{
-      try { await io().write(ops,s.context); }
+      try { await write(ops,s.context); }
       catch (e) {
         if(!['unknown','deadline-exceeded','unavailable'].includes(e?.code) || io().scope()?.key!==s.key)throw e;
         // One exact-document read only after an uncertain acknowledgement. Never infer a save from cache,
@@ -299,7 +320,7 @@
     let result, ticket, createdJob, changed;
     // Only this deliberate tap reads two documents. Re-read inside W's transaction on a race, so two cooks
     // asking for the same food share the same unchecked job and each physical tub retains its own follow-up.
-    await io().write(ops,s.context,async tx=>{
+    await write(ops,s.context,async tx=>{
       current(s);ops.length=0;ticket=null;createdJob=null;changed=null;
       const [stock,planned]=await Promise.all([tx.get(ref),tx.get(item)]);
       const live=stock.exists()?stock.data():null, job=planned.exists()?planned.data():null;
@@ -342,7 +363,7 @@
       throw error('failed-precondition','This prep action can no longer be undone.');
     const ref=io().batchRef(u.batchId),item=io().itemRef(u.day,u.planId),ops=[];
     let changed;
-    await io().write(ops,s.context,async tx=>{
+    await write(ops,s.context,async tx=>{
       current(s);ops.length=0;
       const [stock,plan]=await Promise.all([tx.get(ref),tx.get(item)]);
       const live=stock.exists() && stock.data(), job=plan.exists() && plan.data();
@@ -361,5 +382,5 @@
     if(changed)publish(s,changed);
     undoTickets.delete(token);
   }
-  window.LK_PREP_EXPIRY_STORE=Object.freeze({watch,readForDraft,tick,cancelTick,usedOps,trackUsed,act,undoMore});
+  window.LK_PREP_EXPIRY_STORE=Object.freeze({watch,every,device,readForDraft,tick,cancelTick,usedOps,trackUsed,act,undoMore});
 })();
