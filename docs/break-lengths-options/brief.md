@@ -2,7 +2,7 @@
 
 31 December 2026, Queensland. Head chef request: accept the 75 and 105 minute breaks the roster uses, after an independent council on which other lengths to add.
 
-**Status: step 1 (read, show and keep) built. Step 2 (fill them from the roster file) waits until the head chef's and sous chefs' devices have step 1.**
+**Status: step 1 (read, show and keep) built. live 31 December 2026, 22:37. Step 2 (fill them from the roster file; 75, 95 and 105 in the menu for one person's break) built, and released only once the head chef's and sous chefs' devices have step 1.**
 
 ## Why
 
@@ -25,6 +25,8 @@ Four independent reviewers, two model families, one evidence packet. Role-based 
 
 **Chosen for step 1:** read every five minutes from 30 to 240. Menus stay as they are and gain only the length that break already has. Adding 75, 95 and 105 to the person's menu is the head chef's choice, with step 2.
 
+**Step 2:** the roster file fills any length `tmLenOk()` takes. The length menu for one person's break has 75, 95 and 105 with the usual lengths. The Spread them menus stay as they were.
+
 ## Break-it findings
 
 | Scenario | Evidence | What is done |
@@ -39,7 +41,7 @@ After step 2, never go back to a copy from before step 1.
 
 ## The contract
 
-`tmLenOk()` in `js/prep.js` says what a saved break may last. Every reader uses it: `teamClean()`, `tmOffClean()`, `tmAwayData()`. `TM_LENS` is only what a chef picks from. The roster file (`tmRsAdd()`) keeps to `TM_LENS` until step 2.
+`tmLenOk()` in `js/prep.js` says what a saved break may last. Every reader uses it: `teamClean()`, `tmOffClean()`, `tmAwayData()`. So does the roster file (`tmRsAdd()`), since step 2. `TM_LENS` is what Spread them offers; `TM_PICK` is what one person's break offers.
 
 ## Quick check
 

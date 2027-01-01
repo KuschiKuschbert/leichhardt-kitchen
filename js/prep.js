@@ -20808,11 +20808,12 @@
      back. A shift of 9 hours or more counts as long: Spread them and + Break start on a 2 hour split 4.5 hours in. */
   var TM_LENS = [30, 45, 60, 90, 120, 150, 180, 210, 240], TM_SPLIT = 120, TM_LONG = 540, TM_RETRY = 5 * 60000, TM_FRESH = 60000, TM_MAXBR = 2, TM_DAYLONG = 12 * 3600000;
   /* What a saved break may last (31 Dec 2026, docs/break-lengths-options/brief.md): every 5 minutes from 30 to 240, so a
-     break kept as Humanforce has it (75, 95, 105) is read, shown and saved again, never dropped. TM_LENS stays the
-     short list a chef picks from. */
+     break kept as Humanforce has it is read from the roster file, shown and saved again, never dropped. A chef picks from
+     short lists: TM_LENS to spread breaks, TM_PICK (with the roster's own 75, 95 and 105) for one person's break. */
+  var TM_PICK = TM_LENS.concat([75, 95, 105]).sort(function (a, b) { return a - b; });
   function tmLenOk(len) { return typeof len === 'number' && len >= 30 && len <= 240 && len % 5 === 0; }
-  // the list to pick from, with the length a break already has, so the picker always shows the true one
-  function tmLensWith(len) { return TM_LENS.indexOf(len) >= 0 || !tmLenOk(len) ? TM_LENS : TM_LENS.concat([len]).sort(function (a, b) { return a - b; }); }
+  // the list for one person's break, with the length a break already has, so the picker always shows the true one
+  function tmLensWith(len) { return TM_PICK.indexOf(len) >= 0 || !tmLenOk(len) ? TM_PICK : TM_PICK.concat([len]).sort(function (a, b) { return a - b; }); }
   function tmIsSplit(len) { return len >= TM_SPLIT; }
   // two hours and over in hours and minutes, never a decimal: 2 h 15 min
   function tmHourMin(l, h, m) { return Math.floor(l / 60) + h + (l % 60 ? ' ' + l % 60 + m : ''); }
@@ -22641,7 +22642,7 @@
       if (!x.brk) return;
       // saved as every break is ({ id, sh, at, len }): a length the book keeps, starting before midnight, inside their
       // hours, on the service that holds its start (tmBrSh()). Anything else is named for the chef, never changed to fit.
-      var at = x.brk[0], len = x.brk[1] - at, fits = tmMin(at) === at && TM_LENS.indexOf(len) >= 0 && !tmBrOutside(x.id, at, len), sh = fits ? tmBrSh(x.id, at, len) : '';
+      var at = x.brk[0], len = x.brk[1] - at, fits = tmMin(at) === at && tmLenOk(len) && !tmBrOutside(x.id, at, len), sh = fits ? tmBrSh(x.id, at, len) : '';
       if (!sh) { (job.odd = job.odd || []).push({ id: x.id, day: d, from: x.brk[0], to: x.brk[1] }); return; }
       if (tmf.br.some(function (b) { return b.id === x.id; })) return;
       tmf.br.push({ id: x.id, sh: sh, at: at, len: len }); job.fbrs = (job.fbrs || 0) + 1;
