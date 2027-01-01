@@ -258,9 +258,12 @@ async function couldNotLoad(b) {
 
 async function noSignal(b) {
   await page(b, busy(), {}, async p => {
+    const tall = () => p.locator(ROW + ' > summary').evaluate(e => Math.round(e.getBoundingClientRect().height));
+    const was = await tall();
     await unfold(p);
     await p.context().setOffline(true);
     await says(p, /No signal · read 14:00/);
+    assert.equal(await tall(), was, 'with counts too, the closed row keeps its height');
     assert.match(await loud(p), /2 past date · 3 due today/, 'the last numbers stay, with their time');
     assert.match(await body(p), /This is from 14:00, before the signal went/);
     await clear(p);

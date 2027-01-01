@@ -74,7 +74,7 @@
 }
 /* Every section in one row on All, for the head chef and sous chefs: tubs by section, each a way into its own section */
 .px-every-list { margin: 0; }
-.px-every > summary { min-height: 47px; }
+.px-every > summary { min-height: 48px; }   /* a count on two lines: the row keeps one height */
 .px-every > summary > b { flex: none; max-width: 60%; }
 .px-every > summary > b > small { display: block; font: 400 .82rem/1.25 var(--body); color: var(--muted); }
 .px-every:not(.px-attention):not(.px-read-error) > summary > span { color: var(--ink); }
