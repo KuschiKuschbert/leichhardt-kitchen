@@ -117,7 +117,7 @@ Lines on Prep, Orders and Recipes: unchanged. Repairs drawn in: the day total on
 | A's page had no Back on a phone | Checked in the picture (the study left it out) | The book's own Back, in the build |
 | Before 10:00 the wrong day's hours pass the sums | Risk / Not evidenced | Day and sums must both agree; real 08:00 and 10:00 files before release |
 | The line arrives late and moves Got it under a thumb | Risk / Not evidenced | Draw the dated saved copy first, or hold the space; a slow-read test |
-| Function guests counted twice, or missed | Open | The head chef's answer goes on the page in words |
+| Function guests counted twice, or missed | Answered by the head chef, 2 Jan 2027: the covers include functions | The page says "Functions included" |
 
 ### Contract fit
 
@@ -127,4 +127,6 @@ Chef first: nothing to correct in the book, because the numbers are SevenRooms' 
 
 ## Chosen
 
-Waiting for the head chef.
+**The mix**, 2 January 2027 (head chef: "build the mix"), with one addition he asked for: the next 7 days shown briefly as well. It is a strip at the foot of the wide card, in place of the "Tomorrow and the week" link; on a phone the week stays on the page, one tap away, so Home stays short.
+
+Quick check of the strip (Implemented app, 1920 x 1080 and 1280 x 900): the card ends at 808 and Now and next still starts at 849, so no line moves. On a 390 px phone Got it still ends above the tab bar and Now and next starts at 1070, as in the preview. Built in `js/booked.js` ([booked covers](../booked-covers.md)). Lunch counts as over from 15:00. A missed send is not yet told to the owner; the screen says Old numbers.

@@ -2,9 +2,15 @@
 
 Dated entries come first. At the start of a month, move the month before last into `docs/session-map-<yyyy-mm>.md`, word for word, as `docs/head-chef-decisions.md` does. The two sections at the end, Which note to read before you change it and Every file, stay here.
 
+## Booked covers are read from the report emails every two hours, 2 January 2027
+
+`docs/booked-covers.md`: lunch and dinner covers for today and the next 7 days, and today's and tomorrow's by the hour, into `summary/bookings`. On Home (a line, or a card with a 7 day strip on a section screen) and on `#/covers`.
+
+Files: `js/booked.js` (shell), `css/app.css` (`.bk-*`, `.hm-side`), the slots in `js/app.js` and `homeSlot()` in `js/prep.js`, `tests/booked-covers.test.js`, `tests/proofs/booked-covers.proof.js`; `scripts/bookings-core.mjs` (reads the reports), `scripts/bookings-read.mjs` (the mailbox and the record), `scripts/bookings-check.mjs`, the Bookings job in `cutoff-push.yml`, `bookings` in `venues/leichhardt.json` and `scripts/venues.cjs`, rows in `tests/venues.test.js`.
+
 ## Booked covers on every phone: council study, 2 January 2027
 
-[Brief](bookings-home-options/brief.md), [proposal](bookings-home-options/proposal.md): today and the next 7 days' booked covers on Home, lunch and dinner, with today's and tomorrow's by the hour, read from SevenRooms' own report emails. Three designs and a mix; waiting for the head chef. Nothing in the book changes.
+[Brief](bookings-home-options/brief.md), [proposal](bookings-home-options/proposal.md): today and the next 7 days' booked covers on Home, lunch and dinner, with today's and tomorrow's by the hour, read from SevenRooms' own report emails. Three designs and a mix; the mix was chosen and built.
 
 Files: `docs/bookings-home-options/today.cjs` and `study.cjs` (draw the pictures on the click-test stand-in).
 

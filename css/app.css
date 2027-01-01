@@ -5100,7 +5100,7 @@ html.tm-open, html.tm-open body { overflow: hidden; }
    and On with you side by side, the slot full width under them, its facts side by side. From 1100 px: the slot in the
    left column under Your day, On with you beside both. */
 @media (min-width: 720px) and (max-width: 1099px) {
-  .is-home .hm-staff-first > #hm-with { grid-column: 2; grid-row: 1; }
+  .is-home .hm-staff-first #hm-with { grid-column: 2; grid-row: 1; }
   .is-home .hm-staff-first > #fn-hm { grid-column: 1 / -1; }
   .fn-hu-facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 1.5rem; border-bottom: 1px solid var(--line); }
   .fn-hu-facts > div { grid-template-columns: minmax(0, 1fr); gap: 0.05rem; padding: 0.35rem 0; border-bottom: 0; }
@@ -5110,7 +5110,7 @@ html.tm-open, html.tm-open body { overflow: hidden; }
 @media (min-width: 1100px) {
   .is-home .hm-staff-first:has(> #fn-hm:not([hidden])) { grid-template-rows: auto 1fr; }
   .is-home .hm-staff-first > #fn-hm { grid-column: 1; grid-row: 2; }
-  .is-home .hm-staff-first:has(> #fn-hm:not([hidden])) > #hm-with { grid-column: 2; grid-row: 1 / span 2; }
+  .is-home .hm-staff-first:has(> #fn-hm:not([hidden])) > .hm-side { grid-column: 2; grid-row: 1 / span 2; }
 }
 /* the one line that stays pinned once the band has scrolled off: the same dark */
 .fn-strip { background: var(--bar); border-bottom: 0; color: var(--bar-text); box-shadow: inset 0 -3px 0 var(--accent-ink); }
@@ -5889,7 +5889,7 @@ p.ev-yr { margin: 0.55rem 0 0.1rem; font: 700 0.75rem var(--display); letter-spa
 /* Staff-first Home (9 Nov 2026): section, break/return and scheduled coworkers before kitchen work.
    Reuses the pinned board and paper; no header, navigation or work-list density changes. */
 .hm-staff-first { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.1rem; align-items: start; }
-.hm-staff-first > .hm-board, .hm-staff-first > .hm-paper { grid-column: auto; grid-row: auto; margin: 0; }
+.hm-staff-first > .hm-board, .hm-staff-first .hm-side > .hm-paper { grid-column: auto; grid-row: auto; margin: 0; }
 .hm-day-row { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; gap: 0.75rem; align-items: center; min-height: 70px; padding: 0.55rem 0; }
 .hm-day-value { max-width: 9rem; font: 700 1.6rem/1.1 var(--display); color: var(--bar-text); text-align: right; overflow-wrap: anywhere; }
 .hm-day-break { min-height: 84px; }
@@ -5969,6 +5969,54 @@ p.ev-yr { margin: 0.55rem 0 0.1rem; font: 700 0.75rem var(--display); letter-spa
   .hm-staff-first { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 2rem; }
   .hm-day-row { min-height: 78px; }
   .hm-day-break { min-height: 92px; }
+}
+/* Booked covers (2 Jan 2027, js/booked.js): the line under the date below 1100 px, the card under On with you from
+   there, never both; and their page. Quiet paper, slate bars: bookings are not a warning. */
+.hm-side { display: contents; }
+#hm-covers, #hm-covers[hidden], #hm-covline[hidden] { display: none; }
+.bk-line { display: flex; align-items: center; gap: 0.6rem; min-height: 52px; margin: 0 0 1rem; padding: 0.35rem 0.9rem; border-radius: 12px; background: var(--surface-paper); color: var(--ink); text-decoration: none; box-shadow: var(--lift-raised); }
+.bk-line > span { flex: 1; min-width: 0; font-weight: 600; }
+.bk-line b { font: 700 1.3rem/1 var(--display); }
+.bk-line b.bk-miss { font: inherit; }
+.bk-line small { display: block; font-size: 0.8125rem; font-weight: 400; color: var(--muted); }
+.bk-line small.bk-was { display: inline; margin-left: 0.4rem; }
+.bk-line i { font-style: normal; font-size: 1.3rem; }
+.bk-line:focus-visible, .bk-strip:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+.bk .hm-pt { color: var(--ink); }
+.bk .hm-ph > span { font-size: 0.875rem; color: var(--muted); text-align: right; }
+.bk-old, .bk-line small.bk-old, .bk .hm-ph > .bk-old { font-weight: 700; color: var(--ink); }
+.bk-two { display: grid; gap: 0.9rem; }
+.bk-sh, .bk-big { display: flex; align-items: baseline; justify-content: space-between; gap: 0.5rem; }
+.bk-sh { padding: 0.3rem 0; border-bottom: 1px solid var(--line); }
+.bk-sh span, .bk-big span { font-weight: 600; }
+.bk-big { border-top: 1px solid var(--line); padding-top: 0.3rem; }
+.bk-big b { font: 700 2.4rem/1.1 var(--display); }
+.bk-hrs { list-style: none; margin: 0; padding: 0; }
+.bk-hr { display: grid; grid-template-columns: max-content minmax(0, 1fr) minmax(2.2rem, max-content); gap: 0.6rem; align-items: center; min-height: 30px; font-variant-numeric: tabular-nums; }
+.bk-hr > span:first-child { white-space: nowrap; }
+.bk-hr > b { text-align: right; font-size: 1.0625rem; }
+.bk-hr .nb-hbar { flex: none; width: 100%; min-width: 0; margin: 0; }
+.bk-hr .nb-hbar i { background: var(--muted); }
+.bk-q { margin: 0.5rem 0 0.2rem; font-size: 0.875rem; color: var(--muted); }
+.bk-w { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.bk-w th, .bk-w td { padding: 0.42rem 0; text-align: right; border-top: 1px solid var(--line); }
+.bk-w thead th { border-top: 0; font: 700 0.75rem var(--display); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.bk-w th:first-child { text-align: left; }
+.bk-w tbody th { font-weight: 600; }
+.bk-page { display: grid; gap: 1.1rem; max-width: 900px; }
+.bk-strip { display: flex; align-items: center; gap: 0.9rem; min-height: 52px; margin-top: 0.4rem; padding-top: 0.35rem; border-top: 1px solid var(--line); color: var(--ink); text-decoration: none; }
+.bk-sl { font-size: 0.875rem; font-weight: 700; line-height: 1.2; }
+.bk-sl i { margin-left: 0.25rem; font-style: normal; }
+.bk-days { flex: 1; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); font-variant-numeric: tabular-nums; }
+.bk-days > span { text-align: center; }
+.bk-days small { display: block; font-size: 0.8125rem; color: var(--muted); white-space: nowrap; }
+.bk-days b { font-size: 1.0625rem; }
+@media (min-width: 720px) { .bk-page .bk-two { grid-template-columns: 1fr 1fr; gap: 1.6rem; } }
+@media (min-width: 1100px) {
+  #hm-covline { display: none; }
+  .hm-side { display: grid; gap: 1.5rem; align-content: start; min-width: 0; }
+  #hm-covers:not([hidden]) { display: block; }
+  #hm-covers .bk-two { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.4rem; }
 }
 /* Desktop Home: align both tiers and let hidden work release its space. The staff-first order stays intact. */
 @media (min-width: 1100px) {

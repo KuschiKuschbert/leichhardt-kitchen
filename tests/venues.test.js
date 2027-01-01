@@ -58,6 +58,9 @@ function registry(extra) {
   ok(throws(() => V.validVenue(Object.assign(copy(home), { kbsnap: { mailbox: home.kbsnap.mailbox, label: 'KBSnap/demo' } })), /kbsnap.label/), 'a KBSnap label for another venue is refused');
   ok(throws(() => V.validVenue(Object.assign(copy(home), { kbsnap: { mailbox: 'someone@example.com', label: 'KBSnap/leichhardt' } })), /kbsnap.mailbox/), 'a KBSnap mailbox that is not a Gmail address is refused');
   ok(throws(() => V.validVenue(Object.assign(copy(home), { kbsnap: { mailbox: home.kbsnap.mailbox, label: 'KBSnap/leichhardt', password: 'x' } })), /kbsnap is/), 'a KBSnap entry with other fields (a password) is refused');
+  ok(home.bookings && home.bookings.label === 'Bookings/leichhardt' && V.matrix([home, demo]).map(v => v.bookings).join(',') === 'true,false', 'only a venue with a bookings mailbox reads its booked covers');
+  ok(throws(() => V.validVenue(Object.assign(copy(home), { bookings: { mailbox: home.bookings.mailbox, label: 'Bookings/demo' } })), /bookings.label/), 'a bookings label for another venue is refused');
+  ok(throws(() => V.validVenue(Object.assign(copy(home), { bookings: { mailbox: home.bookings.mailbox, label: 'Bookings/leichhardt', password: 'x' } })), /bookings is/), 'a bookings entry with other fields (a password) is refused');
   const other = Object.assign(copy(home), { firebase: Object.assign(copy(home.firebase), { projectId: 'another-project', authDomain: 'another-project.firebaseapp.com', storageBucket: 'another-project.firebasestorage.app' }) });
   const fake = fs.mkdtempSync(path.join(tmp, 'pages-'));
   fs.mkdirSync(path.join(fake, 'js'));
@@ -135,7 +138,7 @@ function registry(extra) {
     ok(bad.length === 0, 'every check of the kitchen PIN in the workflows and scripts takes exactly 4 digits and says so' + (bad.length ? ': ' + bad.join(', ') : ''));
     const must = ['.github/workflows/venue-setup.yml', '.github/workflows/publish-rules.yml', 'scripts/publish-rules.sh', 'scripts/nightly-backup.mjs',
       'scripts/access-bootstrap.mjs', 'scripts/import-prep-standards.mjs', 'scripts/cutoff-push.mjs', 'scripts/nightly-learn.mjs', 'scripts/nightly-analysis.mjs',
-      'scripts/nightly-events.mjs', 'scripts/nightly-kbsnap.mjs', 'scripts/match-live-prep.mjs', 'scripts/function-order-receipts.mjs', 'scripts/season-recap.mjs',
+      'scripts/nightly-events.mjs', 'scripts/nightly-kbsnap.mjs', 'scripts/bookings-read.mjs', 'scripts/match-live-prep.mjs', 'scripts/function-order-receipts.mjs', 'scripts/season-recap.mjs',
       'scripts/transfer-index.mjs', 'scripts/waste-range-check.mjs', 'tests/rules/probe.mjs'].map(f => f.replace(/\//g, path.sep));
     const missing = must.filter(f => !checked[f]);
     ok(missing.length === 0, 'each job that reads the kitchen PIN still checks it is 4 digits' + (missing.length ? ': missing in ' + missing.join(', ') : ''));
