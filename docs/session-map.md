@@ -2,6 +2,12 @@
 
 Dated entries come first. At the start of a month, move the month before last into `docs/session-map-<yyyy-mm>.md`, word for word, as `docs/head-chef-decisions.md` does. The two sections at the end, Which note to read before you change it and Every file, stay here.
 
+## Booked covers on every phone: council study, 2 January 2027
+
+[Brief](bookings-home-options/brief.md), [proposal](bookings-home-options/proposal.md): today and the next 7 days' booked covers on Home, lunch and dinner, with today's and tomorrow's by the hour, read from SevenRooms' own report emails. Three designs and a mix; waiting for the head chef. Nothing in the book changes.
+
+Files: `docs/bookings-home-options/today.cjs` and `study.cjs` (draw the pictures on the click-test stand-in).
+
 ## Bookings on your computer in Settings, 1 January 2027
 
 `docs/bookings-addon.md`: a browser extension that floats SevenRooms' covers for today and the next 7 days, downloaded from Settings by everyone. `js/app.js` (`bookingsHTML()`, `ADDON_V`), `css/app.css` (`.st-steps`). No reads, rules or stored data change.
