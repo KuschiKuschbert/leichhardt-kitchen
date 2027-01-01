@@ -32,8 +32,8 @@
 .px-chart dd { margin: 0; overflow-wrap: anywhere; }
 .px-actions, .px-shift { display: flex; align-items: center; flex-wrap: wrap; gap: .25rem; }
 .px-btn.nb-btn { margin: 0; min-height: 44px; min-width: 44px; padding: .2rem .45rem; font-size: .85rem; }
-/* Used up takes this spot next: a narrower button here puts it under the thumb, where the double tap guard drops the tap. */
-.px-actions .px-btn[data-p="px-label"] { min-width: 7.7em; }
+/* Used up, Thrown out or Still here takes this spot next: a narrower button puts it under the thumb, where the double tap guard drops the tap. */
+.px-actions .px-btn[data-p="px-label"] { min-width: 8.3em; }
 .px-actions .px-btn[data-p="px-quality"] { min-width: 9em; }
 .px-btn.nb-addbtn { color: #fff; border-color: var(--accent-ink); background-color: var(--accent-ink); }
 .px-btn.nb-addbtn::before { content: '+'; font-weight: 750; margin-inline-end: .2rem; }
@@ -73,7 +73,7 @@
   .px-detail { padding-inline: .25rem; }
   .px-actions { gap: .18rem; }
   .px-btn.nb-btn { padding-inline: .35rem; }
-  .px-actions .px-btn[data-p="px-label"] { min-width: 7.45em; }
+  .px-actions .px-btn[data-p="px-label"] { min-width: 8.1em; }
   .px-actions .px-btn[data-p="px-quality"] { min-width: 8.75em; }
   .px-sheet { max-height: 94dvh; margin-block: auto 0; }
 }
