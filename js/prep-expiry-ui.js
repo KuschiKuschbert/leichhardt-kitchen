@@ -500,7 +500,8 @@
     lastTap={t:t,x:e.clientX,y:e.clientY};return !!blocked;
   }
   /* Saving closes the gap the tapped button left, and opening a tub moves the ones under it. For a moment the whole place
-     of that button takes no second tap. rows: only a tub's own buttons are held back, so a row still opens and closes. */
+     of that button takes no second tap. rows: after opening a tub only the quick button
+     is held back, as one stray tap there would save. Everything else answers as before (guardTap covers the same spot). */
   var TAP_MS=480, SAVE_MS=3000, hold=null;
   function holdPlace(el,e,rows) {
     if(!e || !e.detail)return null;
@@ -515,7 +516,7 @@
   }
   document.addEventListener('click',function(e){
     if(!hold || !current() || !e.detail || performance.now()>=hold.until || e.clientX<hold.left || e.clientX>hold.right || e.clientY<hold.top || e.clientY>hold.bottom)return;
-    if(hold.rows && !(e.target.closest && e.target.closest('.px-usual,.px-actions')))return;
+    if(hold.rows && !(e.target.closest && e.target.closest('[data-p="px-usual"]')))return;
     e.preventDefault();e.stopImmediatePropagation();
   },true);
   document.addEventListener('click',function(e){

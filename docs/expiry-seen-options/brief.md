@@ -65,11 +65,11 @@ The choices above are the careful ones. The head chef can overrule any of them.
 
 **2 January 2027.** The head chef: "Yes, assume a usual storage spot and let us confirm it", then "Yes, add an Undo". Verdict: Build smaller. This is the right-hand picture of [the label drawing](shots/2-labels-phone.png), without the fold of labels and without taught names.
 
-**The button.** Open a tub that has no details yet and one button says everything it will save: **Fridge, made today. Last day Mon 4 Jan**. Beside it, **Something different** opens the label sheet as before. On these tubs the two stand in place of Fill in label. Finishing a normal label from the open tub is 1 tap. It was 4 or more.
+**The button.** Open a tub that has no details yet and one button says everything it will save: **Fridge, made today. Last day Mon, 4 Jan**. Beside it, **Something different** opens the label sheet as before. On these tubs the two stand in place of Fill in label. Finishing a normal label from the open tub is 1 tap. It was 4 or more.
 
 - **Which foods.** Food made here with a fixed fridge time on the chart: soups, house sauces and stock gravy, cooked rice and pasta, cooked and leftover dishes, cooked seafood, cooked eggs, prepared salads, cut fruit and vegetables, house desserts. The list, `usualSpots`, sits beside the chart in `js/food-expiry.js`. Never raw meat or fish, dairy, deli, frozen or packet food. Loose lettuce, rocket and spinach, iceberg and cos, and fresh egg out of the shell are left out until the head chef says so.
 - **One known food.** The food saved on the tub, or the one the chart or the hourly check matches to the line. None or several: Fill in label, as before. When only the name gives the food, the button says the food too and saves it.
-- **The made day is the day of the tick.** A tub ticked yesterday says "made Fri 1 Jan", also on a page left open past midnight.
+- **The made day is the day of the tick.** A tub ticked yesterday says "made Fri, 1 Jan", also on a page left open past midnight.
 - **Nothing is written over.** A tub with a storage, a made day, a packet date or a look-again day, or a label typed and not saved yet, has no quick button.
 - **A second tap does nothing.** For half a second after the tap, and again when the save lands, that spot on the screen takes no tap, so a double tap cannot reach Used up, Thrown out or another tub.
 - **No new reads.** It saves the way the sheet does.

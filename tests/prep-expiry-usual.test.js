@@ -106,7 +106,8 @@ async function savesWhatItSays(b) {
     await pause(p, 600); // the saved tub folds into To check later, under the spot that takes no second tap
     await show(p, before);
     assert.match(await p.locator(on('batch', before)).innerText(), new RegExp('Later\\s+Last day ' + await words(p, day(1))), 'the tub has the day the button named');
-    assert.deepEqual(await p.evaluate(() => __fake.bill.filter(x => /expiryBatches/.test(x.path) && x.kind !== 'listen').map(x => x.kind)), [], 'nothing more is read');
+    // the section's own live list hears the saved tub, as after any label save
+    assert.deepEqual(await p.evaluate(() => __fake.bill.filter(x => /expiryBatches/.test(x.path) && !/^listen/.test(x.kind)).map(x => x.kind)), [], 'nothing more is read');
     assert.equal(await p.locator(act('label')).innerText(), 'Add date from packet', 'a packet date can still be added');
     // today's sheet is beside it, unchanged
     await show(p, today);
