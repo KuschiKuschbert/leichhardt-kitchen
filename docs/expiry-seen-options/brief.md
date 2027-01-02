@@ -71,7 +71,7 @@ The choices above are the careful ones. The head chef can overrule any of them.
 - **One known food.** The food saved on the tub, or the one the chart or the hourly check matches to the line. None or several: Fill in label, as before. When only the name gives the food, the button says the food too and saves it.
 - **The made day is the day of the tick.** A tub ticked yesterday says "made Fri, 1 Jan", also on a page left open past midnight.
 - **Nothing is written over.** A tub with a storage, a made day, a packet date or a look-again day, or a label typed and not saved yet, has no quick button.
-- **A second tap does nothing.** For half a second after the tap, and again when the save lands, that spot on the screen takes no tap, so a double tap cannot reach Used up, Thrown out or another tub.
+- **A second tap does nothing.** For half a second after the tap, and again when the save lands, that spot on the screen takes no tap, so a double tap cannot reach Used up, Thrown out or another tub. Opening a tub holds back its buttons around the finger for the same half second, because Used up comes up where the tapped row was.
 - **No new reads.** It saves the way the sheet does.
 
 **Undo.** The message after a label is saved has an Undo button, for the quick tap and for the whole sheet: both are the same save. It puts the tub back exactly as it was.

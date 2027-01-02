@@ -499,14 +499,14 @@
     var t=performance.now(), blocked=lastTap && t-lastTap.t<480 && Math.abs(lastTap.x-e.clientX)<12 && Math.abs(lastTap.y-e.clientY)<12;
     lastTap={t:t,x:e.clientX,y:e.clientY};return !!blocked;
   }
-  /* Saving closes the gap the tapped button left, and opening a tub moves the ones under it. For a moment the whole place
-     of that button takes no second tap. rows: after opening a tub only the quick button
-     is held back, as one stray tap there would save. Everything else answers as before (guardTap covers the same spot). */
-  var TAP_MS=480, SAVE_MS=3000, hold=null;
+  /* Saving closes the gap the tapped button left, so for a moment the whole place of that button takes no second tap.
+     rows: opening a tub closes the one above, which puts Used up where the tapped row was. There the quick button is held
+     back in the row's whole place, and the tub's other buttons around the finger: a tap meant for Used up still answers. */
+  var TAP_MS=480, SAVE_MS=3000, EDGE_PX=12, FINGER_PX=40, hold=null;
   function holdPlace(el,e,rows) {
     if(!e || !e.detail)return null;
     var r=el.getBoundingClientRect(), t=performance.now();
-    hold={left:r.left-12,right:r.right+12,top:r.top-12,bottom:r.bottom+12,at:t,until:t+TAP_MS,rows:!!rows};
+    hold={left:r.left-EDGE_PX,right:r.right+EDGE_PX,top:r.top-EDGE_PX,bottom:r.bottom+EDGE_PX,x:e.clientX,y:e.clientY,at:t,until:t+TAP_MS,rows:!!rows};
     return hold;
   }
   // The save has landed and the page has moved again. Not after a long wait for signal: that finger left long ago.
@@ -516,7 +516,10 @@
   }
   document.addEventListener('click',function(e){
     if(!hold || !current() || !e.detail || performance.now()>=hold.until || e.clientX<hold.left || e.clientX>hold.right || e.clientY<hold.top || e.clientY>hold.bottom)return;
-    if(hold.rows && !(e.target.closest && e.target.closest('[data-p="px-usual"]')))return;
+    if(hold.rows){
+      var near=Math.abs(hold.x-e.clientX)<FINGER_PX && Math.abs(hold.y-e.clientY)<FINGER_PX;
+      if(!e.target.closest || !e.target.closest(near?'.px-usual,.px-actions':'[data-p="px-usual"]'))return;
+    }
     e.preventDefault();e.stopImmediatePropagation();
   },true);
   document.addEventListener('click',function(e){

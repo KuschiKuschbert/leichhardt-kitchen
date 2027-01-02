@@ -176,17 +176,21 @@ async function doubleTap(b) {
     await p.touchscreen.tap(...second);
     await L.waitFor(p, () => !!document.querySelector('dialog') || /used up|added to Prep/.test((document.querySelector('.px-receipt') || {}).innerText || ''));
   });
-  // opening a tub below an open one moves it up: the second tap must not save its details
-  await page(b, [soup('a', 2), soup('b', 2)], { touch: true }, async p => {
+  // opening a tub closes the one above it, so its own Used up comes up under the finger: the second tap must do nothing
+  for (const drift of [0, 25]) await page(b, [soup('a', 2), soup('b', 2)], { touch: true }, async p => {
     const ids = await p.locator(act('batch')).evaluateAll(e => e.map(x => x.dataset.id)), [upper, lower] = ids.map(id => ({ id }));
     await show(p, upper);
     const row = p.locator(on('batch', lower));
     await row.scrollIntoViewIfNeeded();
-    const box = await row.boundingBox(), spot = [box.x + 40, box.y + box.height / 2];
-    await p.touchscreen.tap(...spot); await p.touchscreen.tap(...spot);
+    await pause(p, 600);
+    const box = await row.boundingBox(), first = [box.x + 30, box.y + box.height / 2], second = [first[0] + drift, first[1]];
+    await p.touchscreen.tap(...first); await p.touchscreen.tap(...second);
     await pause(p, 700);
-    assert.match(await under(p, spot), /^px-(usual|used|label|discard|prep-more|details)$/, 'the opened tub\'s own part is under the finger');
-    assert.deepEqual(await p.evaluate(s => Object.entries(__fake.dump()).filter(([k, v]) => k.startsWith(s) && v.v !== 1).length, STOCK), 0, 'opening a tub with a double tap saves nothing');
+    assert.equal(await under(p, second), 'px-used', 'Used up is now under the finger');
+    assert.deepEqual(await p.evaluate(s => Object.entries(__fake.dump()).filter(([k, v]) => k.startsWith(s) && v.v !== 1).length, STOCK), 0, drift + ' px apart: opening a tub with a double tap saves nothing');
+    // a tap the cook means works straight after
+    await p.touchscreen.tap(...second);
+    await receipt(p, /used up\.$/);
   });
 }
 
