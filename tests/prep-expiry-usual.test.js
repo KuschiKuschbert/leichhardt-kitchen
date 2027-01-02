@@ -46,7 +46,7 @@ async function page(b, tubs, o, run) {
 // Every food on the chart: the button is there for food made here with a fixed fridge time, and for nothing else
 const USUAL = { 'Cooked fish (seafood row)': 3, 'Cooked shellfish': 4, 'Leftover cooked meat or vegetable dishes': 3, 'Stock-based gravy and steak sauces': 3, 'Leftover cooked poultry and fish': 3,
   Soups: 3, 'Vegetable-based pasta sauces': 5, 'Cream-based sauces': 3, 'Cooked rice and pasta': 3, 'Prepared coleslaw, potato or pasta salad': 4, 'Prepared side or garden salads': 3,
-  'Hard-cooked eggs': 2, 'Soft or semi-cooked eggs': 1, 'House-made desserts': 4, 'Cut or processed fruit and vegetables': 5 };
+  'Hard-cooked eggs': 2, 'Soft or semi-cooked eggs': 1, 'House-made desserts': 4, 'Cut or processed fruit and vegetables': 5, 'Fresh eggs out of shell': 1, 'Mesclun, rocket or spinach': 4, 'Iceberg or cos lettuce': 7 };
 async function whichFoods(b) {
   const tubs = categories.map((c, i) => bare('food' + String(i).padStart(2, '0'), 'Made-up food ' + i, c));
   await page(b, tubs, {}, async p => {

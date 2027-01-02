@@ -30,11 +30,9 @@ expiry.categories.forEach((category, index) => {
 });
 for (const category of [null, [], 'not a food', 'toString', '__proto__']) assert.equal(expiry.rule(category, 'fridge').kind, 'review');
 for (const storage of ['refrigerated then frozen', 'FRIDGE', 'ambient', null, '__proto__']) assert.equal(expiry.rule('Soups', storage).kind, 'review');
-// The usual spot for the one tap (2 Jan 2027): only food made here with a fixed fridge time. Never raw, dairy, deli, frozen or packet food.
+// The usual spot for the one tap (2 Jan 2027): food with a fixed fridge time the head chef named. Never raw meat or fish, dairy, deli, frozen or packet food.
 const usual = expiry.categories.filter(category => expiry.usualSpot(category));
-assert.deepEqual(usual, ['Cooked fish (seafood row)', 'Cooked shellfish', 'Leftover cooked meat or vegetable dishes', 'Stock-based gravy and steak sauces',
-  'Leftover cooked poultry and fish', 'Soups', 'Vegetable-based pasta sauces', 'Cream-based sauces', 'Cooked rice and pasta', 'Prepared coleslaw, potato or pasta salad',
-  'Prepared side or garden salads', 'Hard-cooked eggs', 'Soft or semi-cooked eggs', 'House-made desserts', 'Cut or processed fruit and vegetables']);
+assert.deepEqual(usual, ['Cooked fish (seafood row)', 'Cooked shellfish', 'Leftover cooked meat or vegetable dishes', 'Stock-based gravy and steak sauces', 'Leftover cooked poultry and fish', 'Soups', 'Vegetable-based pasta sauces', 'Cream-based sauces', 'Cooked rice and pasta', 'Prepared coleslaw, potato or pasta salad', 'Prepared side or garden salads', 'Fresh eggs out of shell', 'Hard-cooked eggs', 'Soft or semi-cooked eggs', 'House-made desserts', 'Cut or processed fruit and vegetables', 'Mesclun, rocket or spinach', 'Iceberg or cos lettuce']);
 for (const category of usual) assert.ok(expiry.usualSpot(category) === 'fridge' && expiry.rule(category, 'fridge').days > 0, category);
 for (const category of ['', null, 'not a food', 'toString', '__proto__']) assert.equal(expiry.usualSpot(category), '');
 const monday = '2026-11-30', tue = '2026-12-01', wed = '2026-12-02', thu = '2026-12-03';
