@@ -1284,6 +1284,7 @@ let transactionChain = Promise.resolve();
 export function runTransaction(db, fn, { maxAttempts = 5 } = {}) {
   // Transactions on the same test backend are serialised, and a concurrent external write retries the callback.
   // Staged writes are applied together only after all reads and failure checks have succeeded.
+  (window.__fake.attempts = window.__fake.attempts || []).push(maxAttempts); // how often each transaction may be sent
   async function run() {
     for (let attempt = 0; attempt < maxAttempts; attempt++) {
       const reads = new Map(), ops = [];

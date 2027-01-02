@@ -22,13 +22,15 @@ Files: `scripts/bookings-addon/` (the source), `scripts/bookings-addon-zip.mjs` 
 
 ## The expiry check in every section, 1 January 2027
 
-[Study and drawings](expiry-seen-options/brief.md). Step 1 is chosen and built: one Expiry check row on Prep, All, for the head chef and sous chefs (Chosen and built: step 1). Steps 2 and 3, quicker labels and the kitchen's own names, are drawings only and wait for the head chef's answers. No rules, index or stored data change.
+[Study and drawings](expiry-seen-options/brief.md). Step 1 is chosen and built: one Expiry check row on Prep, All, for the head chef and sous chefs (Chosen and built: step 1). The quick tap and Undo of step 2 are built too (next paragraph). The kitchen's own names are drawings only. Step 1 changes no rules, index or stored data.
 
 `js/prep-expiry-store.js` (`every()`, `device()`), `js/prep-expiry-ui.js` (`arrive()`, `look()`, `every()`, `openTub()`, `backToAll()`), `js/prep.js` (`pxEvery()`, `LK_PREP_EXPIRY_IO.openQuery()`, `listHTML()`, `sideHTML()`), `css/prep-expiry.css` (`.px-every`).
 
 Files: `tests/prep-expiry-every.test.js` and its made-up kitchen `tests/expiry-kitchen.js`, the reads in `tests/read-budget.test.js`, the list for each role in `tests/rules/client-shapes.test.mjs` and `tests/rules/expiry-check.test.mjs`, `tests/proofs/expiry-every-section.proof.js`.
 
 **Plain words (head chef, 1 January 2027).** Every word in the expiry check is everyday kitchen English: `js/prep-expiry-ui.js`, the messages in `js/prep-expiry-store.js`, the state names and reasons in `js/food-expiry.js`, and the tub messages in `js/prep.js`. Use tub, label, too old, Ask the chef, Thrown out. No rules, data or layout change. `tests/proofs/expiry-plain-words.proof.js`.
+
+**A tub's details in one tap, and Undo (head chef, 2 January 2027).** [What is built](expiry-seen-options/brief.md#chosen-and-built-the-quick-tap-and-undo). `js/food-expiry.js` (`usualSpots`, `usualSpot()`), `js/prep-expiry-ui.js` (`usual()`, `saveUsual()`, `undoLabel()`, `holdPlace()`), `js/prep-expiry-store.js` (`labelBefore`, `LABEL_UNDO_MS`, `undoLabel()`), `js/prep.js` (`serverStamp()`), `css/prep-expiry.css` (`.px-usual`), `firestore.rules` (`labelKept()`, `undoLabel()` in `expiryBatches`). The rules are looser: publish them before the app. Files: `tests/prep-expiry-usual.test.js`, `tests/proofs/expiry-quick-details.proof.js`, and the allowed and refused saves in `tests/rules/expiry-check.test.mjs`, `client-shapes.test.mjs` and `prep-tick-budget.test.mjs`, and `tests/rules/undo-once.test.mjs` (the real SDK sends Undo once).
 
 ## Privacy page of the Humanforce extension, 1 January 2027
 

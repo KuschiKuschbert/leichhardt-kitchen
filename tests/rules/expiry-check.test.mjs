@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { initializeTestEnvironment, assertFails, assertSucceeds } from '@firebase/rules-unit-testing';
-import { collection, deleteDoc, doc, documentId, getDocFromServer, getDocsFromServer, limit, orderBy, query, setDoc, setLogLevel, startAfter, updateDoc, where, writeBatch } from 'firebase/firestore';
+import { collection, deleteDoc, doc, documentId, getDocFromServer, getDocsFromServer, limit, orderBy, query, serverTimestamp, setDoc, setLogLevel, startAfter, Timestamp, updateDoc, where, writeBatch } from 'firebase/firestore';
 import { anonContext, dailySession, seedOwnerDevice } from './device-auth-fixtures.mjs';
 
 setLogLevel('silent');
@@ -131,6 +131,56 @@ try {
   assert.equal((await get(db,waste(d))).exists(),false);
   await check('authorised untick preserves terminal batch history',updateDoc(ref(db,source(d)),{expiryId:'',done:false,doneAt:0,doneBy:'',doneById:'',preparedBy:'',preparedById:'',preparedAt:0,by:'both'}));
   assert.equal((await get(db,batch(d))).data().outcome,'used');
+
+  // One tap for the usual details, the whole sheet, and Undo of the last label save (2 Jan 2027)
+  const empty = (suffix,by='both',x={}) => fixture(suffix,by,{storage:'unknown',made:'',...x});
+  const fill = {storage:'fridge',made:today}, replaced = {v:1,storage:'unknown',made:''}, back = {storage:'unknown',made:'',labelBefore:{}};
+  // what a save keeps carries the server's time: sent as a server timestamp, seeded as one that long ago
+  const sent = (was=replaced) => ({...was,at:serverTimestamp()}), keptAt = (ago=0) => ({...replaced,at:Timestamp.fromMillis(time()-ago)});
+  for (const [i,[role,rdb,by,,ticking]] of roles.entries()) {
+    const quick=empty('quick-'+i), done={...empty('undo-'+i,by),...fill,labelBefore:keptAt(),lastOp:'label',v:2};
+    await seed({[batch(quick)]:quick,[batch(done)]:done});
+    await check(role+' saves the usual details in one tap',change(rdb,quick,by,'label',{...fill,labelBefore:sent()}),ticking);
+    await check(role+' takes back the label they just saved',change(rdb,done,by,'undoLabel',back),ticking);
+  }
+  const labelled = async (suffix,x={},ago=0) => { const t={...empty(suffix),...fill,labelBefore:keptAt(ago),lastOp:'label',v:2,at:time(),...x}; await seed({[batch(t)]:t}); return t; };
+  const named = empty('named','both',{category:''});
+  await seed({[batch(named)]:named});
+  const typed={category:'Soups',storage:'vac',made:yesterday,useBy:tomorrow,bestBefore:tomorrow,checkOn:tomorrow};
+  await check('the whole sheet keeps what it replaced',change(db,named,'both','label',{...typed,labelBefore:sent({v:1,category:'',storage:'unknown',made:'',useBy:'',bestBefore:'',checkOn:''})}));
+  await check('a second device with the older copy is refused',change(other,named,'lead','label',{...fill,category:'Soups',labelBefore:sent({...replaced,category:''})}),false);
+  await check('Undo of the whole sheet',change(db,{...named,v:2},'both','undoLabel',{category:'',storage:'unknown',made:'',useBy:'',bestBefore:'',checkOn:'',labelBefore:{}}));
+  const restored=(await get(db,batch(named))).data();
+  for (const k of ['category','storage','made','useBy','bestBefore','checkOn','open','outcome']) assert.equal(restored[k],named[k],k+' is back exactly as it was');
+  await check('an Undo cannot be undone or repeated',change(db,{...named,v:3},'both','undoLabel',back),false);
+  await check('the label can be filled in again after an Undo',change(db,{...named,v:3},'both','label',{...fill,category:'Soups',labelBefore:sent({v:3,category:'',storage:'unknown',made:''})}));
+  for (const [label,was,asIs] of [['a made-up old date',{v:1,storage:'unknown',made:yesterday}],['a made-up old storage',{v:1,storage:'freezer',made:''}],['a wrong version',{...replaced,v:7}],
+    ['a part left out',{v:1,storage:'unknown'}],['no version',{storage:'unknown',made:''}],['another field',{...replaced,name:'Pumpkin soup'}],['not a map','none'],['an empty map',{}],
+    ['no server time',replaced,true],['a time the phone chose',{...replaced,at:Timestamp.fromMillis(time())},true],['a number for the time',{...replaced,at:time()},true]]) {
+    const t=empty('forged-'+label.replaceAll(' ','-')); await seed({[batch(t)]:t});
+    await check('a save cannot keep '+label,change(db,t,'both','label',{...fill,labelBefore:asIs || typeof was !== 'object' || !Object.keys(was).length ? was : sent(was)}),false);
+  }
+  let t=empty('older'); await seed({[batch(t)]:t});
+  await check('a phone on the older copy still saves a label',change(db,t,'both','label',fill));
+  await check('a label saved by the older copy has no Undo',change(db,{...t,v:2},'both','undoLabel',back),false);
+  t=await labelled('older-after');
+  await check('the older copy adds a packet date after a newer save',change(db,t,'both','label',{useBy:tomorrow}));
+  await check('Undo then finds that the label it kept is not the last',change(db,{...t,v:3},'both','undoLabel',back),false);
+  t=await labelled('person');
+  await check('another person cannot undo it',change(other,t,'lead','undoLabel',back),false);
+  await check('another person cannot undo it in the first one’s name',change(other,t,'both','undoLabel',back),false);
+  for (const [label,x] of [['another old date',{...back,made:yesterday}],['a different storage',{...back,storage:'vac'}],['only part put back',{storage:'unknown',labelBefore:{}}],
+    ['the kept values left behind',{storage:'unknown',made:''}],['a use-by added',{...back,useBy:tomorrow}],['the food changed',{...back,category:'Oysters'}],['the tub closed',{...back,open:false,outcome:'used'}],
+    ['the name changed',{...back,name:'Other'}],['an old time stamp',{...back,at:time()-600000}],['a stale version',{...back,v:2}]]) await check('Undo cannot be sent with '+label,change(db,t,'both','undoLabel',x),false);
+  await check('the same Undo as it was kept',change(db,t,'both','undoLabel',back));
+  await check('just under two minutes is in time',change(db,await labelled('in-time',{at:time()-110000},110000),'both','undoLabel',back));
+  await check('over two minutes is late',change(db,await labelled('late',{at:time()-121000},121000),'both','undoLabel',back),false);
+  await check('a phone whose clock ran fast gets no extra time',change(db,await labelled('fast-phone',{at:time()-70000},121000),'both','undoLabel',back),false);
+  await check('a save that reached the server late can still be undone',change(db,await labelled('queued',{at:time()-600000},5000),'both','undoLabel',back));
+  await check('a label kept without a server time has no Undo',change(db,await labelled('no-time',{labelBefore:replaced}),'both','undoLabel',back),false);
+  for (const [op,x] of [['used',{open:false,outcome:'used'}],['discard',{open:false,outcome:'discarded'}],['more',{}],['still',{}],['quality',{}],['undoMore',{}],['tick',{}]])
+    await check('no Undo once the last thing done was '+op,change(db,await labelled('after-'+op,{lastOp:op,...x}),'both','undoLabel',back),false);
+  await check('a saved label is otherwise still locked',change(db,await labelled('locked'),'both','label',back),false);
 
   const cancelled = fixture('cancelled');
   await seed({[source(cancelled)]:line(cancelled)});

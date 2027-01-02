@@ -23792,6 +23792,8 @@
     itemRef: itemRef, wasteRef: wRef, write: W, time: now, dayAt: function (at) { return T.day(at); }, tomorrow: function (day) { return shift(day, 1); },
     // One targeted server read only after an ambiguous acknowledgement, or when a tracked source tick is undone.
     get: function (ref) { return fb.fs.getDocFromServer(ref); },
+    // the server's own clock, for the two minutes a saved label can be undone
+    serverStamp: function () { return fb.fs.serverTimestamp(); },
     hash: sha, section: secNow, practice: practiceOn,
     item: function (name, station) {
       var p = me(), recipe = matchRecipe(name);

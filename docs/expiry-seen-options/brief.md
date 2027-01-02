@@ -1,6 +1,6 @@
 # The expiry check: every section in one place, and the kitchen's own names
 
-**1 January 2027. Step 1, every section in one place, is chosen and built. Steps 2 and 3, quicker labels and the kitchen's own names, are drawings only.** The head chef asked: "draw up how those two expiry check options would look".
+**2 January 2027. Step 1, every section in one place, is chosen and built. So are two parts of step 2: the quick tap and Undo. Step 3, the kitchen's own names, and the rest of the step 2 drawing are drawings only.** The head chef asked: "draw up how those two expiry check options would look".
 
 These are two features that depend on each other. They are not rival designs, so nothing here ranks one against the other. All names, tubs and dates in the pictures are made up.
 
@@ -32,7 +32,7 @@ The scores are for the first drawings. Most of the faults the seven found in the
 
 ## Chosen and built: step 1
 
-**1 January 2027.** Shown the drawings, the head chef said yes to **every section in one place**. Steps 2 and 3 wait for the head chef's answers on food safety (Questions for the head chef, below). Nothing of them is built: no Set their food link, no quicker label, no Undo for a label.
+**1 January 2027.** Shown the drawings, the head chef said yes to **every section in one place**. The quick tap and Undo came a day later (below). Set their food is not built.
 
 The words below are the plain ones of 1 January 2027 ([decision](../head-chef-decisions.md)); the drawings and study keep the first words.
 
@@ -60,6 +60,28 @@ What the head chef and sous chefs get on today's whole prep list (All): one **Ex
 The choices above are the careful ones. The head chef can overrule any of them.
 
 **Break-it findings that belong to step 1:** a tub to ask the chef about counts first. A tub that is already closed says it is not on that section's list any more. A section that is switched off or renamed still opens its tub. A double tap on a tub cannot reach Used up. Independent reviews found that a row which merged saves and section lists into its own copy could hide a due tub after a refused Undo or Still here, or undo a newer tick with a late page. The copy was removed, and each case has a check in `tests/prep-expiry-every.test.js`. Two real phones were not tried.
+
+## Chosen and built: the quick tap and Undo
+
+**2 January 2027.** The head chef: "Yes, assume a usual storage spot and let us confirm it", then "Yes, add an Undo". Verdict: Build smaller. This is the right-hand picture of [the label drawing](shots/2-labels-phone.png), without the fold of labels and without taught names.
+
+**The button.** Open a tub that has no details yet and one button names the food and says everything it will save: **Soups. Fridge, made today. Last day Mon, 4 Jan**. Beside it, **Something different** opens the label sheet as before. On these tubs the two stand in place of Fill in label. Finishing a normal label from the open tub is 1 tap. It was 4 or more.
+
+- **Which foods.** Food made here with a fixed fridge time on the chart: soups, house sauces and stock gravy, cooked rice and pasta, cooked and leftover dishes, cooked seafood, cooked eggs, prepared salads, cut fruit and vegetables, house desserts, and (head chef, "yeah one tap") fresh eggs out of the shell, mesclun, rocket or spinach, and iceberg or cos lettuce. The list, `usualSpots`, sits beside the chart in `js/food-expiry.js`. Never raw meat or fish, dairy, deli, frozen or packet food. Eggs in the shell, whole fruit and vegetables and frozen vegetables are left out.
+- **Only the food saved on the tub.** A tub saved with no food keeps Fill in label, even when its name matches the chart: the hourly check or a person was not sure, and a phone cannot tell which. One gap is left: a line ticked before the hourly check has looked at it keeps the food its name gave, so the button names the food for the cook to confirm. Closing that gap needs a read of the section's minimums, which is not built.
+- **The made day is the day of the tick.** A tub ticked yesterday says "made Fri, 1 Jan", also on a page left open past midnight.
+- **Nothing is written over.** A tub with a storage, a made day, a packet date or a look-again day, or a label typed and not saved yet, has no quick button.
+- **A second tap does nothing.** For half a second after the tap, and again when the save lands, that spot on the screen takes no tap, so a double tap cannot reach Used up, Thrown out or another tub. Opening a tub holds back its buttons around the finger for the same half second, because Used up comes up where the tapped row was.
+- **No new reads.** It saves the way the sheet does.
+
+**Undo.** The message after a label is saved has an Undo button, for the quick tap and for the whole sheet: both are the same save. It puts the tub back exactly as it was.
+
+- **Who and when.** The person who saved it, within 2 minutes of the server's time of that save (never a phone's clock), and only while that save is the last thing that happened to the tub. Used up, Thrown out, Prep more, Still here, a later label or a change by anyone else ends it. Only the phone that saved it shows the button.
+- **What is kept.** One small field on the tub, `labelBefore`: the version, the server's time of the save and only the values it replaced. The rules check them against the tub at the save, so they cannot be made up, and check the tub against them at the Undo. Undo empties the field.
+- **No signal.** Undo says so at once and is never sent later: it is tried once. The button stays until the 2 minutes are up.
+- **Everything else about a saved label stays locked.**
+
+**Not built:** the fold of labels to finish, the next tub opening by itself, taught names.
 
 ## What is wrong today
 
@@ -169,11 +191,11 @@ The loudest thing is the count of tubs past their date or due today. Missing it 
 | No picture of saving or a failed save | Repaired: both drawn |
 | "Ask the chef" was shown to the chef | Repaired: "Date the tub by hand" |
 | Opening one due tub hid the other | Repaired |
-| Undo cannot work yet: a saved label is locked in the book and in the rules | Condition of building names. Needs a rules change, for a short time and the same person |
-| A wrong storage, such as Freezer for a fridge soup, gives months instead of days | Undo is the repair. Show the date before the save. Not tested |
+| Undo cannot work yet: a saved label is locked in the book and in the rules | Built 2 January 2027, for 2 minutes and the same person. Checked on the rules emulator |
+| A wrong storage, such as Freezer for a fridge soup, gives months instead of days | The quick tap shows the date before the save and only offers the fridge. Undo is the repair for the sheet. Built and tested |
 | A tub with no label for days sits in a quiet fold, while today it counts in "to check" | Open. Recommended: from the next day it joins the loud number. The head chef's call |
 | A tub on Hold for chef is not drawn | Must count with past date and come first, as it does now. Test before release |
-| A tub ticked before midnight and labelled after it could get a later date | Must offer the tick day by name. Test at 23:59 and 00:01 |
+| A tub ticked before midnight and labelled after it could get a later date | Built: the quick tap names the tick day. Tested at 23:57 and 00:01 |
 | A name taught while a section screen stays open is not known there | Open. Later ticks would be silently skipped. Needs a two-device test and an answer before release |
 | Another cook closes a tub after the chef's list was read | Must say who closed it. Test with two devices |
 | A section switched off still has an open tub, so its tab is gone | Must still open and close. Test before release |
@@ -194,7 +216,7 @@ The loudest thing is the count of tubs past their date or due today. Missing it 
 | Words as well as colour | **Works** after the repairs |
 | Truthful state when saving, failed or offline | **Works** in the drawing, **Not evidenced** in an app |
 | Who may do what | **Needs work.** Sous chefs see every section but cannot teach a name today, so "Set their food" must hide for them unless the head chef says otherwise |
-| Saved labels are locked | **Needs work.** Undo is a deliberate change to that rule |
+| Saved labels are locked | **Works.** Undo is a deliberate, 2 minute change to that rule |
 | Reading from the bench, wet hands, large text, 30 labels | **Not evidenced.** Check on the built app |
 
 Useful: Flighty (real read times, never old news shown as live), Things 3 (due now kept apart from later), Todoist (never guess from unclear words), Headspace (short plain labels), Duolingo (each tap answers honestly). Airbnb and Linear add nothing specific here.
@@ -205,8 +227,8 @@ Useful: Flighty (real read times, never old news shown as live), Things 3 (due n
 
 ## Questions for the head chef
 
-1. May a food have a usual storage, so a cook confirms "Fridge, made today" in one tap? Or must they pick the storage every time?
-2. May the button offer "made today", or must the cook always say the day?
+1. **Answered 2 January 2027: yes, for a usual spot the cook confirms.** May a food have a usual storage, so a cook confirms "Fridge, made today" in one tap? Or must they pick the storage every time?
+2. **Built as the day of the tick, shown on the button.** May the button offer "made today", or must the cook always say the day?
 3. Who finishes the labels, and by when? Should a tub with no label count as urgent from the next day?
 4. What happens to old tubs nobody closed: does someone clear them, or may the book close them after a set time?
 5. May sous chefs teach names too, or only you?

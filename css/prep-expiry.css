@@ -32,6 +32,10 @@
 .px-chart dd { margin: 0; overflow-wrap: anywhere; }
 .px-actions, .px-shift { display: flex; align-items: center; flex-wrap: wrap; gap: .25rem; }
 .px-btn.nb-btn { margin: 0; min-height: 44px; min-width: 44px; padding: .2rem .45rem; font-size: .85rem; }
+/* A tub with no details yet: the one tap that fills them in, and the way to the label sheet beside it. */
+.px-usual { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); gap: .4rem; max-width: 34rem; margin-bottom: .5rem; }
+.px-usual .px-btn.nb-btn { white-space: normal; overflow-wrap: anywhere; line-height: 1.25; padding: .35rem .5rem; }
+.px-usual .px-btn[data-p="px-usual"] { color: #fff; border-color: var(--accent-ink); background-color: var(--accent-ink); font-weight: 700; }
 /* Used up, Thrown out or Still here takes this spot next: a narrower button puts it under the thumb, where the double tap guard drops the tap. */
 .px-actions .px-btn[data-p="px-label"] { min-width: 8.3em; }
 .px-actions .px-btn[data-p="px-quality"] { min-width: 9em; }
