@@ -7,6 +7,8 @@
   const recentTicks = new Map();
   // How long a saved label can be taken back. firestore.rules holds the same two minutes by the server's clock.
   const LABEL_UNDO_MS = 120000;
+  // An Undo that has not left this phone this soon after the tap is dropped: it must never happen later by itself.
+  const UNDO_SEND_MS = 5000;
   function rememberTick(id,s) {
     const cutoff=io().time()-120000;
     for(const [key,ticket] of recentTicks)if(ticket.at<cutoff || ticket.key!==s.key)recentTicks.delete(key);
@@ -239,7 +241,8 @@
   async function landed(ref,patch,s) {
     const sn=await io().get(ref).catch(()=>null);
     const saved=sn && sn.exists() && !sn.metadata?.fromCache && !sn.metadata?.hasPendingWrites && sn.data();
-    return !!saved && saved.by===s.person.id && Object.keys(patch).every(k=>k==='labelBefore' || saved[k]===patch[k]);
+    // A second tap on Undo carries a new time: the version, the person and the values say the first one landed.
+    return !!saved && saved.by===s.person.id && Object.keys(patch).every(k=>k==='labelBefore' || k==='at' && patch.lastOp==='undoLabel' || saved[k]===patch[k]);
   }
   async function act(b,op,input) {
     const s=scope(op==='more'?'add':'tick');
@@ -265,8 +268,9 @@
         if(delta[k]===b[k])delete delta[k];
       }
       if(!Object.keys(delta).length)throw error('invalid-argument','Fill in something missing on the label.');
-      // what this save replaces and the version it replaces, nothing more: the rules only let Undo put these back
-      delta.labelBefore=Object.fromEntries(['v'].concat(Object.keys(delta)).map(k=>[k,b[k]]));
+      // What this save replaces and the version it replaces, nothing more: the rules only let Undo put these back. at is
+      // the server's time of this save, which the two minutes are counted from, not this phone's clock.
+      delta.labelBefore=Object.assign({at:io().serverStamp()},Object.fromEntries(['v'].concat(Object.keys(delta)).map(k=>[k,b[k]])));
     }else if(op==='still'){
       if(!b.recheckOn || b.recheckOn>s.day)throw error('failed-precondition','You do not need to find this tub today.');
       delta={recheckOn:b.recheckNext>s.day?b.recheckNext:'',recheckNext:''};
@@ -305,21 +309,26 @@
     const saved=bind(Object.assign({},b,patch,{by:s.person.id}),s);
     if(saved.open)publish(s,saved);
     const result={id:b.id,batch:saved};
-    if(op==='label' && io().time()-patch.at<LABEL_UNDO_MS){
-      result.undo={until:patch.at+LABEL_UNDO_MS};
+    // The save has just been answered, so the server stamped it no later than now. The button goes by that.
+    if(op==='label'){
+      result.undo={until:io().time()+LABEL_UNDO_MS};
       undoTickets.set(result.undo,{ledger:s.key,label:saved});
     }
     return result;
   }
   /* Takes back the last label save, from the phone that saved it. Nothing is read: the version, the person and the two
-     minutes are checked by the rules. An empty check makes W use a transaction, so with no signal it fails at once and is
-     never sent late. */
+     minutes are checked by the rules. A check makes W use a transaction, and one attempt means Firebase never sends it
+     again by itself (its default is five, so a tap with no signal could land later). The check also drops a tap that
+     waited: no signal, another person, or more than a few seconds before it could go. */
   async function undoLabel(token) {
     const s=scope('tick'), u=undoTickets.get(token);
     if(!u || !u.label || u.ledger!==s.key || io().time()>=token.until)throw error('failed-precondition','This can no longer be undone.');
-    const {v,...before}=u.label.labelBefore, patch=change(u.label,'undoLabel',Object.assign(before,{labelBefore:{}}));
-    const ref=io().batchRef(u.label.id);
-    try { await write([['upd',ref,patch]],s.context,()=>Promise.resolve()); }
+    const {v,at,...before}=u.label.labelBefore, patch=change(u.label,'undoLabel',Object.assign(before,{labelBefore:{}}));
+    const ref=io().batchRef(u.label.id), tapped=performance.now();
+    const once=Object.assign({},s.context,{transactionOptions:{maxAttempts:1}});
+    const fresh=()=>navigator.onLine===false || io().scope()?.key!==s.key || performance.now()-tapped>UNDO_SEND_MS
+      ? Promise.reject(error('unavailable','Get signal to undo this.')) : Promise.resolve();
+    try { await write([['upd',ref,patch]],once,fresh); }
     catch(e) {
       // a lost answer is asked again by the SDK, and the second ask of an Undo that landed is refused
       const asked=['permission-denied','unknown','deadline-exceeded','unavailable'].includes(e?.code) && io().scope()?.key===s.key;

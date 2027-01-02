@@ -774,20 +774,23 @@ service cloud.firestore {
           && waste.addedById == d.by && waste.addedAt == d.at && waste.deleted == false && waste.station == d.section
           && waste.text == (d.name.size() <= 80 ? d.name : d.name[0:80]);
       }
-      // A label save may keep what it replaced, the version it replaced too: only true old values, and every one it changed.
-      // A phone on an older copy sends no labelBefore. What it leaves there names an earlier version, so Undo refuses it.
+      // A label save may keep what it replaced, the version it replaced too: only true old values, and every one it changed,
+      // with at, the server's time of this save. A phone on an older copy sends no labelBefore. What it leaves there names
+      // an earlier version, so Undo refuses it.
       function labelKept(was, old, changed) {
-        return was is map && was.keys().hasOnly(['v','category','storage','made','useBy','bestBefore','checkOn'])
-          && was.diff(old).unchangedKeys().hasAll(was.keys())
+        return was is map && was.keys().hasOnly(['v','at','category','storage','made','useBy','bestBefore','checkOn'])
+          && was.keys().hasAll(['v','at']) && was.at == request.time
+          && was.diff(old).unchangedKeys().hasAll(was.keys().removeAll(['at']))
           && changed.hasOnly(was.keys().concat(['at','by','lastOp','labelBefore']));
       }
-      // Undo of the last label save and nothing else: the same person, within two minutes by the server's clock, with the
-      // tub untouched since. Every label field goes back to what was kept.
+      // Undo of the last label save and nothing else: the same person, within two minutes of the server's time of that save
+      // (never a phone's clock), with the tub untouched since. Every label field goes back to what was kept.
       function undoLabel(d, old, changed) {
         let was = old.get('labelBefore', {});
-        return old.lastOp == 'label' && old.by == d.by && nowMs() - old.at < 120000 && was.get('v', 0) == old.v - 1
+        return old.lastOp == 'label' && old.by == d.by && was.get('at', 0) is timestamp && nowMs() - was.at.toMillis() < 120000
+          && was.get('v', 0) == old.v - 1
           && d.labelBefore == {} && changed.hasOnly(was.keys().concat(['v','at','by','lastOp','labelBefore']))
-          && was.diff(d).changedKeys().hasOnly(['v']);
+          && was.diff(d).changedKeys().hasOnly(['v','at']);
       }
       function expiryChange(d, old) {
         let base = ['v','at','by','lastOp'];

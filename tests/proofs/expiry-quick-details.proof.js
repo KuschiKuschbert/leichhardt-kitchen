@@ -25,7 +25,7 @@ module.exports = {
     for (const [name, width, height] of [['phone', 390, 844], ['tablet', 768, 1024]]) {
       const at = ', on a ' + name, soup = bare('soup', 'Pumpkin soup', 'Soups', 0), rice = bare('rice', 'Cooked rice', 'Cooked rice and pasta', 1), raw = bare('raw', 'Raw chicken pieces', 'Fresh chicken or turkey pieces', 0);
       const p = await L.open(b, '#/prep', { who: 'head', extra: K.kitchen([soup, rice, raw]), wait: 1500, width, height });
-      const line = 'Fridge, made today. Last day ' + words(K.day(2));
+      const line = 'Soups. Fridge, made today. Last day ' + words(K.day(2));
       await P.step('Pumpkin soup was ticked today and has no details yet' + at, p, () => pans(p, soup));
       await P.check('One button says what it saves and the last day: "' + line + '"' + at, async () => await text(p, act('usual')) === line);
       await P.check('Something different is beside it' + at, async () => await text(p, on('label', soup)) === 'Something different');
@@ -35,7 +35,7 @@ module.exports = {
       await P.step('Wrong tub: they tap Undo' + at, p, async () => { await p.locator(act('undo')).click({ timeout: 3000 }); await L.settle(p, 900); await pause(p); });
       await P.check('The tub is back as it was' + at, async () => { const d = await stored(p, soup); return d.storage === 'unknown' && d.made === '' && d.lastOp === 'undoLabel'; });
       await P.step('Cooked rice was ticked yesterday: the button names that day' + at, p, () => show(p, rice));
-      await P.check('It says made ' + words(K.day(-1)) + at, async () => await text(p, act('usual')) === 'Fridge, made ' + words(K.day(-1)) + '. Last day ' + words(K.day(1)));
+      await P.check('It says made ' + words(K.day(-1)) + at, async () => await text(p, act('usual')) === 'Cooked rice and pasta. Fridge, made ' + words(K.day(-1)) + '. Last day ' + words(K.day(1)));
       await P.step('Raw chicken: the book does not guess' + at, p, () => show(p, raw));
       await P.check('Raw chicken keeps Fill in label and has no quick button' + at, async () => await text(p, on('label', raw)) === 'Fill in label' && !await text(p, act('usual')));
       await P.check('Nothing scrolls sideways' + at, async () => !await L.overflow(p));

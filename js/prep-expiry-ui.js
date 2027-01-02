@@ -339,23 +339,19 @@
   }
   function storageName(value) {return {fridge:'Fridge',vac:'Vacuum packed',freezer:'Freezer',unknown:'Not known'}[value] || 'Not known';}
   /* One tap for a tub with no details yet (head chef, 2 Jan 2027, docs/expiry-seen-options/brief.md, step 2): the food's
-     usual spot and the day it was ticked, as the button says them, or null. Only with one known food, nothing filled in
-     yet and no label half typed here. made is the day of the tick, never the day on the clock, so a tub ticked before
-     midnight keeps its day. */
+     usual spot and the day it was ticked, as the button says them, or null. Only for the food saved on the tub, with
+     nothing else filled in and no label half typed here. The name alone is never enough: a tub saved with no food is one
+     the hourly check or a person was not sure of, and this phone cannot tell which. The button names the food, so the
+     cook confirms that too. made is the day of the tick, never the day on the clock, so a tub ticked before midnight
+     keeps its day. */
   function usual(b,s) {
-    if(s.state!=='review' || b.storage && b.storage!=='unknown' || b.made || b.useBy || b.bestBefore || b.checkOn)return null;
+    if(!b.category || s.state!=='review' || b.storage && b.storage!=='unknown' || b.made || b.useBy || b.bestBefore || b.checkOn)return null;
     if(Array.from(drafts.values()).some(function(d){return d.type==='label' && d.batch===b.id;}))return null;
-    var category=b.category;
-    if(!category){
-      var match=api.foodMatch(b);
-      if(match.status!=='matched' || match.categories.length!==1)return null;
-      category=match.categories[0];
-    }
-    var made=Number.isSafeInteger(b.tickAt) && b.tickAt>0 ? api.tickDay(b.tickAt) : '', storage=engine().usualSpot(category);
+    var made=Number.isSafeInteger(b.tickAt) && b.tickAt>0 ? api.tickDay(b.tickAt) : '', storage=engine().usualSpot(b.category);
     if(!storage || !made || made!==b.sourceDay || made>day())return null;
-    var fields={category:category,storage:storage,made:made}, last=stateOf(Object.assign({},b,fields)).chartDue;
+    var fields={storage:storage,made:made}, last=stateOf(Object.assign({},b,fields)).chartDue;
     if(!last)return null;
-    return {fields:fields,text:(b.category?'':category+'. ')+storageName(storage)+', made '+(made===day()?'today':short(made))+'. Last day '+short(last)};
+    return {fields:fields,text:b.category+'. '+storageName(storage)+', made '+(made===day()?'today':short(made))+'. Last day '+short(last)};
   }
   function detail(b,s) {
     var key='details:'+b.id, rule=engine().rule(b.category,b.storage), p=api.permissions(), held=busy.has(b.id) || b._expiryPending;

@@ -8934,11 +8934,6 @@
       return labelPrepTick(today, job, draft);
     },
     tickDay: function (at) { return T.day(at); },
-    // the food a tub with none saved may be. Today's line may carry the hourly check's answer, which wins over the name alone
-    foodMatch: function (tub) {
-      var line = tub.sourceDay === S.date && ptItem(tub.sourceId);
-      return line && line.text === tub.name ? prepFoodMatch(S.date, line) : window.LK_FOOD_EXPIRY.matchFoodCategory(tub.name);
-    },
     tickDate: function (at) { return dayShort(T.day(at)) + ' · ' + clock(at); },
     planVisible: function (id) { return S.items.some(function (x) { return x.id === id && !x.done && !x.deleted && inTab(x); }); },
     focusPlan: function (id) {
@@ -23797,6 +23792,8 @@
     itemRef: itemRef, wasteRef: wRef, write: W, time: now, dayAt: function (at) { return T.day(at); }, tomorrow: function (day) { return shift(day, 1); },
     // One targeted server read only after an ambiguous acknowledgement, or when a tracked source tick is undone.
     get: function (ref) { return fb.fs.getDocFromServer(ref); },
+    // the server's own clock, for the two minutes a saved label can be undone
+    serverStamp: function () { return fb.fs.serverTimestamp(); },
     hash: sha, section: secNow, practice: practiceOn,
     item: function (name, station) {
       var p = me(), recipe = matchRecipe(name);

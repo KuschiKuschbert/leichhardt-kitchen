@@ -56,7 +56,7 @@ async function whichFoods(b) {
         const text = a => { const x = document.querySelector('[data-p="px-' + a + '"][data-id="' + id + '"]'); return x ? x.textContent : ''; };
         return [text('usual'), text('label')];
       }, [on('batch', t), t.id]);
-      if (USUAL[c]) assert.deepEqual(seen, ['Fridge, made today. Last day ' + await words(p, day(USUAL[c] - 1)), 'Something different'], c);
+      if (USUAL[c]) assert.deepEqual(seen, [c + '. Fridge, made today. Last day ' + await words(p, day(USUAL[c] - 1)), 'Something different'], c);
       else assert.deepEqual(seen, ['', 'Fill in label'], c + ' has no usual spot');
     }
   });
@@ -67,11 +67,10 @@ async function whenItShows(b) {
   const later = day(3), not = {
     unknown: bare('unknown', 'Slaw', ''), several: bare('several', 'Gravy', ''), storage: soup('storage', 0, { storage: 'vac' }), made: soup('made', 0, { made: day(-1) }),
     useBy: soup('useby', 0, { useBy: later }), best: soup('best', 0, { bestBefore: later }), look: soup('look', 0, { checkOn: later }), otherDay: soup('otherday', 0, { sourceDay: day(-1) }),
-    asked: bare('asked', 'Tomato soup', '')
+    asked: bare('asked', 'Tomato soup', ''), nameOnly: bare('namedonly', 'Tomato soup', ''), yesterday: bare('yesterday', 'Pumpkin soup', '', 1)
   };
   not.otherDay.key = STOCK + not.otherDay.id;
-  const named = bare('named', 'Tomato soup', '');
-  await page(b, [...Object.values(not), named], { change: x => {
+  await page(b, Object.values(not), { change: x => {
     // the hourly check knows this line's words as more than one food in this kitchen
     x[K.key('days', day(0), 'items', 'asked')] = { text: 'Tomato soup', station: 'Pans', done: true, doneAt: not.asked.data.tickAt, doneBy: 'Bo', doneById: 'bo', deleted: false, addedAt: L.NOW - DAY / 4, addedBy: 'Bo', addedById: 'bo', expiryId: not.asked.id,
       prepChartHint: { day: day(0), text: 'Tomato soup', station: 'Pans', status: 'review', categories: ['Soups', 'Vegetable-based pasta sauces'] } };
@@ -81,13 +80,6 @@ async function whenItShows(b) {
       assert.equal(await p.locator(act('usual')).count(), 0, why + ': no quick button');
       assert.equal(await p.locator(on('label', t)).innerText(), 'Fill in label', why + ': the label sheet as before');
     }
-    // the name alone says the food, so the button says it too and saves it
-    await show(p, named);
-    assert.equal(await p.locator(act('usual')).innerText(), 'Soups. Fridge, made today. Last day ' + await words(p, day(2)));
-    await p.locator(act('usual')).click();
-    await field(p, named, 'made', day(0));
-    const saved = await stored(p, named);
-    assert.deepEqual([saved.category, saved.storage, saved.labelBefore], ['Soups', 'fridge', { ...KEPT, category: '' }]);
     for (const [why, t] of Object.entries(not)) assert.deepEqual(await stored(p, t), t.data, why + ' is untouched');
   });
 }
@@ -96,13 +88,15 @@ async function savesWhatItSays(b) {
   const today = soup('today'), before = soup('before', 1), other = soup('other', 0);
   await page(b, [today, before, other], {}, async p => {
     await show(p, before);
-    assert.equal(await p.locator(act('usual')).innerText(), 'Fridge, made ' + await words(p, day(-1)) + '. Last day ' + await words(p, day(1)), 'a tub ticked yesterday names that day');
+    assert.equal(await p.locator(act('usual')).innerText(), 'Soups. Fridge, made ' + await words(p, day(-1)) + '. Last day ' + await words(p, day(1)), 'a tub ticked yesterday names that day');
     await p.evaluate(() => { __fake.bill.length = 0; });
     await p.locator(act('usual')).click();
     await field(p, before, 'made', day(-1));
     await receipt(p, /Label saved for Tub/);
     const saved = await stored(p, before);
-    assert.deepEqual(saved, { ...before.data, storage: 'fridge', made: day(-1), labelBefore: KEPT, v: 2, lastOp: 'label', by: 'head', at: saved.at });
+    const { at: stamped, ...keptValues } = saved.labelBefore;
+    assert.ok(stamped, 'the save carries the server\'s time');
+    assert.deepEqual({ ...saved, labelBefore: keptValues }, { ...before.data, storage: 'fridge', made: day(-1), labelBefore: KEPT, v: 2, lastOp: 'label', by: 'head', at: saved.at });
     await pause(p, 600); // the saved tub folds into To check later, under the spot that takes no second tap
     await show(p, before);
     assert.match(await p.locator(on('batch', before)).innerText(), new RegExp('Later\\s+Last day ' + await words(p, day(1))), 'the tub has the day the button named');
@@ -128,7 +122,7 @@ async function pastMidnight(b) {
   const typed = soup('typed');
   await page(b, [t, typed], { clock: late, server: late, change: x => { x[K.key('days', day(1), 'items', 'next')] = { text: 'After midnight job', station: 'Pans', done: false, deleted: false, addedAt: late, addedBy: 'Bo', addedById: 'bo' }; } }, async p => {
     await show(p, t);
-    assert.match(await p.locator(act('usual')).innerText(), /^Fridge, made today\./);
+    assert.match(await p.locator(act('usual')).innerText(), /^Soups\. Fridge, made today\./);
     await show(p, typed);
     await p.locator(act('label')).click();
     await p.locator('dialog [name="useBy"]').fill(day(1));
@@ -136,7 +130,7 @@ async function pastMidnight(b) {
     await L.waitFor(p, () => !!document.querySelector('#nbr-next'));
     await section(p);
     await show(p, t);
-    assert.equal(await p.locator(act('usual')).innerText(), 'Fridge, made ' + await words(p, day(0)) + '. Last day ' + await words(p, day(2)));
+    assert.equal(await p.locator(act('usual')).innerText(), 'Soups. Fridge, made ' + await words(p, day(0)) + '. Last day ' + await words(p, day(2)));
     await p.locator(act('usual')).click();
     await field(p, t, 'made', day(0));
     await show(p, typed);
@@ -269,7 +263,9 @@ async function undo(b) {
     await p.locator('dialog [name="made"]').fill(day(-3)); await p.locator('dialog [name="useBy"]').fill(day(2));
     await p.locator('dialog [type="submit"]').click();
     await field(p, t, 'useBy', day(2));
-    assert.deepEqual((await stored(p, t)).labelBefore, { v: 3, category: 'Soups', storage: 'unknown', made: '', useBy: '' }, 'only what the save replaced is kept');
+    const { at: sheetAt, ...sheetKept } = (await stored(p, t)).labelBefore;
+    assert.ok(sheetAt);
+    assert.deepEqual(sheetKept, { v: 3, category: 'Soups', storage: 'unknown', made: '', useBy: '' }, 'only what the save replaced is kept');
     await receipt(p, /Label saved for Tub .*Undo/);
     await p.evaluate(() => { __fake.mode = 'fail'; });
     await p.locator(slip).click();
@@ -315,6 +311,58 @@ async function undo(b) {
   });
 }
 
+const slip = act('undo');
+async function saveOne(p, t) { await show(p, t); await p.locator(act('usual')).click(); await receipt(p, /Undo/); await pause(p, 600); }
+
+// Firebase's default sends a transaction five times, so a tap with no signal could land later by itself
+async function undoSentOnce(b) {
+  const t = soup('t', 2);
+  await page(b, [t], {}, async p => {
+    await saveOne(p, t);
+    await p.evaluate(() => { __fake.attempts = []; });
+    await p.context().setOffline(true);
+    await p.locator(slip).click();
+    await receipt(p, /No signal\. .*Undo/);
+    await p.context().setOffline(false);
+    await pause(p, 1500);
+    assert.equal((await stored(p, t)).lastOp, 'label', 'nothing happens later by itself');
+    await p.locator(slip).click();
+    await field(p, t, 'lastOp', 'undoLabel');
+    assert.deepEqual(await p.evaluate(() => __fake.attempts), [1], 'Undo is sent once: Firebase never sends it again by itself');
+  });
+}
+
+// The Undo landed, no answer came and the tub could not be read. The second tap is refused by the version: it is not late
+async function undoAnswerLost(b) {
+  const t = soup('t', 2);
+  await page(b, [t], {}, async p => {
+    await saveOne(p, t);
+    await p.evaluate(() => { __fake.lose = /expiryBatches/; __fake.failReads = /expiryBatches\//; });
+    await p.locator(slip).click();
+    await field(p, t, 'lastOp', 'undoLabel');
+    await receipt(p, /No signal\. .*Undo/);
+    await p.evaluate(() => { __fake.lose = null; __fake.failReads = null; __fake.deny = /expiryBatches/; });
+    await pause(p, 600);
+    await p.locator(slip).click();
+    await receipt(p, /^Undone\./);
+    await p.evaluate(() => { __fake.deny = null; });
+  });
+}
+
+// A save that waited three minutes for signal is stamped by the server when it lands, so it can still be undone then
+async function undoAfterALateSave(b) {
+  const t = soup('t', 2);
+  await page(b, [t], {}, async p => {
+    await show(p, t);
+    await p.evaluate(() => { __fake.mode = 'hold'; }); await p.context().setOffline(true);
+    await p.locator(act('usual')).click();
+    await L.waitFor(p, () => /Waiting to send/.test((document.querySelector('.px-actions') || {}).innerText || ''));
+    await p.clock.fastForward(180000);
+    await p.context().setOffline(false); await p.evaluate(() => { __fake.mode = 'ok'; __fake.release(); });
+    await receipt(p, /Label saved for Tub .*Undo/);
+  });
+}
+
 async function keyboard(b) {
   const t = soup('t', 2);
   await page(b, [t], { width: 1280, height: 900 }, async p => {
@@ -329,7 +377,7 @@ async function keyboard(b) {
 }
 
 async function fits(b) {
-  const long = bare('long', 'Prepared coleslaw', '', 1);
+  const long = bare('long', 'Leftover roast vegetables', 'Leftover cooked meat or vegetable dishes', 1);
   for (const [width, height] of [[390, 844], [768, 1024], [1280, 900]]) await page(b, [soup('t', 2), long], { width, height }, async p => {
     await p.evaluate(() => document.documentElement.style.setProperty('--body', "Verdana, 'DejaVu Sans', sans-serif"));
     for (const t of [soup('t', 2), long]) {
@@ -349,10 +397,10 @@ async function fits(b) {
 (async () => {
   const browser = await L.start();
   try {
-    for (const test of [whichFoods, whenItShows, savesWhatItSays, pastMidnight, doubleTap, noSignalAndFailed, twoDevices, whoSeesIt, undo, keyboard, fits]) {
+    for (const test of [whichFoods, whenItShows, savesWhatItSays, pastMidnight, doubleTap, noSignalAndFailed, twoDevices, whoSeesIt, undo, undoSentOnce, undoAnswerLost, undoAfterALateSave, keyboard, fits]) {
       if (process.env.ONLY && !process.env.ONLY.split(',').includes(test.name)) continue;
       try { await test(browser); console.log('PASS ' + test.name); }
-      catch (e) { if (!process.env.ALL) throw Object.assign(e, { message: test.name + ': ' + e.message }); process.exitCode = 1; console.log('FAIL ' + test.name + ': ' + e.message.split('\n').slice(0, 12).join('\n')); }
+      catch (e) { if (!process.env.ALL) throw Object.assign(e, { message: test.name + ': ' + e.message }); process.exitCode = 1; console.log('FAIL ' + test.name + ' (' + (String(e.stack).match(/usual\.test\.js:\d+/) || [''])[0] + '): ' + e.message.split('\n').slice(0, 12).join('\n')); }
     }
   } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exit(1); });

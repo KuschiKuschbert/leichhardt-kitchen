@@ -373,9 +373,9 @@ row('Prep expiry: confirm one tub used up', { ok:TICKS, asks:TICKS,
   run:(db,w,r) => W(r,[['upd',expiryFixture(r,w).path,{v:2,at:NOW,open:false,outcome:'used',lastOp:'used'}]]) });
 row('js/prep-expiry-store.js act(): the usual details in one tap, with what they replaced', { ok:TICKS, asks:TICKS,
   prep:(r,w) => { const f=expiryFixture(r,w); return put({[f.path]:{...f.data,storage:'unknown',made:''}}); },
-  run:(db,w,r) => W(r,[['upd',expiryFixture(r,w).path,{v:2,at:NOW,storage:'fridge',made:TODAY,lastOp:'label',labelBefore:{v:1,storage:'unknown',made:''}}]]) });
+  run:(db,w,r) => W(r,[['upd',expiryFixture(r,w).path,{v:2,at:NOW,storage:'fridge',made:TODAY,lastOp:'label',labelBefore:{v:1,storage:'unknown',made:'',at:serverTimestamp()}}]]) });
 row('js/prep-expiry-store.js undoLabel(): the last label save taken back by the person who saved it', { ok:TICKS, asks:TICKS,
-  prep:(r,w) => { const f=expiryFixture(r,w); return put({[f.path]:{...f.data,v:2,at:Date.now(),lastOp:'label',labelBefore:{v:1,storage:'unknown',made:''}}}); },
+  prep:(r,w) => { const f=expiryFixture(r,w); return put({[f.path]:{...f.data,v:2,at:Date.now(),lastOp:'label',labelBefore:{v:1,storage:'unknown',made:'',at:Timestamp.fromMillis(Date.now())}}}); },
   run:(db,w,r) => W(r,[['upd',expiryFixture(r,w).path,{v:3,at:Date.now(),storage:'unknown',made:'',lastOp:'undoLabel',labelBefore:{}}]]) });
 row('Prep expiry: measured disposal and daily Wastage entry', { ok:TICKS.filter(r => ADDS.includes(r)), asks:TICKS.filter(r => ADDS.includes(r)),
   prep:(r,w) => { const f=expiryFixture(r,w); return put({[f.path]:f.data,['waste/'+TODAY+'/lines/'+f.id]:null}); },

@@ -65,10 +65,10 @@ The choices above are the careful ones. The head chef can overrule any of them.
 
 **2 January 2027.** The head chef: "Yes, assume a usual storage spot and let us confirm it", then "Yes, add an Undo". Verdict: Build smaller. This is the right-hand picture of [the label drawing](shots/2-labels-phone.png), without the fold of labels and without taught names.
 
-**The button.** Open a tub that has no details yet and one button says everything it will save: **Fridge, made today. Last day Mon, 4 Jan**. Beside it, **Something different** opens the label sheet as before. On these tubs the two stand in place of Fill in label. Finishing a normal label from the open tub is 1 tap. It was 4 or more.
+**The button.** Open a tub that has no details yet and one button names the food and says everything it will save: **Soups. Fridge, made today. Last day Mon, 4 Jan**. Beside it, **Something different** opens the label sheet as before. On these tubs the two stand in place of Fill in label. Finishing a normal label from the open tub is 1 tap. It was 4 or more.
 
 - **Which foods.** Food made here with a fixed fridge time on the chart: soups, house sauces and stock gravy, cooked rice and pasta, cooked and leftover dishes, cooked seafood, cooked eggs, prepared salads, cut fruit and vegetables, house desserts, and (head chef, "yeah one tap") fresh eggs out of the shell, mesclun, rocket or spinach, and iceberg or cos lettuce. The list, `usualSpots`, sits beside the chart in `js/food-expiry.js`. Never raw meat or fish, dairy, deli, frozen or packet food. Eggs in the shell, whole fruit and vegetables and frozen vegetables are left out.
-- **One known food.** The food saved on the tub, or the one the chart or the hourly check matches to the line. None or several: Fill in label, as before. When only the name gives the food, the button says the food too and saves it.
+- **Only the food saved on the tub.** A tub saved with no food keeps Fill in label, even when its name matches the chart: the hourly check or a person was not sure, and a phone cannot tell which. One gap is left: a line ticked before the hourly check has looked at it keeps the food its name gave, so the button names the food for the cook to confirm. Closing that gap needs a read of the section's minimums, which is not built.
 - **The made day is the day of the tick.** A tub ticked yesterday says "made Fri, 1 Jan", also on a page left open past midnight.
 - **Nothing is written over.** A tub with a storage, a made day, a packet date or a look-again day, or a label typed and not saved yet, has no quick button.
 - **A second tap does nothing.** For half a second after the tap, and again when the save lands, that spot on the screen takes no tap, so a double tap cannot reach Used up, Thrown out or another tub. Opening a tub holds back its buttons around the finger for the same half second, because Used up comes up where the tapped row was.
@@ -76,9 +76,9 @@ The choices above are the careful ones. The head chef can overrule any of them.
 
 **Undo.** The message after a label is saved has an Undo button, for the quick tap and for the whole sheet: both are the same save. It puts the tub back exactly as it was.
 
-- **Who and when.** The person who saved it, within 2 minutes by the server's clock, and only while that save is the last thing that happened to the tub. Used up, Thrown out, Prep more, Still here, a later label or a change by anyone else ends it. Only the phone that saved it shows the button.
-- **What is kept.** One small field on the tub, `labelBefore`: the version and only the values the save replaced. The rules check them against the tub at the save, so they cannot be made up, and check the tub against them at the Undo. Undo empties the field.
-- **No signal.** Undo says so at once and is not sent later. The button stays until the 2 minutes are up.
+- **Who and when.** The person who saved it, within 2 minutes of the server's time of that save (never a phone's clock), and only while that save is the last thing that happened to the tub. Used up, Thrown out, Prep more, Still here, a later label or a change by anyone else ends it. Only the phone that saved it shows the button.
+- **What is kept.** One small field on the tub, `labelBefore`: the version, the server's time of the save and only the values it replaced. The rules check them against the tub at the save, so they cannot be made up, and check the tub against them at the Undo. Undo empties the field.
+- **No signal.** Undo says so at once and is never sent later: it is tried once. The button stays until the 2 minutes are up.
 - **Everything else about a saved label stays locked.**
 
 **Not built:** the fold of labels to finish, the next tub opening by itself, taught names.
