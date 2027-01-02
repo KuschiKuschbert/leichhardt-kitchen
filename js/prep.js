@@ -8934,6 +8934,11 @@
       return labelPrepTick(today, job, draft);
     },
     tickDay: function (at) { return T.day(at); },
+    // the food a tub with none saved may be. Today's line may carry the hourly check's answer, which wins over the name alone
+    foodMatch: function (tub) {
+      var line = tub.sourceDay === S.date && ptItem(tub.sourceId);
+      return line && line.text === tub.name ? prepFoodMatch(S.date, line) : window.LK_FOOD_EXPIRY.matchFoodCategory(tub.name);
+    },
     tickDate: function (at) { return dayShort(T.day(at)) + ' · ' + clock(at); },
     planVisible: function (id) { return S.items.some(function (x) { return x.id === id && !x.done && !x.deleted && inTab(x); }); },
     focusPlan: function (id) {

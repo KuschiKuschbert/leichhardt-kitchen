@@ -142,6 +142,12 @@ try {
       await allowed(`head chef, grant ${g}: a late Undo of someone else's tick on ${kind} line`, 'hd', l, [['update', l.path, { ...UNTICK, by: 'hd' }]]);
       const at = Date.now(); l = line({ fn, x: tickOf('hd', at) }); l.data.expiryId = stockId(l, at);
       const b = 'expiryBatches/' + l.data.expiryId, cancel = [b, { open: false, outcome: 'cancelled', lastOp: 'cancel', v: 2, at: at + 1, by: 'hd' }];
+      // the label sheet with every date on it, and its Undo, are writes to the tub alone
+      const was = { v: 1, category: '', storage: 'unknown', made: '', useBy: '', bestBefore: '', checkOn: '' }, label = { category: 'Cooked rice and pasta', storage: 'fridge', made: TODAY, useBy: LATER, bestBefore: LATER, checkOn: LATER };
+      const t = 'expiryBatches/label-' + l.data.expiryId, tub = stock(l, 'hd', at, { category: '' });
+      await allowed(`head chef, grant ${g}: saves every date on the label of ${kind} line's tub`, 'hd', l, [['update', t, { ...label, labelBefore: was, lastOp: 'label', v: 2, at: at + 1, by: 'hd' }]], { [t]: tub });
+      const { v, ...before } = was;
+      await allowed(`head chef, grant ${g}: takes that label back on ${kind} line's tub`, 'hd', l, [['update', t, { ...before, labelBefore: {}, lastOp: 'undoLabel', v: 3, at: at + 2, by: 'hd' }]], { [t]: { ...tub, ...label, labelBefore: was, lastOp: 'label', v: 2, at: at + 1 } });
       await allowed(`head chef, grant ${g}: Undo cancels the expiry batch of ${kind} line`, 'hd', l, [['update', l.path, { ...UNTICK, expiryId: '', by: 'hd' }], ['update', ...cancel]], { [b]: stock(l, 'hd', at) });
     }
   }

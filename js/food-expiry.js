@@ -55,6 +55,17 @@
     ['Frozen fruit and vegetables', 5, 10, 'Refer to BB', ['frozen fruit', 'frozen vegetables', 'frozen peas', 'frozen spinach'], ['fruit', 'vegetables', 'spinach']]
   ];
 
+  // The usual spot for food made in this kitchen (head chef, 2 Jan 2027: "assume a usual storage spot and let us confirm
+  // it"). Only foods whose fridge time above is a number of days. Raw meat and fish, dairy, deli, frozen veg and packet
+  // goods have none: one tap would skip the use-by on their packet. The cook always confirms it before it is saved.
+  const usualSpots = new Map([
+    'Cooked fish (seafood row)', 'Cooked shellfish', 'Leftover cooked meat or vegetable dishes', 'Stock-based gravy and steak sauces',
+    'Leftover cooked poultry and fish', 'Soups', 'Vegetable-based pasta sauces', 'Cream-based sauces', 'Cooked rice and pasta',
+    'Prepared coleslaw, potato or pasta salad', 'Prepared side or garden salads', 'Hard-cooked eggs', 'Soft or semi-cooked eggs',
+    'House-made desserts', 'Cut or processed fruit and vegetables'
+  ].map(category => [category, 'fridge']));
+  function usualSpot(category) { return usualSpots.get(category) || ''; }
+
   function normalise(text) {
     return text.toLowerCase().replace(/[-\u2010-\u2014]/g, ' ').replace(/&/g, ' and ').replace(/[^\S\r\n]+/g, ' ').trim();
   }
@@ -222,7 +233,7 @@
     return links;
   }
 
-  const api = Object.freeze({ categories, matchFoodCategory, rule, classify, validDate, addDays, linkedLines });
+  const api = Object.freeze({ categories, matchFoodCategory, usualSpot, rule, classify, validDate, addDays, linkedLines });
   if (typeof module === 'object' && module.exports) { module.exports = api; return; }
   window.LK_FOOD_EXPIRY = api;
 })();

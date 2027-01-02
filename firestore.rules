@@ -774,6 +774,21 @@ service cloud.firestore {
           && waste.addedById == d.by && waste.addedAt == d.at && waste.deleted == false && waste.station == d.section
           && waste.text == (d.name.size() <= 80 ? d.name : d.name[0:80]);
       }
+      // A label save may keep what it replaced, the version it replaced too: only true old values, and every one it changed.
+      // A phone on an older copy sends no labelBefore. What it leaves there names an earlier version, so Undo refuses it.
+      function labelKept(was, old, changed) {
+        return was is map && was.keys().hasOnly(['v','category','storage','made','useBy','bestBefore','checkOn'])
+          && was.diff(old).unchangedKeys().hasAll(was.keys())
+          && changed.hasOnly(was.keys().concat(['at','by','lastOp','labelBefore']));
+      }
+      // Undo of the last label save and nothing else: the same person, within two minutes by the server's clock, with the
+      // tub untouched since. Every label field goes back to what was kept.
+      function undoLabel(d, old, changed) {
+        let was = old.get('labelBefore', {});
+        return old.lastOp == 'label' && old.by == d.by && nowMs() - old.at < 120000 && was.get('v', 0) == old.v - 1
+          && d.labelBefore == {} && changed.hasOnly(was.keys().concat(['v','at','by','lastOp','labelBefore']))
+          && was.diff(d).changedKeys().hasOnly(['v']);
+      }
       function expiryChange(d, old) {
         let base = ['v','at','by','lastOp'];
         let changed = d.diff(old).affectedKeys();
@@ -781,10 +796,12 @@ service cloud.firestore {
           : d.lastOp in ['more','undoMore'] ? expiryCan('add') && changed.hasOnly(base.concat(['recheckOn','recheckNext','planDay','planId','moreBefore']))
               && expiryPlan(d, old)
           : expiryCan('tick') && (
-            d.lastOp == 'label' && changed.hasOnly(base.concat(['category','storage','made','useBy','bestBefore','checkOn'])) && expiryLabels(d)
+            d.lastOp == 'label' && changed.hasOnly(base.concat(['category','storage','made','useBy','bestBefore','checkOn','labelBefore'])) && expiryLabels(d)
+              && (!changed.hasAny(['labelBefore']) || labelKept(d.labelBefore, old, changed))
               && (old.category == '' || old.storage == 'unknown' || old.made == '' || d.category == old.category) && (old.storage == 'unknown' || d.storage == old.storage)
               && (old.made == '' || d.made == old.made) && (old.useBy == '' || d.useBy == old.useBy)
               && (old.bestBefore == '' || d.bestBefore == old.bestBefore) && (old.checkOn == '' || d.checkOn == old.checkOn)
+            || d.lastOp == 'undoLabel' && undoLabel(d, old, changed)
             || d.lastOp == 'used' && changed.hasOnly(base.concat(['open','outcome'])) && !d.open && d.outcome == 'used'
             || d.lastOp == 'cancel' && changed.hasOnly(base.concat(['open','outcome'])) && !d.open && d.outcome == 'cancelled'
               && get(sourcePath(old)).data.expiryId == id && getAfter(sourcePath(old)).data.get('expiryId','') == ''
@@ -820,7 +837,7 @@ service cloud.firestore {
       allow list: if isAdmin() || (kitchenRead() && od().open == true && request.query.limit <= 101);
       allow create: if nextVersion() && retainedEvent(nd().at) && expiryCan('tick') && newExpiry(nd());
       allow update: if od().open == true && nextVersion() && nd().at >= od().at
-        && (nd().lastOp in ['more','undoMore'] ? cleanRecent(nd().at) : retainedEvent(nd().at))
+        && (nd().lastOp in ['more','undoMore','undoLabel'] ? cleanRecent(nd().at) : retainedEvent(nd().at))
         && expiryChange(nd(), od());
     }
     // Wastage log: anyone signed in adds a line; only the head chef's Google account removes or puts one back.

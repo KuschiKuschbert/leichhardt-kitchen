@@ -338,17 +338,36 @@
     return 'Check the tub and its label.';
   }
   function storageName(value) {return {fridge:'Fridge',vac:'Vacuum packed',freezer:'Freezer',unknown:'Not known'}[value] || 'Not known';}
+  /* One tap for a tub with no details yet (head chef, 2 Jan 2027, docs/expiry-seen-options/brief.md, step 2): the food's
+     usual spot and the day it was ticked, as the button says them, or null. Only with one known food, nothing filled in
+     yet and no label half typed here. made is the day of the tick, never the day on the clock, so a tub ticked before
+     midnight keeps its day. */
+  function usual(b,s) {
+    if(s.state!=='review' || b.storage && b.storage!=='unknown' || b.made || b.useBy || b.bestBefore || b.checkOn)return null;
+    if(Array.from(drafts.values()).some(function(d){return d.type==='label' && d.batch===b.id;}))return null;
+    var category=b.category;
+    if(!category){
+      var match=api.foodMatch(b);
+      if(match.status!=='matched' || match.categories.length!==1)return null;
+      category=match.categories[0];
+    }
+    var made=Number.isSafeInteger(b.tickAt) && b.tickAt>0 ? api.tickDay(b.tickAt) : '', storage=engine().usualSpot(category);
+    if(!storage || !made || made!==b.sourceDay || made>day())return null;
+    var fields={category:category,storage:storage,made:made}, last=stateOf(Object.assign({},b,fields)).chartDue;
+    if(!last)return null;
+    return {fields:fields,text:(b.category?'':category+'. ')+storageName(storage)+', made '+(made===day()?'today':short(made))+'. Last day '+short(last)};
+  }
   function detail(b,s) {
     var key='details:'+b.id, rule=engine().rule(b.category,b.storage), p=api.permissions(), held=busy.has(b.id) || b._expiryPending;
     var facts=[['Tub number',stamp(b)],['Section',b.section],['Kind of food',b.category || 'Not known'],['How it is stored',storageName(b.storage)],
       ['Made or opened',short(b.made)],['Ticked on Prep',b.tickAt?api.tickDate(b.tickAt):'Not known'],['Food chart says',rule && rule.text],['Check it is good on',s.qualityDue && short(s.qualityDue)],['Record number',b.id],
       ['Use-by on packet',b.useBy && short(b.useBy)],['Best-before',b.bestBefore && short(b.bestBefore)],['Look for it on',s.recheck && short(s.recheck)]];
-    var controls=[];
+    var controls=[], quick=p.tick && !held ? usual(b,s) : null;
     if(held)controls.push('<span role="status">'+(b._expiryPending || navigator.onLine===false ? 'Not sent yet. Waiting to send.' : 'Saving. Please wait.')+'</span>');
     else {
       if(p.tick && s.recheck) controls.push(btn('still','Still here',b.id));
       if(p.tick && s.state==='quality' && !s.qualityChecked) controls.push(btn('quality','Checked',b.id));
-      if(p.tick && (s.state==='review'||s.state==='blocked' && (!b.made||!b.category||!b.storage||b.storage==='unknown')))controls.push(btn('label','Fill in label',b.id));
+      if(p.tick && !quick && (s.state==='review'||s.state==='blocked' && (!b.made||!b.category||!b.storage||b.storage==='unknown')))controls.push(btn('label','Fill in label',b.id));
       if(p.tick && s.state!=='blocked')controls.push(btn('used','Used up',b.id));
       if(p.tick && p.add)controls.push(btn('discard','Thrown out',b.id));
       if(p.add)controls.push(btn('prep-more','Prep more',b.id));
@@ -356,7 +375,7 @@
     return '<div class="px-detail"><details class="px-chart"'+(folds.has(key)?' open':'')+'><summary data-p="px-details" data-id="'+esc(b.id)+'"><span>'+esc(prompt(b,s))+'</span><span>Details</span></summary><dl>'+
       facts.filter(function (f) { return !!f[1]; }).map(function (f) {return '<div><dt>'+esc(f[0])+'</dt><dd>'+esc(f[1])+'</dd></div>';}).join('')+
       '</dl>'+(p.tick && !held && s.state!=='review' && s.state!=='blocked' && !b.useBy ? btn('label','Add date from packet',b.id) : '')+
-      '</details><div class="px-actions">'+controls.join('')+'</div></div>';
+      '</details>'+(quick?'<div class="px-usual">'+btn('usual',quick.text,b.id)+btn('label','Something different',b.id)+'</div>':'')+'<div class="px-actions">'+controls.join('')+'</div></div>';
   }
   function batches(items) {
     return '<ul class="px-batches">'+items.map(function (r) {
@@ -455,9 +474,11 @@
     var saved=receipt;
     receiptTimer=setTimeout(function(){
       if(saved!==receipt)return;
+      // a saved label keeps its words. Only its Undo goes, when its two minutes are up
+      if(saved.label){saved.undo=null;saved.timed=false;redraw();return;}
       if(document.activeElement && document.activeElement.closest('[data-p="px-undo"]'))return;
       clearNotice(); redraw();
-    },receipt.undo?9000:3500);
+    },receipt.label?Math.max(0,receipt.undo.until-api.time()):receipt.undo?9000:3500);
   }
   function say(text,extra) {
     clearNotice();receipt=Object.assign({text:text},extra || {});armNotice();redraw();
@@ -478,6 +499,25 @@
     var t=performance.now(), blocked=lastTap && t-lastTap.t<480 && Math.abs(lastTap.x-e.clientX)<12 && Math.abs(lastTap.y-e.clientY)<12;
     lastTap={t:t,x:e.clientX,y:e.clientY};return !!blocked;
   }
+  /* Saving closes the gap the tapped button left, and opening a tub moves the ones under it. For a moment the whole place
+     of that button takes no second tap. rows: only a tub's own buttons are held back, so a row still opens and closes. */
+  var TAP_MS=480, SAVE_MS=3000, hold=null;
+  function holdPlace(el,e,rows) {
+    if(!e || !e.detail)return null;
+    var r=el.getBoundingClientRect(), t=performance.now();
+    hold={left:r.left-12,right:r.right+12,top:r.top-12,bottom:r.bottom+12,at:t,until:t+TAP_MS,rows:!!rows};
+    return hold;
+  }
+  // The save has landed and the page has moved again. Not after a long wait for signal: that finger left long ago.
+  function holdAgain(place) {
+    var t=performance.now();
+    if(place && place===hold && t-place.at<SAVE_MS)place.until=t+TAP_MS;
+  }
+  document.addEventListener('click',function(e){
+    if(!hold || !current() || !e.detail || performance.now()>=hold.until || e.clientX<hold.left || e.clientX>hold.right || e.clientY<hold.top || e.clientY>hold.bottom)return;
+    if(hold.rows && !(e.target.closest && e.target.closest('.px-usual,.px-actions')))return;
+    e.preventDefault();e.stopImmediatePropagation();
+  },true);
   document.addEventListener('click',function(e){
     if(!lastTap || !current() || !e.detail || performance.now()-lastTap.t>=480 || Math.abs(lastTap.x-e.clientX)>=12 || Math.abs(lastTap.y-e.clientY)>=12)return;
     e.preventDefault();e.stopImmediatePropagation();
@@ -494,11 +534,33 @@
       else if(action==='still')say(stamp(b)+' found. The dates did not change.');
       else if(action==='quality')say(stamp(b)+' was checked.');
       else if(action==='used')say(stamp(b)+' used up.');
-      else say('Label saved for '+stamp(b)+'.');
+      else say('Label saved for '+stamp(b)+'.',r.undo?{undo:r.undo,label:b.id,timed:true}:null);
     }finally{busy.delete(id);if(current() && serial===generation)redraw();}
   }
-  async function undo() {
+  // What the button said is what is saved, through the label's own save. If the tub changed since it was drawn, draw it again.
+  async function saveUsual(b,el,e) {
+    var quick=usual(b,stateOf(b)), serial=generation, place=holdPlace(el,e), back='px-batch';
+    if(!quick || quick.text!==el.textContent){redraw();return;}
+    try{await run(b,'label',quick.fields);}
+    catch(err){back='px-usual';if(current() && serial===generation)say(errorText(err));}
+    holdAgain(place);
+    if(current() && serial===generation && document.activeElement===document.body)api.restoreFocus(back,b.id);
+  }
+  // The tub goes back to what it was before its label was saved, and its own buttons come back with it
+  async function undoLabel(token,id,el,e) {
+    var serial=generation, place=holdPlace(el,e);
+    clearTimeout(receiptTimer);busy.add('undo');busy.add(id);redraw();
+    function here(){return current() && serial===generation;}
+    try{var b=await store().undoLabel(token);busy.delete(id);if(here())say('Undone. '+stamp(b)+' is back as it was.');}
+    // no answer: Undo stays while it can still work. Refused: it has gone for good
+    catch(err){busy.delete(id);if(here())say(errorText(err),err && err.code==='failed-precondition'?null:{undo:token,label:id,timed:true});}
+    finally{busy.delete('undo');busy.delete(id);}
+    holdAgain(place);
+    if(here() && document.activeElement===document.body)api.restoreFocus('px-batch',id);
+  }
+  async function undo(el,e) {
     if(!receipt || !receipt.undo || busy.has('undo'))return;
+    if(receipt.label)return undoLabel(receipt.undo,receipt.label,el,e);
     var serial=generation, token=receipt.undo;
     clearTimeout(receiptTimer);busy.add('undo');
     try{await store().undoMore(token);if(current() && generation===serial)say('Prep change undone.',{timed:true});}
@@ -554,7 +616,7 @@
       if(a==='every-check'){if(all && !all.busy){look();redraw();}return;}
       // the page moves under the finger: a second tap in the same place must not land on Used up
       if(guardTap(e))return;
-      if(a==='every-tub')openTub(id);
+      if(a==='every-tub'){holdPlace(el,e,true);openTub(id);}
       else if(a==='every-back')backToAll();
       return;
     }
@@ -562,7 +624,7 @@
     if(a==='forget-draft'){var old=drafts.get(id);if(old && old.identity===scope && !old.sending){drafts.delete(id);redraw();}return;}
     if(a==='fold'){open=!open;redraw();return;}
     if(['more','upcoming','stock','details'].includes(a)){toggleKey(a==='details'?a+':'+id:a);redraw();return;}
-    if(a==='batch'){want=null;selected=selected===id?'':id;redraw();return;}
+    if(a==='batch'){holdPlace(el,e,true);want=null;selected=selected===id?'':id;redraw();return;}
     if(a==='load'){
       if(!loadMore || loadingMore)return;
       var page=generation;loadingMore=true;redraw();
@@ -578,7 +640,7 @@
       return;
     }
     if(guardTap(e))return;
-    if(a==='undo'){undo();return;}
+    if(a==='undo'){undo(el,e);return;}
     var b=a==='replacement'?receipt && receipt.waste:rows.find(function(x){return x.id===id;});
     if(!b || b._expiryPending || busy.has(b.id))return;
     var p=api.permissions();
@@ -586,6 +648,7 @@
     if((action==='more'?!p.add:!p.tick) || action==='discard'&&!p.add){say('Unlock with your PIN first.');return;}
     if(action==='discard'){discard(b);return;}
     if(action==='label'){batchLabel(b);return;}
+    if(action==='usual'){saveUsual(b,el,e);return;}
     if(['more','still','used','quality'].includes(action)){
       var serial=generation;run(b,action).catch(function(err){if(current() && serial===generation)say(errorText(err));});
     }

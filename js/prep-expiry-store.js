@@ -5,6 +5,8 @@
   const snapshots = new WeakMap();
   const undoTickets = new WeakMap();
   const recentTicks = new Map();
+  // How long a saved label can be taken back. firestore.rules holds the same two minutes by the server's clock.
+  const LABEL_UNDO_MS = 120000;
   function rememberTick(id,s) {
     const cutoff=io().time()-120000;
     for(const [key,ticket] of recentTicks)if(ticket.at<cutoff || ticket.key!==s.key)recentTicks.delete(key);
@@ -232,6 +234,13 @@
       return ['upd',io().batchRef(b.id),change(b,'used',{outcome:'used',open:false})];
     });
   }
+  // One exact-document read only after an uncertain acknowledgement. Never infer a save from cache,
+  // or create a second measured entry. The same revision, recorder, action stamp and values prove this write.
+  async function landed(ref,patch,s) {
+    const sn=await io().get(ref).catch(()=>null);
+    const saved=sn && sn.exists() && !sn.metadata?.fromCache && !sn.metadata?.hasPendingWrites && sn.data();
+    return !!saved && saved.by===s.person.id && Object.keys(patch).every(k=>k==='labelBefore' || saved[k]===patch[k]);
+  }
   async function act(b,op,input) {
     const s=scope(op==='more'?'add':'tick');
     const fields=input||{};
@@ -256,6 +265,8 @@
         if(delta[k]===b[k])delete delta[k];
       }
       if(!Object.keys(delta).length)throw error('invalid-argument','Fill in something missing on the label.');
+      // what this save replaces and the version it replaces, nothing more: the rules only let Undo put these back
+      delta.labelBefore=Object.fromEntries(['v'].concat(Object.keys(delta)).map(k=>[k,b[k]]));
     }else if(op==='still'){
       if(!b.recheckOn || b.recheckOn>s.day)throw error('failed-precondition','You do not need to find this tub today.');
       delta={recheckOn:b.recheckNext>s.day?b.recheckNext:'',recheckNext:''};
@@ -285,11 +296,7 @@
       try { await write(ops,s.context); }
       catch (e) {
         if(!['unknown','deadline-exceeded','unavailable'].includes(e?.code) || io().scope()?.key!==s.key)throw e;
-        // One exact-document read only after an uncertain acknowledgement. Never infer a save from cache,
-        // or create a second measured entry. The same revision, recorder, action stamp and values prove this write.
-        const sn=await io().get(ref).catch(()=>null);
-        const saved=sn && sn.exists() && !sn.metadata?.fromCache && !sn.metadata?.hasPendingWrites && sn.data();
-        if(!saved || saved.by!==s.person.id || !Object.keys(patch).every(k=>saved[k]===patch[k]))throw e;
+        if(!await landed(ref,patch,s))throw e;
       }
     };
     if(delta.open===false)await holdTerminal([b],s,commit);else await commit();
@@ -297,7 +304,31 @@
     if(waste)io().pastWaste(delta.wasteDay,s.context.identity);
     const saved=bind(Object.assign({},b,patch,{by:s.person.id}),s);
     if(saved.open)publish(s,saved);
-    return {id:b.id,batch:saved};
+    const result={id:b.id,batch:saved};
+    if(op==='label' && io().time()-patch.at<LABEL_UNDO_MS){
+      result.undo={until:patch.at+LABEL_UNDO_MS};
+      undoTickets.set(result.undo,{ledger:s.key,label:saved});
+    }
+    return result;
+  }
+  /* Takes back the last label save, from the phone that saved it. Nothing is read: the version, the person and the two
+     minutes are checked by the rules. An empty check makes W use a transaction, so with no signal it fails at once and is
+     never sent late. */
+  async function undoLabel(token) {
+    const s=scope('tick'), u=undoTickets.get(token);
+    if(!u || !u.label || u.ledger!==s.key || io().time()>=token.until)throw error('failed-precondition','This can no longer be undone.');
+    const {v,...before}=u.label.labelBefore, patch=change(u.label,'undoLabel',Object.assign(before,{labelBefore:{}}));
+    const ref=io().batchRef(u.label.id);
+    try { await write([['upd',ref,patch]],s.context,()=>Promise.resolve()); }
+    catch(e) {
+      // a lost answer is asked again by the SDK, and the second ask of an Undo that landed is refused
+      const asked=['permission-denied','unknown','deadline-exceeded','unavailable'].includes(e?.code) && io().scope()?.key===s.key;
+      if(!asked || !await landed(ref,patch,s))throw asked && e.code==='permission-denied'?error('failed-precondition','This can no longer be undone.'):e;
+    }
+    undoTickets.delete(token);
+    const saved=bind(Object.assign({},u.label,patch,{by:s.person.id}),s);
+    publish(s,saved);
+    return saved;
   }
   function sameJob(job,b) {
     if(!job || job.done || job.deleted || normal(job.text)!==normal(b.name))return false;
@@ -382,5 +413,5 @@
     if(changed)publish(s,changed);
     undoTickets.delete(token);
   }
-  window.LK_PREP_EXPIRY_STORE=Object.freeze({watch,every,device,readForDraft,tick,cancelTick,usedOps,trackUsed,act,undoMore});
+  window.LK_PREP_EXPIRY_STORE=Object.freeze({watch,every,device,readForDraft,tick,cancelTick,usedOps,trackUsed,act,undoMore,undoLabel});
 })();
