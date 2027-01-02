@@ -134,26 +134,26 @@ try {
 
   // One tap for the usual details, the whole sheet, and Undo of the last label save (2 Jan 2027)
   const empty = (suffix,by='both',x={}) => fixture(suffix,by,{storage:'unknown',made:'',...x});
-  const fill = {storage:'fridge',made:today}, kept = {v:1,storage:'unknown',made:''}, back = {storage:'unknown',made:'',labelBefore:{}};
+  const fill = {storage:'fridge',made:today}, replaced = {v:1,storage:'unknown',made:''}, back = {storage:'unknown',made:'',labelBefore:{}};
   for (const [i,[role,rdb,by,,ticking]] of roles.entries()) {
-    const quick=empty('quick-'+i), done={...empty('undo-'+i,by),...fill,labelBefore:kept,lastOp:'label',v:2};
+    const quick=empty('quick-'+i), done={...empty('undo-'+i,by),...fill,labelBefore:replaced,lastOp:'label',v:2};
     await seed({[batch(quick)]:quick,[batch(done)]:done});
-    await check(role+' saves the usual details in one tap',change(rdb,quick,by,'label',{...fill,labelBefore:kept}),ticking);
+    await check(role+' saves the usual details in one tap',change(rdb,quick,by,'label',{...fill,labelBefore:replaced}),ticking);
     await check(role+' takes back the label they just saved',change(rdb,done,by,'undoLabel',back),ticking);
   }
-  const labelled = async (suffix,x={}) => { const t={...empty(suffix),...fill,labelBefore:kept,lastOp:'label',v:2,at:time(),...x}; await seed({[batch(t)]:t}); return t; };
+  const labelled = async (suffix,x={}) => { const t={...empty(suffix),...fill,labelBefore:replaced,lastOp:'label',v:2,at:time(),...x}; await seed({[batch(t)]:t}); return t; };
   const named = empty('named','both',{category:''});
   await seed({[batch(named)]:named});
   const typed={category:'Soups',storage:'vac',made:yesterday,useBy:tomorrow,bestBefore:tomorrow,checkOn:tomorrow};
   await check('the whole sheet keeps what it replaced',change(db,named,'both','label',{...typed,labelBefore:{v:1,category:'',storage:'unknown',made:'',useBy:'',bestBefore:'',checkOn:''}}));
-  await check('a second device with the older copy is refused',change(other,named,'lead','label',{...fill,category:'Soups',labelBefore:{...kept,category:''}}),false);
+  await check('a second device with the older copy is refused',change(other,named,'lead','label',{...fill,category:'Soups',labelBefore:{...replaced,category:''}}),false);
   await check('Undo of the whole sheet',change(db,{...named,v:2},'both','undoLabel',{category:'',storage:'unknown',made:'',useBy:'',bestBefore:'',checkOn:'',labelBefore:{}}));
   const restored=(await get(db,batch(named))).data();
   for (const k of ['category','storage','made','useBy','bestBefore','checkOn','open','outcome']) assert.equal(restored[k],named[k],k+' is back exactly as it was');
   await check('an Undo cannot be undone or repeated',change(db,{...named,v:3},'both','undoLabel',back),false);
   await check('the label can be filled in again after an Undo',change(db,{...named,v:3},'both','label',{...fill,category:'Soups',labelBefore:{v:3,category:'',storage:'unknown',made:''}}));
-  for (const [label,was] of [['a made-up old date',{v:1,storage:'unknown',made:yesterday}],['a made-up old storage',{v:1,storage:'freezer',made:''}],['a wrong version',{...kept,v:7}],
-    ['a part left out',{v:1,storage:'unknown'}],['no version',{storage:'unknown',made:''}],['another field',{...kept,name:'Pumpkin soup'}],['not a map','none'],['an empty map',{}]]) {
+  for (const [label,was] of [['a made-up old date',{v:1,storage:'unknown',made:yesterday}],['a made-up old storage',{v:1,storage:'freezer',made:''}],['a wrong version',{...replaced,v:7}],
+    ['a part left out',{v:1,storage:'unknown'}],['no version',{storage:'unknown',made:''}],['another field',{...replaced,name:'Pumpkin soup'}],['not a map','none'],['an empty map',{}]]) {
     const t=empty('forged-'+label.replaceAll(' ','-')); await seed({[batch(t)]:t});
     await check('a save cannot keep '+label,change(db,t,'both','label',{...fill,labelBefore:was}),false);
   }
