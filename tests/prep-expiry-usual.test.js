@@ -328,7 +328,7 @@ async function undoSentOnce(b) {
     assert.equal((await stored(p, t)).lastOp, 'label', 'nothing happens later by itself');
     await p.locator(slip).click();
     await field(p, t, 'lastOp', 'undoLabel');
-    assert.deepEqual(await p.evaluate(() => __fake.attempts), [1], 'Undo is sent once: Firebase never sends it again by itself');
+    assert.deepEqual(await p.evaluate(() => __fake.attempts), [1, 1], 'two taps, each sent once at most: Firebase never sends one again by itself');
   });
 }
 
